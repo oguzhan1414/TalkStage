@@ -5,3 +5,6 @@ public/*
 public/audio/*
 !public/audio/vo/
 __pycache__
+series/**/images/*.png
+series/**/images/*.jpg
+series/**/images/*.jpeg
