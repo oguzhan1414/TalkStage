@@ -3,6 +3,7 @@ import { Composition } from "remotion";
 import { Promo, PROMO_FRAMES } from "./promo/Promo";
 import { Video01, V01_FRAMES } from "./series/Video01";
 import { RigSheet } from "./series/rig/RigSheet";
+import { AdMethod, AD_FRAMES } from "./ad/AdMethod";
 import { RigTest, RIGTEST_FRAMES } from "./series/rig/RigTest";
 
 export const Root: React.FC = () => (
@@ -28,6 +29,8 @@ export const Root: React.FC = () => (
       defaultProps={{ lang: "en" }}
     />
     {/* A Day with Mivo (Reels series) */}
+    {/* Ads */}
+    <Composition id="Ad-Method" component={AdMethod} durationInFrames={AD_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="RigSheet" component={RigSheet} durationInFrames={1} fps={30} width={1920} height={1080} />
     <Composition id="RigTest" component={RigTest} durationInFrames={RIGTEST_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="MivoDay-V01" component={Video01} durationInFrames={V01_FRAMES} fps={30} width={1080} height={1920} />
