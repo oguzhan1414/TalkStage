@@ -228,13 +228,14 @@ export const Hook: React.FC<{ lines: string[]; at: number; until: number; mark?:
  * Subtitle with word-by-word highlight (karaoke). Timing is a reading pace
  * until a voice-over exists; then `words` get real start frames.
  */
-export const Caption: React.FC<{ text: string; at: number; until: number; pace?: number; wobbly?: boolean; y?: number }> = ({
+export const Caption: React.FC<{ text: string; at: number; until: number; pace?: number; wobbly?: boolean; y?: number; starts?: number[] }> = ({
   text,
   at,
   until,
   pace = 7,
   wobbly = false,
   y = 1380,
+  starts,
 }) => {
   const frame = useCurrentFrame();
   const { fps, width } = useLayout();
@@ -242,7 +243,7 @@ export const Caption: React.FC<{ text: string; at: number; until: number; pace?:
   const sp = spring({ frame: frame - at, fps, config: { damping: 12, stiffness: 200 } });
   const out = prog(frame, until, 8);
   const words = text.split(" ");
-  const current = Math.floor((frame - at - 4) / pace);
+  const current = starts ? starts.filter((st) => frame >= at + st - 1).length - 1 : Math.floor((frame - at - 4) / pace);
   return (
     <div style={{ position: "absolute", top: y, left: 0, width, display: "flex", justifyContent: "center" }}>
       <div

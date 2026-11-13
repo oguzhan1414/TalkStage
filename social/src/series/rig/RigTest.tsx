@@ -10,7 +10,7 @@ export const RIGTEST_FRAMES = 215;
 const BG = "series/a-day-with-mivo/video-01/bedroom.webp";
 
 // bedroom.webp drawn at 1080×1935 (top −7.5): measured points in video px
-const CLOCK = { x: 780, y: 1300 };
+export const CLOCK = { x: 780, y: 1300 };
 const HIPS = { x: 400, y: 1575 };
 const SCALE = 0.85;
 
@@ -111,7 +111,7 @@ export const RigTest: React.FC = () => {
 };
 
 /** Front duvet that hides Mivo's body; matches the illustration's indigo duvet. */
-const Duvet: React.FC = () => (
+export const Duvet: React.FC = () => (
   <g>
     <path
       d="M -40 1384 Q 140 1366 320 1384 Q 470 1398 588 1412 Q 572 1600 548 1980 L -40 1980 Z"
@@ -125,7 +125,7 @@ const Duvet: React.FC = () => (
   </g>
 );
 
-const Clock: React.FC<{ ringing: boolean; slap: number }> = ({ ringing, slap }) => {
+export const Clock: React.FC<{ ringing: boolean; slap: number }> = ({ ringing, slap }) => {
   const f = useCurrentFrame();
   const shake = ringing ? Math.sin(f * 3.3) * 7 : 0;
   const squash = slap >= 0 ? 1 - Math.exp(-slap / 4) * Math.cos(slap / 1.6) * 0.32 : 1;
@@ -157,7 +157,7 @@ const Clock: React.FC<{ ringing: boolean; slap: number }> = ({ ringing, slap }) 
   );
 };
 
-const Zzz: React.FC<{ f: number }> = ({ f }) => (
+export const Zzz: React.FC<{ f: number }> = ({ f }) => (
   <g>
     {[0, 1, 2].map((i) => {
       const t = ((f + i * 10) % 30) / 30;
@@ -178,7 +178,7 @@ const Zzz: React.FC<{ f: number }> = ({ f }) => (
   </g>
 );
 
-const Pow: React.FC<{ f: number }> = ({ f }) => {
+export const Pow: React.FC<{ f: number }> = ({ f }) => {
   const p = easeOut(Math.min(1, f / 8));
   return (
     <g transform={`translate(${CLOCK.x} ${CLOCK.y - 70})`} opacity={1 - f / 14}>

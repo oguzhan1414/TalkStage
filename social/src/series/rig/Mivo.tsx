@@ -20,7 +20,7 @@ export const MC = {
 };
 
 export type Mouth = "smile" | "flat" | "open" | "o" | "yawn" | "grin" | "sleep";
-export type Eyes = "open" | "closed" | "happy" | "squeeze";
+export type Eyes = "open" | "closed" | "happy" | "squeeze" | "tired";
 export type Arm = { shoulder: number; elbow: number; stretch?: number }; // degrees; 0 = hanging down; stretch = rubber-arm length factor
 
 export type MivoPose = {
@@ -40,6 +40,8 @@ export type MivoPose = {
   outfit?: "pyjama" | "jacket";
   headphones?: boolean;
   showLegs?: boolean;
+  holdL?: React.ReactNode; // drawn at the hand, under the fist
+  holdR?: React.ReactNode;
 };
 
 const S = 6; // outline width
@@ -55,9 +57,44 @@ const Tube: React.FC<{ x1: number; y1: number; x2: number; y2: number; w: number
 const rad = (d: number) => (d * Math.PI) / 180;
 
 /** Arm from a shoulder point; shoulder angle 0 = straight down, positive = forward/outward. */
-const ArmShape: React.FC<{ sx: number; sy: number; side: -1 | 1; arm: Arm; sleeve: string }> = ({ sx, sy, side, arm, sleeve }) => {
-  const upper = 92 * (arm.stretch ?? 1);
-  const fore = 84 * (arm.stretch ?? 1);
+export const SHOULDER = { x: 72, y: -156 };
+const UPPER = 92;
+const FORE = 84;
+
+/** Hand centre (local rig coords) for an arm pose. */
+export const handPoint = (side: -1 | 1, arm: Arm) => {
+  const st = arm.stretch ?? 1;
+  const a1 = rad(arm.shoulder) * side;
+  const a2 = a1 + rad(arm.elbow) * side;
+  const ex = side * SHOULDER.x + Math.sin(a1) * UPPER * st;
+  const ey = SHOULDER.y + Math.cos(a1) * UPPER * st;
+  return { x: ex + Math.sin(a2) * (FORE * st + 14), y: ey + Math.cos(a2) * (FORE * st + 14) };
+};
+
+/** Two-bone IK: arm pose that puts the hand on (tx, ty) in local rig coords.
+ *  Stretches (rubber arm) when the target is out of reach. bend = elbow direction. */
+export const reach = (side: -1 | 1, tx: number, ty: number, bend: 1 | -1 = 1): Arm => {
+  const sx = side * SHOULDER.x;
+  const dx = tx - sx;
+  const dy = ty - SHOULDER.y;
+  let d = Math.hypot(dx, dy);
+  const full = UPPER + FORE + 14;
+  const stretch = d > full * 0.98 ? d / (full * 0.98) : 1;
+  const u = UPPER * stretch;
+  const f = (FORE + 14) * stretch;
+  d = Math.max(Math.abs(u - f) + 1, Math.min(d, u + f - 0.5));
+  const theta = Math.atan2(dx, dy);
+  const alpha = Math.acos((u * u + d * d - f * f) / (2 * u * d));
+  const beta = Math.acos((u * u + f * f - d * d) / (2 * u * f));
+  const a1 = theta + bend * alpha;
+  const a2 = a1 - bend * (Math.PI - beta);
+  const deg = (r: number) => (r * 180) / Math.PI;
+  return { shoulder: deg(a1) * side, elbow: deg(a2 - a1) * side, stretch };
+};
+
+const ArmShape: React.FC<{ sx: number; sy: number; side: -1 | 1; arm: Arm; sleeve: string; hold?: React.ReactNode }> = ({ sx, sy, side, arm, sleeve, hold }) => {
+  const upper = UPPER * (arm.stretch ?? 1);
+  const fore = FORE * (arm.stretch ?? 1);
   const a1 = rad(arm.shoulder) * side;
   const ex = sx + Math.sin(a1) * upper;
   const ey = sy + Math.cos(a1) * upper;
@@ -68,6 +105,7 @@ const ArmShape: React.FC<{ sx: number; sy: number; side: -1 | 1; arm: Arm; sleev
     <g>
       <Tube x1={sx} y1={sy} x2={ex} y2={ey} w={40} fill={sleeve} />
       <Tube x1={ex} y1={ey} x2={hx} y2={hy} w={36} fill={sleeve} />
+      {hold ? <g transform={`translate(${hx + Math.sin(a2) * 14} ${hy + Math.cos(a2) * 14})`}>{hold}</g> : null}
       <circle cx={hx + Math.sin(a2) * 14} cy={hy + Math.cos(a2) * 14} r={22} fill={MC.skin} stroke={MC.ink} strokeWidth={S} />
       <path
         d={`M ${hx + Math.sin(a2) * 14 - Math.cos(a2) * 18 * side} ${hy + Math.cos(a2) * 14 + Math.sin(a2) * 18 * side} q ${-Math.sin(a2) * 10} ${-Math.cos(a2) * 10} ${Math.cos(a2) * 6 * side} ${-Math.sin(a2) * 6 * side}`}
@@ -129,6 +167,14 @@ const Face: React.FC<{ p: MivoPose }> = ({ p }) => {
   const eyeY = -6;
   const eye = (x: number) => {
     if (eyes === "closed" || blink > 0.85) return <path d={`M ${x - 13} ${eyeY} q 13 9 26 0`} fill="none" stroke={MC.ink} strokeWidth={S} strokeLinecap="round" />;
+    if (eyes === "tired")
+      return (
+        <g>
+          <path d={`M ${x - 11} ${eyeY - 1} a 11 9 0 0 0 22 0 z`} fill={MC.ink} />
+          <path d={`M ${x - 15} ${eyeY - 2} h 30`} stroke={MC.ink} strokeWidth={S} strokeLinecap="round" />
+          <path d={`M ${x - 12} ${eyeY + 16} q 12 6 24 0`} fill="none" stroke={MC.skinShade} strokeWidth={4} strokeLinecap="round" />
+        </g>
+      );
     if (eyes === "happy") return <path d={`M ${x - 13} ${eyeY + 4} q 13 -14 26 0`} fill="none" stroke={MC.ink} strokeWidth={S} strokeLinecap="round" />;
     if (eyes === "squeeze") return <path d={`M ${x - 13} ${eyeY - 6} l 22 7 l -22 7`} fill="none" stroke={MC.ink} strokeWidth={S} strokeLinecap="round" strokeLinejoin="round" />;
     return (
@@ -283,9 +329,9 @@ export const Mivo: React.FC<{ pose: MivoPose; x: number; y: number; scale?: numb
             </g>
           </g>
         ) : null}
-        <ArmShape sx={72} sy={neckY + 40} side={1} arm={armR} sleeve={top} />
+        <ArmShape sx={72} sy={neckY + 40} side={1} arm={armR} sleeve={top} hold={p.holdR} />
         {/* front arm */}
-        <ArmShape sx={-72} sy={neckY + 40} side={-1} arm={armL} sleeve={top} />
+        <ArmShape sx={-72} sy={neckY + 40} side={-1} arm={armL} sleeve={top} hold={p.holdL} />
       </g>
     </g>
   );
