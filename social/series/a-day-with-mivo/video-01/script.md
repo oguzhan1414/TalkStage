@@ -1,4 +1,4 @@
-# Day 1 · 01 · 07:00 Wake up
+# Video 01 · 07:00 Wake up
 
 **Durum:** görseller bekleniyor
 

@@ -34,4 +34,4 @@ Onaylandı 2026-11-13. Instagram/Reels/TikTok için ana seri. Karakterler: `bran
 3. **What's in Mivo's bag?** phone, keys, wallet, headphones, charger, notebook, pen, water bottle.
 
 ## Bölümler
-Her bölümün senaryosu, görsel listesi, promptları ve durumu kendi klasöründe: `social/series/a-day-with-mivo/` (genel durum tablosu orada `README.md`). Bu dosya serinin kurallarını tutar.
+Her bölümün senaryosu, görsel listesi, promptları ve durumu kendi klasöründe: `social/series/a-day-with-mivo/video-NN/` (durum tablosu: `README.md`). Bu dosya serinin kurallarını tutar.
