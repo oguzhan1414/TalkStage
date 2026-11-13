@@ -101,19 +101,22 @@ const ArmShape: React.FC<{ sx: number; sy: number; side: -1 | 1; arm: Arm; sleev
   const a2 = a1 + rad(arm.elbow) * side;
   const hx = ex + Math.sin(a2) * fore;
   const hy = ey + Math.cos(a2) * fore;
+  const hcx = hx + Math.sin(a2) * 16;
+  const hcy = hy + Math.cos(a2) * 16;
+  const rot = (-a2 * 180) / Math.PI; // hand's local +y points away from the elbow
+  const pts = `${sx},${sy} ${ex},${ey} ${hx},${hy}`;
   return (
     <g>
-      <Tube x1={sx} y1={sy} x2={ex} y2={ey} w={40} fill={sleeve} />
-      <Tube x1={ex} y1={ey} x2={hx} y2={hy} w={36} fill={sleeve} />
-      {hold ? <g transform={`translate(${hx + Math.sin(a2) * 14} ${hy + Math.cos(a2) * 14})`}>{hold}</g> : null}
-      <circle cx={hx + Math.sin(a2) * 14} cy={hy + Math.cos(a2) * 14} r={22} fill={MC.skin} stroke={MC.ink} strokeWidth={S} />
-      <path
-        d={`M ${hx + Math.sin(a2) * 14 - Math.cos(a2) * 18 * side} ${hy + Math.cos(a2) * 14 + Math.sin(a2) * 18 * side} q ${-Math.sin(a2) * 10} ${-Math.cos(a2) * 10} ${Math.cos(a2) * 6 * side} ${-Math.sin(a2) * 6 * side}`}
-        fill="none"
-        stroke={MC.ink}
-        strokeWidth={4}
-        strokeLinecap="round"
-      />
+      {/* one continuous sleeve: outline pass, then fill pass (no seam at the elbow) */}
+      <polyline points={pts} fill="none" stroke={MC.ink} strokeWidth={38 + S * 2} strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={pts} fill="none" stroke={sleeve} strokeWidth={38} strokeLinecap="round" strokeLinejoin="round" />
+      {hold ? <g transform={`translate(${hcx} ${hcy})`}>{hold}</g> : null}
+      <g transform={`translate(${hcx} ${hcy}) rotate(${rot})`}>
+        {/* thumb sits behind the palm edge */}
+        <ellipse cx={-side * 21} cy={-4} rx={10} ry={17} transform={`rotate(${side * 28} ${-side * 21} -4)`} fill={MC.skin} stroke={MC.ink} strokeWidth={S - 1} />
+        <ellipse cx={0} cy={8} rx={24} ry={27} fill={MC.skin} stroke={MC.ink} strokeWidth={S - 1} />
+        <path d="M -9 33 v -10 M 5 34 v -10" stroke={MC.ink} strokeWidth={3.5} strokeLinecap="round" />
+      </g>
     </g>
   );
 };

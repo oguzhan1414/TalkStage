@@ -5,6 +5,6 @@
   "4": "I wash my hands.",
   "5": "I bwush my teef…",
   "6": "I brush my teeth.",
-  "7": "I look… tired.",
-  "8": "What time do you wake up?"
+  "7": { "file": "8", "text": "I look… tired." },
+  "8": { "file": "7", "text": "What time do you wake up? Write in English!" }
 }

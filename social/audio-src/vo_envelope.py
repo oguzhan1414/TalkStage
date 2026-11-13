@@ -1,11 +1,14 @@
-"""Voice-over timing without transcription.
+"""Voice-over timing for the series videos.
 
 For a series video folder with numbered lines (1.mp3, 2.mp3 …) and a lines.json
-({"1": "Good morning!", …}), writes public/series/<series>/<video>/vo/:
+({"1": "Good morning!", …}; an entry may be {"file": "8", "text": …} when the
+recording is numbered differently), writes public/series/<series>/<video>/vo/:
   N.wav            the line, trimmed of leading/trailing silence
   vo.json          per line: duration, per-frame loudness (30 fps, 0..1) and
-                   estimated word start frames (words spread over the voiced
-                   region by syllable weight, snapped to nearby loudness dips)
+                   word start frames. If words.json exists ({"1": [start s, …]},
+                   from a local Whisper run on the trimmed N.wav files) those
+                   are used; otherwise words are spread over the voiced region
+                   by syllable weight (rough).
 Usage: python audio-src/vo_envelope.py series/a-day-with-mivo/video-01
 """
 import json
@@ -42,9 +45,14 @@ def syllables(word):
     return max(1, n)
 
 
+known = {}
+if os.path.exists(os.path.join(src, "words.json")):
+    known = json.load(open(os.path.join(src, "words.json"), encoding="utf-8"))
+
 result = {}
-for key, text in lines.items():
-    x = load(os.path.join(src, f"{key}.mp3"))
+for key, entry in lines.items():
+    fname, text = (entry["file"], entry["text"]) if isinstance(entry, dict) else (key, entry)
+    x = load(os.path.join(src, f"{fname}.mp3"))
     hop = SR // 100  # 10 ms
     rms = np.sqrt(np.convolve(x**2, np.ones(hop) / hop, mode="same"))[::hop]
     thr = max(rms.max() * 0.06, 1e-4)
@@ -79,6 +87,8 @@ for key, text in lines.items():
             if hi > lo:
                 t = lo + int(np.argmin(r[lo:hi]))
         frames.append(round(t / 100 * FPS))
+    if key in known and len(known[key]) == len(words):
+        frames = [round(t * FPS) + (1 if i == 0 else 0) for i, t in enumerate(known[key])]
     result[key] = {
         "text": text,
         "frames": nf,

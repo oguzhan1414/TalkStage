@@ -384,12 +384,12 @@ export const Burst: React.FC<{ x: number; y: number; at: number; color?: string;
 };
 
 /** End-of-video question to the viewer. */
-export const QuestionCard: React.FC<{ question: string; prompt: string; at: number; until: number }> = ({ question, prompt, at, until }) => {
+export const QuestionCard: React.FC<{ question: string; prompt: string; at: number; until: number; promptAt?: number }> = ({ question, prompt, at, until, promptAt }) => {
   const frame = useCurrentFrame();
   const { fps, width } = useLayout();
   if (frame < at || frame > until + 8) return null;
   const sp = spring({ frame: frame - at, fps, config: { damping: 11, stiffness: 170 } });
-  const sp2 = spring({ frame: frame - at - 14, fps, config: { damping: 10, stiffness: 200 } });
+  const sp2 = spring({ frame: frame - (promptAt ?? at + 14), fps, config: { damping: 10, stiffness: 200 } });
   const bounce = Math.abs(Math.sin((frame - at) / 6)) * 22;
   const out = prog(frame, until, 8);
   return (

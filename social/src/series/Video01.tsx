@@ -16,8 +16,9 @@ type Line = { text: string; frames: number; env: number[]; words: { w: string; f
 const VO = voData as Record<string, Line>;
 
 // ---- timeline (frames, 30 fps). Each VO line starts at L[n].
-const L: Record<string, number> = { "1": 136, "2": 170, "3": 214, "4": 286, "5": 360, "6": 420, "7": 474, "8": 584 };
+const L: Record<string, number> = { "1": 136, "2": 170, "3": 214, "4": 286, "5": 360, "6": 420, "7": 474 };
 const end = (k: string) => L[k] + VO[k].frames;
+L["8"] = end("7") + 24; // the question follows "tired" after a short beat
 const word = (k: string, i: number) => L[k] + VO[k].words[i].f;
 
 const T = {
@@ -44,7 +45,7 @@ export const V01_FRAMES = T.phone + 92;
 
 // ---- world: bedroom at x 0, bathroom at x 1080 (both 1080×1935, top −7.5)
 const BED = { x: 400, y: 1575 - 150, s: 0.85 }; // Mivo sitting up in bed
-const BATH = { x: 1470, y: 1520, s: 2 }; // Mivo standing at the sink
+const BATH = { x: 1470, y: 1300, s: 2 }; // Mivo on a step stool at the sink (basin at waist height)
 const BASIN = { x: 1600, y: 1212 };
 const SPOUT = { x: 1617, y: 1085 };
 
@@ -54,12 +55,12 @@ const camKeys: [number, Cam][] = [
   [T.hop, { x: 561, y: 1111, s: 1.8 }],
   [T.land, { x: 1590, y: 960, s: 1.0 }],
   [T.close, { x: 1590, y: 960, s: 1.03 }],
-  [T.close + 20, { x: 1500, y: 960, s: 1.32 }],
-  [T.tiredCam, { x: 1500, y: 950, s: 1.36 }],
-  [T.tiredCam + 26, { x: 1500, y: 910, s: 1.5 }],
-  [T.question, { x: 1500, y: 930, s: 1.5 }],
-  [T.question + 18, { x: 1480, y: 1010, s: 1.36 }],
-  [V01_FRAMES, { x: 1480, y: 1010, s: 1.4 }],
+  [T.close + 20, { x: 1500, y: 745, s: 1.32 }],
+  [T.tiredCam, { x: 1500, y: 740, s: 1.36 }],
+  [T.tiredCam + 26, { x: 1500, y: 705, s: 1.5 }],
+  [T.question, { x: 1500, y: 705, s: 1.5 }],
+  [T.question + 18, { x: 1480, y: 820, s: 1.36 }],
+  [V01_FRAMES, { x: 1480, y: 820, s: 1.4 }],
 ];
 const camAt = (f: number): Cam => {
   for (let i = 0; i < camKeys.length - 1; i++) {
@@ -106,6 +107,17 @@ const Phone: React.FC<{ buzz: boolean }> = ({ buzz }) => {
   );
 };
 
+/** Little wooden step stool so Mivo reaches the sink. */
+const StepStool: React.FC<{ x: number; top: number }> = ({ x, top }) => (
+  <g>
+    <path d={`M ${x - 150} ${top} h 300 v 34 h -300 z`} fill="#D9A066" stroke={MC.ink} strokeWidth={7} strokeLinejoin="round" />
+    <path d={`M ${x - 128} ${top + 34} l -14 300 M ${x + 128} ${top + 34} l 14 300`} stroke={MC.ink} strokeWidth={30} strokeLinecap="round" />
+    <path d={`M ${x - 128} ${top + 34} l -14 300 M ${x + 128} ${top + 34} l 14 300`} stroke="#C48A52" strokeWidth={18} strokeLinecap="round" />
+    <path d={`M ${x - 134} ${top + 150} h 268`} stroke={MC.ink} strokeWidth={22} strokeLinecap="round" />
+    <path d={`M ${x - 134} ${top + 150} h 268`} stroke="#C48A52" strokeWidth={10} strokeLinecap="round" />
+  </g>
+);
+
 export const Video01: React.FC = () => {
   const f = useCurrentFrame();
   const fps = 30;
@@ -129,7 +141,7 @@ export const Video01: React.FC = () => {
     ms = BED.s;
   } else {
     mx = BED.x + (BATH.x - BED.x) * leap;
-    my = BED.y + (BATH.y - BED.y) * leap - Math.sin(leap * Math.PI) * 420;
+    my = BED.y + (BATH.y - BED.y) * leap - Math.sin(leap * Math.PI) * 220;
     ms = BED.s + (BATH.s - BED.s) * leap;
   }
   const squash = f >= T.land ? 1 - Math.exp(-(f - T.land) / 5) * Math.cos((f - T.land) / 2) * 0.12 : 1;
@@ -203,8 +215,8 @@ export const Video01: React.FC = () => {
     const brushing = f < T.spit;
     const lift = prog(f, T.close, 10, easeOut);
     const strokeX = brushing ? Math.sin(f * 1.3) * 16 : 0;
-    const hb = { x: -118 + strokeX, y: -242 };
-    const ab = reach(-1, hb.x, hb.y, 1);
+    const hb = { x: -112 + strokeX, y: -246 };
+    const ab = reach(-1, hb.x, hb.y, -1);
     const rest = { shoulder: 12, elbow: 8 };
     const showBrush = f < T.spit + 4;
     pose = {
@@ -301,6 +313,7 @@ export const Video01: React.FC = () => {
               <path d={`M ${SPOUT.x - 3} ${SPOUT.y + 20 + ((f * 9) % 60)} v 22`} stroke={MC.white} strokeWidth={5} strokeLinecap="round" />
             </g>
           ) : null}
+          <StepStool x={BATH.x} top={BATH.y + 196 * BATH.s} />
           {creamP > 0 ? <rect x={0} y={-10} width={2160} height={1960} fill={C.cream} opacity={creamP} /> : null}
           <Clock ringing={f >= T.ring && f < T.slap} slap={f >= T.slap ? f - T.slap : -1} />
           <g transform={`translate(${mx} ${my}) scale(${2 - squash} ${squash}) translate(${-mx} ${-my})`}>
@@ -399,7 +412,7 @@ export const Video01: React.FC = () => {
           y={1490}
         />
       ))}
-      <QuestionCard question={"What time do\nyou wake up?"} prompt="Write in English!" at={L["8"] - 2} until={T.phone - 4} />
+      <QuestionCard question={"What time do\nyou wake up?"} prompt="Write in English!" at={L["8"] - 2} promptAt={word("8", 6) - 2} until={T.phone - 4} />
       <Notification from="Rosa" text="Breakfast?" at={T.phone + 8} icon={<CupIcon />} />
       <NextCard text="Next · 08:00 Breakfast" at={T.phone + 40} />
 

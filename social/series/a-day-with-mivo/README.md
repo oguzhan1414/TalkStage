@@ -6,7 +6,7 @@ Durumlar: görseller bekleniyor → taslak (sessiz) → seslendirme → yayınla
 
 | Video | Konu | Durum |
 |---|---|---|
-| video-01 | 07:00 Wake up | taslak 2 (kodla çizilmiş Mivo + seslendirme, 25 sn) · onay bekleniyor |
+| video-01 | 07:00 Wake up | taslak 3 (ses eşlemesi düzeltildi, eller, tabure) · onay bekleniyor |
 
 ## Sıradakiler (plan)
 - 07:30 Get dressed
