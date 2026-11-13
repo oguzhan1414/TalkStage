@@ -8,6 +8,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame } from "remotion";
 import { clamp, easeInOut, easeOut, Highlight, Mivo, PaperLines, Phone, prog } from "../lib/parts";
 import { C, F, sticker } from "../lib/theme";
+import { AdSound, Card, Cue, EndCard, Finger, Flame, FPS, RED, Scribble } from "./common";
 
 export const T = {
   hook: 0,
@@ -23,72 +24,6 @@ export const T = {
 };
 export const AD_FRAMES = 675;
 
-const RED = "#E5383B";
-const FPS = 30;
-
-// ------------------------------------------------------------------ helpers
-const Flame: React.FC<{ size: number; out?: number }> = ({ size, out = 0 }) => {
-  const f = useCurrentFrame();
-  const flick = 1 + Math.sin(f / 2.3) * 0.04 * (1 - out);
-  return (
-    <svg width={size} height={size * 1.2} viewBox="0 0 100 120" style={{ overflow: "visible" }}>
-      <g transform={`translate(50 115) scale(${flick * (1 - out * 0.85)} ${flick * (1 - out * 0.9)}) translate(-50 -115)`}>
-        <path d="M50 4 C 62 30 92 44 88 78 C 85 102 68 116 50 116 C 30 116 12 102 12 80 C 12 58 28 50 32 30 C 42 44 44 52 46 58 C 52 40 52 22 50 4 Z" fill={C.flame} stroke={C.ink} strokeWidth={6} strokeLinejoin="round" />
-        <path d="M50 60 C 58 72 68 80 64 96 C 62 106 56 110 50 110 C 42 110 36 104 36 94 C 36 84 44 78 46 68 Z" fill={C.sun} />
-      </g>
-      {out > 0
-        ? [0, 1, 2].map((i) => (
-            <circle key={i} cx={46 + i * 6} cy={60 - out * 90 - i * 18} r={10 + i * 4} fill="rgba(255,255,255,0.35)" opacity={1 - out} />
-          ))
-        : null}
-    </svg>
-  );
-};
-
-/** Red marker scribble that draws across a w×h box. */
-const Scribble: React.FC<{ w: number; h: number; p: number; seed?: number }> = ({ w, h, p, seed = 0 }) => {
-  const pts: string[] = [];
-  const n = 7;
-  for (let i = 0; i <= n; i++) {
-    const x = (i / n) * w * 0.9 + w * 0.05;
-    const y = i % 2 === 0 ? h * (0.18 + ((seed + i) % 3) * 0.04) : h * (0.78 - ((seed + i) % 2) * 0.05);
-    pts.push(`${i === 0 ? "M" : "L"} ${x} ${y}`);
-  }
-  const d = pts.join(" ") + ` M ${w * 0.05} ${h * 0.92} L ${w * 0.95} ${h * 0.08}`;
-  const len = 6000;
-  return (
-    <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
-      <path d={d} fill="none" stroke={RED} strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={len} strokeDashoffset={len * (1 - p)} opacity={0.92} />
-    </svg>
-  );
-};
-
-const Card: React.FC<{ children: React.ReactNode; w?: number; h?: number; bg?: string }> = ({ children, w = 780, h = 560, bg = C.white }) => (
-  <div
-    style={{
-      position: "relative",
-      width: w,
-      height: h,
-      background: bg,
-      borderRadius: 44,
-      ...sticker(1, C.ink, 7),
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "visible",
-    }}
-  >
-    {children}
-  </div>
-);
-
-const Finger: React.FC<{ x: number; y: number; press: number }> = ({ x, y, press }) => (
-  <svg width={110} height={140} viewBox="0 0 110 140" style={{ position: "absolute", left: x, top: y, transform: `scale(${1 - press * 0.12})`, transformOrigin: "30% 10%" }}>
-    <path d="M30 10 C 30 0 46 0 46 10 L 46 60 L 80 66 C 96 70 100 80 98 96 L 92 130 L 36 130 L 14 88 C 8 76 20 68 30 78 Z" fill="#F2C6A0" stroke={C.ink} strokeWidth={6} strokeLinejoin="round" />
-    {press > 0.5 ? <circle cx={38} cy={4} r={26 * press} fill="none" stroke={C.ink} strokeWidth={5} opacity={1 - press * 0.6} /> : null}
-  </svg>
-);
 
 // ------------------------------------------------------------------ the four "old method" mockups
 const Flashcard: React.FC<{ t: number }> = ({ t }) => {
@@ -494,46 +429,9 @@ const App: React.FC = () => {
   );
 };
 
-const End: React.FC = () => {
-  const f = useCurrentFrame() + T.end;
-  const t = f - T.end;
-  const mark = spring({ frame: t - 2, fps: FPS, config: { damping: 10, stiffness: 200 } });
-  const pill = spring({ frame: t - 24, fps: FPS, config: { damping: 9, stiffness: 220 } });
-  const bounce = Math.abs(Math.sin(t / 7)) * 10 * pill;
-  return (
-    <AbsoluteFill>
-      <PaperLines />
-      <div style={{ position: "absolute", top: 210, width: 1080, display: "flex", justifyContent: "center", transform: `scale(${mark})` }}>
-        <Img src={staticFile("brand/wordmark.png")} style={{ width: 560 }} />
-      </div>
-      <div style={{ position: "absolute", top: 420, width: 1080, textAlign: "center" }}>
-        {["Ezberleme.", "Konuşarak öğren."].map((l, i) => {
-          const sp = spring({ frame: t - 8 - i * 7, fps: FPS, config: { damping: 10, stiffness: 240 } });
-          return (
-            <div key={l} style={{ fontFamily: F.poster, fontSize: 118, lineHeight: 1.06, color: C.ink, transform: `scale(${sp})`, opacity: Math.min(1, sp * 2) }}>
-              {i === 1 ? (
-                <>
-                  <Highlight p={prog(t, 18, 8)}>Konuşarak</Highlight> öğren.
-                </>
-              ) : (
-                l
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <Mivo poses={[{ at: 0, pose: "wave" }]} x={540} y={1560} h={820} enterAt={4} />
-      <div style={{ position: "absolute", top: 1600 - bounce, width: 1080, display: "flex", justifyContent: "center" }}>
-        <div style={{ background: C.sun, borderRadius: 999, padding: "20px 56px 26px", fontFamily: F.poster, fontSize: 76, color: C.ink, transform: `scale(${pill})`, ...sticker(1, C.ink, 7) }}>
-          Google Play'de ücretsiz
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
-};
+const End: React.FC = () => <EndCard line1="Ezberleme." mark="Konuşarak" rest="öğren." />;
 
 // ------------------------------------------------------------------ sound
-type Cue = [number, string, number];
 const CUES: Cue[] = [
   ...[2, 6, 10, 14, 18, 22].map((at): Cue => [at, "tick", 0.35]),
   [26, "pop_high", 0.5],
@@ -584,17 +482,6 @@ const CUES: Cue[] = [
   [T.end + 24, "pop", 0.45],
 ];
 
-const Sound: React.FC = () => (
-  <>
-    <Audio src={staticFile("audio/music-ad.wav")} volume={0.55} />
-    {CUES.map(([at, s, v], i) => (
-      <Sequence key={i} from={at} durationInFrames={75} layout="none">
-        <Audio src={staticFile(`audio/sfx/${s}.wav`)} volume={v} />
-      </Sequence>
-    ))}
-  </>
-);
-
 export const AdMethod: React.FC = () => (
   <AbsoluteFill style={{ backgroundColor: C.cream }}>
     <Sequence from={T.hook} durationInFrames={T.old}>
@@ -612,6 +499,6 @@ export const AdMethod: React.FC = () => (
     <Sequence from={T.end} durationInFrames={AD_FRAMES - T.end}>
       <End />
     </Sequence>
-    <Sound />
+    <AdSound music="music-ad-method.wav" cues={CUES} />
   </AbsoluteFill>
 );
