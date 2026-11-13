@@ -1,0 +1,12 @@
+{
+  "bedroom": "Attic_bedroom_at_sunrise",
+  "asleep": "Character_sleeping_in_bedroom",
+  "stretch": "Character_yawning_in_bed",
+  "getup": "Mivo_standing_in_bedroom",
+  "bathroom": "Mivo_bathroom_sink_illustration",
+  "wash": "Character_washing_hands_with_soap",
+  "brush": "Character_brushing_teeth",
+  "mirror": "Character_rubbing_eye_in_mirror",
+  "talk": "Mivo_pointing_at_viewer",
+  "phone": "Surprised_character_holding"
+}

@@ -1,6 +1,6 @@
 # Video 01 · 07:00 Wake up
 
-**Durum:** görseller bekleniyor
+**Durum:** taslak hazır (sessiz, efektli) · `out/final/a-day-with-mivo-video-01.mp4` · seslendirme bekleniyor
 
 Görselleri `images/` klasörüne şu adlarla koy: g0-bedroom, g0b-bathroom, g1-asleep, g2-stretch, g3-get-up, g4-wash-hands, g5-brush-teeth, g6-mirror, g7a-talk-closed, g7b-talk-open, g8-phone (png ya da jpg).
 

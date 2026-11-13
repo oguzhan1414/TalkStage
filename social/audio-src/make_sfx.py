@@ -176,7 +176,119 @@ def type_key(f=1100):
     return hp(noise(d), 1200) * np.exp(-t / 0.006) * 0.8 + np.sin(2 * np.pi * f * t) * np.exp(-t / 0.012) * 0.4
 
 
+# ---- everyday sounds for "A Day with Mivo"
+def alarm(dur=1.6):
+    # bell alarm clock: clapper hits two bells ~16 times a second
+    t = t_axis(dur)
+    out = np.zeros_like(t)
+    period = 1 / 16
+    k = 0
+    while k * period < dur:
+        f = 2350 if k % 2 == 0 else 2650
+        s = t_axis(0.12)
+        hitn = (np.sin(2 * np.pi * f * s) + 0.5 * np.sin(2 * np.pi * f * 2.7 * s)) * np.exp(-s / 0.03)
+        i = int(k * period * SR)
+        out[i : i + len(hitn)] += hitn[: len(out) - i]
+        k += 1
+    rattle = bp(noise(dur), 3000, 7000) * 0.15
+    return (out + rattle) * np.minimum(1, (dur - t) / 0.05)
+
+
+def water(dur=1.4):
+    t = t_axis(dur)
+    y = bp(noise(dur), 400, 6000) * (0.7 + 0.3 * np.sin(2 * np.pi * 7 * t) * np.sin(2 * np.pi * 3.1 * t))
+    gurgle = np.zeros_like(t)
+    for _ in range(18):
+        s = rng.uniform(0, dur - 0.1)
+        f0 = rng.uniform(500, 1400)
+        seg = sweep_sine(f0, f0 * 1.6, 0.05) * np.exp(-t_axis(0.05) / 0.015)
+        i = int(s * SR)
+        gurgle[i : i + len(seg)] += seg * 0.3
+    env = np.minimum(1, t / 0.08) * np.minimum(1, (dur - t) / 0.2)
+    return (y * 0.5 + gurgle) * env
+
+
+def bubbles(dur=1.2, n=22):
+    out = np.zeros(int(SR * dur))
+    for _ in range(n):
+        f = rng.uniform(900, 2600)
+        p = sweep_sine(f, f * rng.uniform(1.5, 2.4), 0.04) * env_ad(int(SR * 0.04), 0.001, 0.012)
+        i = int(rng.uniform(0, dur - 0.05) * SR)
+        out[i : i + len(p)] += p * rng.uniform(0.3, 0.8)
+    return out
+
+
+def scrub(dur=1.6, rate=7.0):
+    # toothbrush: band-passed noise in quick strokes
+    t = t_axis(dur)
+    y = bp(noise(dur), 2500, 9000)
+    strokes = np.abs(np.sin(np.pi * rate * t)) ** 2
+    return y * strokes * np.minimum(1, (dur - t) / 0.1)
+
+
+def spit():
+    d = 0.35
+    t = t_axis(d)
+    burst = bp(noise(d), 600, 5000) * np.exp(-t / 0.06)
+    lip = sweep_sine(220, 90, d) * np.exp(-t / 0.04) * 0.6
+    return burst + lip
+
+
+def vibrate(dur=0.9):
+    t = t_axis(dur)
+    buzz = np.sign(np.sin(2 * np.pi * 160 * t)) * 0.5 + np.sin(2 * np.pi * 160 * t)
+    gate = ((t % 0.45) < 0.3).astype(float)
+    return lp(buzz, 900) * gate * 0.8
+
+
+def notify():
+    a = ding(1568, 0.6, 0.5) * 0.7
+    b = ding(2093, 0.8, 0.5) * 0.7
+    out = np.zeros(int(SR * 0.95))
+    out[: len(a)] += a[: len(out)]
+    i = int(0.11 * SR)
+    out[i : i + len(b)] += b[: len(out) - i]
+    return out
+
+
+def slide_up(dur=0.45):
+    t = t_axis(dur)
+    f = np.geomspace(300, 1400, len(t))
+    vib = 1 + 0.03 * np.sin(2 * np.pi * 9 * t)
+    return np.sin(2 * np.pi * np.cumsum(f * vib) / SR) * np.sin(np.pi * t / dur) * 0.6
+
+
+def slide_down(dur=0.6):
+    t = t_axis(dur)
+    f = np.geomspace(900, 200, len(t))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / dur) * 0.6
+
+
+def squeak():
+    d = 0.25
+    t = t_axis(d)
+    f = 2200 + 400 * np.sin(2 * np.pi * 12 * t)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) * 0.4
+
+
+def duvet():
+    d = 0.5
+    t = t_axis(d)
+    return lp(noise(d), 2500) * np.sin(np.pi * t / d) ** 1.5 * 0.7
+
+
 SFX = {
+    "alarm": alarm(),
+    "water": water(),
+    "bubbles": bubbles(),
+    "scrub": scrub(),
+    "spit": spit(),
+    "vibrate": vibrate(),
+    "notify": notify(),
+    "slide_up": slide_up(),
+    "slide_down": slide_down(),
+    "squeak": squeak(),
+    "duvet": duvet(),
     "pop": pop(),
     "pop_low": pop(380, 0.14, 1.6),
     "pop_high": pop(900, 0.1, 2.0),

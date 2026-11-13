@@ -6,7 +6,7 @@ Durumlar: görseller bekleniyor → taslak (sessiz) → seslendirme → yayınla
 
 | Video | Konu | Durum |
 |---|---|---|
-| video-01 | 07:00 Wake up | görseller bekleniyor |
+| video-01 | 07:00 Wake up | taslak (sessiz, efektli) · seslendirme bekleniyor |
 
 ## Sıradakiler (plan)
 - 07:30 Get dressed
