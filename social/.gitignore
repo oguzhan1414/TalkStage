@@ -1,3 +1,7 @@
 node_modules
 out
-public
+public/*
+!public/audio/
+public/audio/*
+!public/audio/vo/
+__pycache__

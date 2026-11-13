@@ -11,7 +11,11 @@
     "render:en-vertical": "remotion render PromoVertical out/spekvia-promo-en-9x16.mp4 --props=\"{\\\"lang\\\":\\\"en\\\"}\"",
     "render:tr-wide": "remotion render PromoWide out/spekvia-promo-tr-16x9.mp4 --props=\"{\\\"lang\\\":\\\"tr\\\"}\"",
     "render:en-wide": "remotion render PromoWide out/spekvia-promo-en-16x9.mp4 --props=\"{\\\"lang\\\":\\\"en\\\"}\"",
-    "render:all": "npm run render:tr-vertical && npm run render:en-vertical && npm run render:tr-wide && npm run render:en-wide"
+    "render:all": "npm run render:tr-vertical && npm run render:en-vertical && npm run render:tr-wide && npm run render:en-wide",
+    "audio": "python audio-src/make_sfx.py && python audio-src/make_music.py",
+    "audio:vo": "python audio-src/make_vo.py",
+    "master": "node scripts/master.mjs",
+    "build:all": "npm run render:all && npm run master"
   },
   "dependencies": {
     "@remotion/cli": "4.0.543",

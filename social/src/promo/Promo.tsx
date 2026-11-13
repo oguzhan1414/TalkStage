@@ -5,6 +5,7 @@ import { Ending, ENDING_FRAMES } from "./scenes/Ending";
 import { Opening, OPENING_FRAMES } from "./scenes/Opening";
 import { Rhythm, RHYTHM_FRAMES } from "./scenes/Rhythm";
 import { Steps, STEPS_FRAMES } from "./scenes/Steps";
+import { Soundtrack } from "./Soundtrack";
 
 export type PromoProps = { lang: Lang };
 
@@ -31,6 +32,7 @@ export const Promo: React.FC<PromoProps> = ({ lang }) => {
         from += len;
         return seq;
       })}
+      <Soundtrack lang={lang} />
     </AbsoluteFill>
   );
 };
