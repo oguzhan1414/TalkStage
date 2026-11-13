@@ -1,0 +1,27 @@
+{
+  "name": "spekvia-social",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Spekvia motion videos (Remotion): store promo, ads, social",
+  "scripts": {
+    "assets:sync": "node scripts/sync-assets.mjs",
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "render:tr-vertical": "remotion render PromoVertical out/spekvia-promo-tr-9x16.mp4 --props=\"{\\\"lang\\\":\\\"tr\\\"}\"",
+    "render:en-vertical": "remotion render PromoVertical out/spekvia-promo-en-9x16.mp4 --props=\"{\\\"lang\\\":\\\"en\\\"}\"",
+    "render:tr-wide": "remotion render PromoWide out/spekvia-promo-tr-16x9.mp4 --props=\"{\\\"lang\\\":\\\"tr\\\"}\"",
+    "render:en-wide": "remotion render PromoWide out/spekvia-promo-en-16x9.mp4 --props=\"{\\\"lang\\\":\\\"en\\\"}\"",
+    "render:all": "npm run render:tr-vertical && npm run render:en-vertical && npm run render:tr-wide && npm run render:en-wide"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.543",
+    "@remotion/google-fonts": "4.0.543",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.543"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}
