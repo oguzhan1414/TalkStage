@@ -1,4 +1,4 @@
-import { loadFont as loadLilita } from "@remotion/google-fonts/LilitaOne";
+import { loadFont as loadBaloo } from "@remotion/google-fonts/Baloo2";
 import { loadFont as loadCaveat } from "@remotion/google-fonts/Caveat";
 import { loadFont as loadFigtree } from "@remotion/google-fonts/Figtree";
 import { useVideoConfig } from "remotion";
@@ -21,7 +21,10 @@ export const C = {
 
 const subsets: ("latin" | "latin-ext")[] = ["latin", "latin-ext"];
 export const F = {
-  poster: loadLilita("normal", { weights: ["400"], subsets }).fontFamily,
+  // Baloo 2 ExtraBold: Lilita One (the landing's headline face) has no Ş, Ğ, ğ,
+  // İ or ı, so Turkish headlines fell back to a thin serif. Baloo 2 covers all
+  // of Turkish and keeps the same rounded, friendly weight.
+  poster: loadBaloo("normal", { weights: ["800"], subsets }).fontFamily,
   hand: loadCaveat("normal", { weights: ["700"], subsets }).fontFamily,
   body: loadFigtree("normal", { weights: ["600", "800"], subsets }).fontFamily,
 };
