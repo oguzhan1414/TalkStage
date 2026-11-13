@@ -13,7 +13,18 @@ Onaylandı 2026-11-13. Instagram/Reels/TikTok için ana seri. Karakterler: `bran
 - **Dünya:** Mivo, Bristol'da Rosa'nın kafesinin üstündeki küçük çatı katı dairesinde yaşar.
 - **Uygulama:** reklam gibi değil. Mivo'nun telefonunda arada Spekvia bildirimi; her 3–4 videoda bir kapanış kartında "Practice speaking with Mivo · Spekvia".
 - **Seviye:** A1–A2. Kısa cümleler, şimdiki/geniş zaman, her videoda 4–6 yeni kalıp.
-- **Format:** 9:16, 25–40 sn.
+- **Format:** 9:16, 20–30 sn.
+
+## Üretim ilkeleri (2026-11-13, video 01 taslağından sonra)
+Video 01'in ilk taslağı 8 üretilmiş sabit görselden kuruldu ve durağan, uzun hissettirdi: resim değişiyor ama karakter hiç oynamıyor. Bundan sonra:
+- **Karakterler koddan (SVG) çizilir ve gerçekten oynar:** kol kalkar, ağız açılır, fırça ileri geri gider, yürür. Kullanıcının görsel aracı yalnız boş mekânlar (oda, banyo, kafe) için kullanılır; mekân arka plan, karakter ve hareketli eşyalar SVG.
+- **Önce ses:** kullanıcı seslendirmeyi ElevenLabs'te üretir; kelime zamanları ses dosyasından Whisper ile çıkarılır. Her animasyon anı bir kelimeye bağlanır (elle saniye yazılmaz), hareket kelimeden 0–3 kare önce başlar. Ses gelene kadar taslak okuma hızıyla kurulur.
+- **Ölçü:** saniyede ~2 kelime; konuşma videonun %60–75'i, gerisi nefes. Fazla kelime yerine kısaltılır, ses hızlandırılmaz.
+- **Sakinlik:** her an ekranda tek fikir; söylenmeyen şey ekranda olmaz. Kamera en az ~0,7 sn yumuşak süzülür; sahneler bir nesne üzerinden bağlanır (saat → ayna gibi), hazır sayfa geçişleri yok. Önemli anda 1–2 sn durmak serbest (3 sn'yi geçmez). Daha çok hareket iyileştirmez, kalabalıklaştırır.
+- **Yazı az:** büyük yazı yalnız ilk soruda ve sondaki soruda; etiket işini bitirince gider. Altyazı en az ~50 px, güvenli alanda (y ≈ 230–1560).
+- **Önce tek sahne:** yeni bir çizim dili ya da karakter hareketi önce kısa bir sahneyle (3 kare) onaylatılır, sonra video tamamlanır.
+- **Kontrol:** render sonrası kare panosu (`ffmpeg -vf "fps=48/SÜRE,scale=240:-2,tile=8x6"`): ilk/son kare dolu mu, yazı kırpılıyor ya da bir şeyin üstüne biniyor mu, sessiz izlenince anlaşılıyor mu. Ses ve görüntü uyumunu yalnız kullanıcı dinleyerek kontrol edebilir.
+- **Lisans notu:** Remotion bireyler ve en çok 3 çalışanlı şirketler için ücretsiz; ekip büyürse şirket lisansı gerekir.
 
 ## Gün 1
 
