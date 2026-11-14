@@ -7,9 +7,9 @@ Durumlar: görseller bekleniyor → taslak (sessiz) → seslendirme → yayınla
 | Video | Konu | Durum |
 |---|---|---|
 | video-01 | 07:00 Wake up | taslak 3 (ses eşlemesi düzeltildi, eller, tabure) · onay bekleniyor |
+| video-02 | 07:30 Get dressed | senaryo onayı bekleniyor |
 
 ## Sıradakiler (plan)
-- 07:30 Get dressed
 - 08:00 Breakfast at Rosa's
 - Vocab: What's in Mivo's fridge?
 - 09:00 Rainy street
