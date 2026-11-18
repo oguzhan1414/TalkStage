@@ -13,6 +13,19 @@ Onaylandı 2026-11-18. Örnek: `social/influencer-tr/final/zeynep-gun-01.mp4`, �
 ## Fikir
 Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akşam dağınık odasında Spekvia ile İngilizce çalışıyor. Seri, uygulamanın A1→C2 yolunu gün gün izliyor: "gün 1 · A1", "gün 2"… Uygulama kayıtları, defterdeki kelimeler ve süreler **gerçek**: her gün gerçekten çalışan kişi kaydı alıyor. AI yalnızca odanın ambiyansını ve Zeynep'in kısa anlarını taşıyor.
 
+## Kurallar v2 (2026-11-19, kullanıcı onayladı)
+1. **Mekân her zaman Zeynep'in odası.** Odanın hazır kare/klip arşivi (`public/influencer-tr/lib/`: defter a/b/c, duvar çizelgesi görsel+klip, masada telefon, yağmurlu pencere görsel+klip, üstten masa) dönüşümlü kullanılır; aynı kare arka arkaya iki bölümde olmaz.
+2. **Zeynep bölüm başına en çok 2 kez görünür** (açılış + kapanış), geniş/orta açı, **yakın plan yüz yok** (gün 1'deki gülümseme yakın planı yapay durdu, çıkarıldı).
+3. **Kıyafet 3 günde bir değişir, saç/detay her gün değişir** (topuz, kapüşon kafada saçlar yanlardan, at kuyruğu, açık…). Gün 1–3: bej kapüşonlu. Gardırop: gri eşofman üstü, beyaz oversize tişört + hırka, lacivert pijama, bordo sweatshirt, siyah kazak. Zeynep klipleri o gün üretilir (~14 kredi), aynı odanın karesinden başlar.
+4. **Uygulama kısmı 5–7 kesit;** görünümler dönüşümlü: masadaki telefon (kayıt ekrana perspektifle oturur), detaya zoom, eğik kart. Etiketler washi bant üstünde, anlattığı şeyin yanında; ekranda el çizimi daire / dalgalı çizgi / ✓ / yıldız. Gerçek hatalar saklanmaz, sempatik not düşülür ("the'yi unuttum :)").
+5. **Defter dolar:** dünün kelimeleri sol sayfada silik; ~5 günde yeni sayfa.
+6. **Her bölümde duvar çizelgesine bir çarpı** + "N/30".
+7. **Her 7. gün hafta özeti.**
+8. **20–30 sn, müzik yok** (TikTok'ta eklenir). Bildirim perdesi, hata/tekrar ekranları, satın alma ekranı ve gün sayısıyla çelişen seri kartı kullanılmaz.
+9. **Açıklama metnini ben yazarım**, sonunda yorum sorusu.
+
+Teknik not: telefonun ekran kaydı değişken kare hızlı (VFR) olabiliyor; Remotion'a giden kopya `ffmpeg -vf fps=30 -c:v libx264 -crf 18` ile sabit 30 fps'e çevrilir (gün 2'de gerekti).
+
 ## Tarz kuralları
 - 9:16, 20–30 sn. Uygulama kısmı günün gerçek kaydından 5–8 kesit (bazıları x2–x8 hızlandırılmış, her biri el yazısı etiketli); bildirim perdesi, hata ekranları ve satın alma ekranı kullanılmaz. Sert kesmeler; flaş, geçiş efekti, reklam kartı yok.
 - Yazılar küçük harf, el yazısı (Caveat), beyaz + yumuşak gölge; açık zeminde pembe + koyu kontur. Kendi kendini çizen karalama oklar, minik yıldız/kalp.
