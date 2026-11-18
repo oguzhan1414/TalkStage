@@ -30,16 +30,15 @@ Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akş
 | 2,5–4 | Üstten masa + saat | AI görsel |
 | 4–11 | Günün dersi (Mivo konuşma / gramer / ipucu) + "bugün: …" etiketi | **Gerçek ekran kaydı** |
 | 11–13 | Telefona gülümseme / kulaklık | AI klip |
-| 13–16 | Defter: günün kelimeleri | **Gerçek defter çekimi** (yoksa AI defter + el yazısı) |
+| 13–16 | Defter: günün kelimeleri (Zeynep'in AI defteri, kelimeler gerçek); sol sayfada önceki günlerin kelimeleri silik, defter günden güne dolar | AI görsel + el yazısı |
 | 16–20 | Esneme / lamba + liste tiklenir + "N dakika" | AI klip |
 
 ## Günlük teslim (her gün klasöre)
 `social/influencer-tr/kayitlar/gun-NN/` içine:
-1. `ders.mp4` — günün dersinin ekran kaydı (Mivo konuşma anı mutlaka olsun).
-2. `defter.mp4` — 4–5 kelimeyi deftere yazarken üstten 5–10 sn (bej kapüşonlu ile; el görünür).
-3. `notlar.txt` — saat, kaç dakika çalışıldı, kelimeler (ör. `23:10 · 25 dk · new = yeni, student = öğrenci…`).
+1. `ders.mp4` — günün ekran kaydı: Bugün ekranından başlayıp bölümler ve kelime kaydetme bitene kadar kesmeden; medya sesi açık (Mivo duyulsun), Rahatsız Etmeyin açık (bildirim görünmesin).
+2. `notlar.txt` — tek satır: `gün N · seviye · saat · dakika · kelime = anlam, …` (+ istersen aklında kalan bir an).
 
-Ben: kayıttan en iyi 6–7 sn'yi seçerim, kütüphaneden oda kliplerini dönüşümlü koyarım, yazıları ve listeyi ekleyip `influencer-tr/final/zeynep-gun-NN.mp4` çıkarırım.
+Defter ve oda çekilmez: tutarlılık için ikisi de Zeynep'in AI dünyasından gelir (2026-11-18 kararı). Ben: kayıttan en iyi 6–7 sn'yi seçerim, kütüphaneden oda kliplerini dönüşümlü koyarım, kelimeleri deftere yazarım, listeyi ekleyip `influencer-tr/final/zeynep-gun-NN.mp4` çıkarırım.
 
 ## AI klip kütüphanesi (tek seferlik)
 Hazır: masaya oturma, telefona gülümseme, esneme (gun01-*), üstten masa, boş defter. Eklenecek (~7 kredi/klip): lambayı açma, lambayı kapatma, kulaklık takma, pencereden bakma, çay doldurma/yudum, yatağa uzanıp telefona bakma, sabah/akşam ışık farkı.
