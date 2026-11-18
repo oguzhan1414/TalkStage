@@ -41,6 +41,15 @@ PLANS = {
             (435, 540, "end"),
         ],
     ),
+    # Influencer TR 01 (src/influencer/InfluencerTr01.tsx): hook, demo, end
+    "influencer-tr-01": (
+        450,
+        [
+            (0, 105, "tick"),
+            (105, 390, "light"),
+            (390, 450, "end"),
+        ],
+    ),
     # Ad 4 "Sıra sende" (AdTurn.tsx)
     "turn": (
         540,

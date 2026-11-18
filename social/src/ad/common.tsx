@@ -111,9 +111,9 @@ export const EndCard: React.FC<{ line1: string; mark: string; rest: string; pose
 
 export type Cue = [number, string, number];
 
-export const AdSound: React.FC<{ music: string; cues: Cue[] }> = ({ music, cues }) => (
+export const AdSound: React.FC<{ music: string; cues: Cue[]; musicVolume?: number }> = ({ music, cues, musicVolume = 0.55 }) => (
   <>
-    <Audio src={staticFile(`audio/${music}`)} volume={0.55} />
+    <Audio src={staticFile(`audio/${music}`)} volume={musicVolume} />
     {cues.map(([at, s, v], i) => (
       <Sequence key={i} from={at} durationInFrames={75} layout="none">
         <Audio src={staticFile(`audio/sfx/${s}.wav`)} volume={v} />

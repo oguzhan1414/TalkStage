@@ -10,3 +10,5 @@ series/**/images/*.jpg
 series/**/images/*.jpeg
 !public/series/
 series/**/*.mp3
+influencer/kayitlar/
+public/influencer/
