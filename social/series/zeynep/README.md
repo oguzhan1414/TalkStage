@@ -1,0 +1,37 @@
+# Zeynep · İngilizce günlüğü (study vlog serisi)
+
+Onaylandı 2026-11-18. Örnek: `social/out/final/zeynep-gun-01.mp4`, şablon: `social/src/influencer/ZeynepGun.tsx` (her bölüm tek bir `Episode` nesnesi).
+
+## Fikir
+Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akşam dağınık odasında Spekvia ile İngilizce çalışıyor. Seri, uygulamanın A1→C2 yolunu gün gün izliyor: "gün 1 · A1", "gün 2"… Uygulama kayıtları, defterdeki kelimeler ve süreler **gerçek**: her gün gerçekten çalışan kişi kaydı alıyor. AI yalnızca odanın ambiyansını ve Zeynep'in kısa anlarını taşıyor.
+
+## Tarz kuralları
+- 9:16, ~20 sn, 6 kısa çekim (1,5–7 sn). Sert kesmeler; flaş, geçiş efekti, reklam kartı yok.
+- Yazılar küçük harf, el yazısı (Caveat), beyaz + yumuşak gölge; açık zeminde pembe + koyu kontur. Kendi kendini çizen karalama oklar, minik yıldız/kalp.
+- Sabit mekân: gece, masa lambası, ışık zinciri, toplanmamış yatak, çay bardağı, defter, kablolu kulaklık.
+- Sıcak, hafif grenli telefon görünümü (şablondaki `Grade`).
+- Uygulama kaydı bulanık masanın üstünde hafif eğik bir ekran olarak.
+- Ses: oda sesi + kayıttaki Mivo sesi + tik sesleri. Müzik yok; yüklerken TikTok'ta trend/lo-fi ses eklenir.
+- Uydurma başarı iddiası yok ("3 haftada akıcı oldum" gibi). Günlükte ne oldu, o.
+- Açıklama: TikTok/Instagram'da "AI tarafından oluşturuldu" anahtarı, uygulama gösterilen bölümlerde "marka içeriği"; bio'da "AI karakter".
+
+## Bölüm iskeleti (20 sn)
+| Süre | Çekim | Kaynak |
+|---|---|---|
+| 0–2,5 | Oda, masaya oturuyor + "gün N · ingilizce" + seviye | AI klip (kütüphane) |
+| 2,5–4 | Üstten masa + saat | AI görsel |
+| 4–11 | Günün dersi (Mivo konuşma / gramer / ipucu) + "bugün: …" etiketi | **Gerçek ekran kaydı** |
+| 11–13 | Telefona gülümseme / kulaklık | AI klip |
+| 13–16 | Defter: günün kelimeleri | **Gerçek defter çekimi** (yoksa AI defter + el yazısı) |
+| 16–20 | Esneme / lamba + liste tiklenir + "N dakika" | AI klip |
+
+## Günlük teslim (her gün klasöre)
+`social/influencer/kayitlar/gun-NN/` içine:
+1. `ders.mp4` — günün dersinin ekran kaydı (Mivo konuşma anı mutlaka olsun).
+2. `defter.mp4` — 4–5 kelimeyi deftere yazarken üstten 5–10 sn (bej kapüşonlu ile; el görünür).
+3. `notlar.txt` — saat, kaç dakika çalışıldı, kelimeler (ör. `23:10 · 25 dk · new = yeni, student = öğrenci…`).
+
+Ben: kayıttan en iyi 6–7 sn'yi seçerim, kütüphaneden oda kliplerini dönüşümlü koyarım, yazıları ve listeyi ekleyip `out/final/zeynep-gun-NN.mp4` çıkarırım.
+
+## AI klip kütüphanesi (tek seferlik)
+Hazır: masaya oturma, telefona gülümseme, esneme (gun01-*), üstten masa, boş defter. Eklenecek (~7 kredi/klip): lambayı açma, lambayı kapatma, kulaklık takma, pencereden bakma, çay doldurma/yudum, yatağa uzanıp telefona bakma, sabah/akşam ışık farkı.
