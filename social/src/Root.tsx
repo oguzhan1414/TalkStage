@@ -7,6 +7,7 @@ import { AdMethod, AD_FRAMES } from "./ad/AdMethod";
 import { AdMistake, MISTAKE_FRAMES } from "./ad/AdMistake";
 import { AdTurn, TURN_FRAMES } from "./ad/AdTurn";
 import { InfluencerTr01, INFLUENCER_TR01_FRAMES } from "./influencer/InfluencerTr01";
+import { ZeynepV01, ZEYNEP_V01_FRAMES } from "./influencer/ZeynepV01";
 import { RigTest, RIGTEST_FRAMES } from "./series/rig/RigTest";
 
 export const Root: React.FC = () => (
@@ -38,6 +39,7 @@ export const Root: React.FC = () => (
     <Composition id="Ad-Turn" component={AdTurn} durationInFrames={TURN_FRAMES} fps={30} width={1080} height={1920} />
     {/* AI-character shorts */}
     <Composition id="Influencer-TR-01" component={InfluencerTr01} durationInFrames={INFLUENCER_TR01_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="Zeynep-V01" component={ZeynepV01} durationInFrames={ZEYNEP_V01_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="RigSheet" component={RigSheet} durationInFrames={1} fps={30} width={1920} height={1080} />
     <Composition id="RigTest" component={RigTest} durationInFrames={RIGTEST_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="MivoDay-V01" component={Video01} durationInFrames={V01_FRAMES} fps={30} width={1080} height={1920} />
