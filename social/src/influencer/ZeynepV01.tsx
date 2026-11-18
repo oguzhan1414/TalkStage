@@ -8,13 +8,20 @@ import { AbsoluteFill, Audio, OffthreadVideo, Sequence, staticFile, useCurrentFr
 import { FPS } from "../ad/common";
 import { F } from "../lib/theme";
 
-export const ZV = { hook: 0, cut: 105, hint: 198 };
-export const ZEYNEP_V01_FRAMES = 285;
+export const ZV = { hook: 0, cut: 105 };
+// after the cut the recording runs from the hint card (53.4 s) to the finished
+// transcript (59.6 s): no dead time, the waveform starts ~1.8 s after the cut
+const REC_FROM = 53.4;
+const REC_TO = 59.6;
+export const ZEYNEP_V01_FRAMES = ZV.cut + Math.round((REC_TO - REC_FROM) * 30);
 
 const REC_W = 576;
 const REC_H = 1296;
-const S = 1080 / REC_W;
-const TOP = 1920 - REC_H * S; // bottom-aligned: status bar and app header off screen
+const ZOOM = 1.06; // pushes the screen-recorder's grey timer bubble off the right edge
+const S = (1080 / REC_W) * ZOOM;
+const REC_LEFT = (1080 - REC_W * S) / 2;
+const REC_TOP = 1920 - REC_H * S; // bottom-aligned
+const BAND = 300; // white strip at the top for the caption
 
 /** TikTok-style caption: white, heavy, black outline (on video), or black on a
  * white box (on the light app screen, like TikTok's background text style). */
@@ -55,7 +62,7 @@ const Rec: React.FC<{ from: number; rate?: number; muted?: boolean }> = ({ from,
     startFrom={Math.round(from * FPS)}
     playbackRate={rate}
     muted={muted}
-    style={{ position: "absolute", left: 0, top: TOP, width: 1080, height: REC_H * S }}
+    style={{ position: "absolute", left: REC_LEFT, top: REC_TOP, width: REC_W * S, height: REC_H * S }}
   />
 );
 
@@ -66,22 +73,20 @@ export const ZeynepV01: React.FC = () => {
       <Sequence from={ZV.hook} durationInFrames={ZV.cut}>
         <OffthreadVideo src={staticFile("influencer/zeynep-library.mp4")} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
       </Sequence>
-      {/* Mivo asks the exact question from the hook (with its own voice) */}
-      <Sequence from={ZV.cut} durationInFrames={ZV.hint - ZV.cut}>
-        <AbsoluteFill style={{ background: "#F6F7FB" }}>
-          <Rec from={44.7} />
+      {/* hint card pops, mic starts, her answer becomes text; Mivo's question is heard over the first second */}
+      <Sequence from={ZV.cut} durationInFrames={ZEYNEP_V01_FRAMES - ZV.cut}>
+        <AbsoluteFill style={{ background: "#fff" }}>
+          <Rec from={REC_FROM} muted />
+          <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: BAND, background: "#fff" }} />
+          {/* the recorder's floating timer bubble sits here; paint it over with the app's own background */}
+          <div style={{ position: "absolute", left: 1028, top: 590, width: 52, height: 140, background: "#F8F9FC" }} />
         </AbsoluteFill>
-      </Sequence>
-      {/* hint card + her answer turning into text, a little faster */}
-      <Sequence from={ZV.hint} durationInFrames={ZEYNEP_V01_FRAMES - ZV.hint}>
-        <AbsoluteFill style={{ background: "#F6F7FB" }}>
-          <Rec from={54.2} rate={1.85} muted />
-        </AbsoluteFill>
+        <Audio src={staticFile("influencer/demo-01.mp4")} startFrom={Math.round(44.7 * FPS)} endAt={Math.round(46.0 * FPS)} />
       </Sequence>
       {f < ZV.cut ? (
-        <NativeText lines={["altyazısız dizi izliyorum ama", "“Are you a student?”", "sorusuna cevap veremiyorum"]} top={330} />
+        <NativeText lines={["altyazısız dizi izliyorum ama", "“Are you a student?”", "sorusuna cevap veremiyorum"]} top={300} size={60} boxed />
       ) : (
-        <NativeText lines={["neyse bunu deniyorum"]} top={280} size={56} boxed />
+        <NativeText lines={["neyse bunu deniyorum"]} top={170} size={56} boxed />
       )}
       <Audio src={staticFile("influencer/zeynep-library.mp4")} volume={0.5} />
     </AbsoluteFill>
