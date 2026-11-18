@@ -17,9 +17,9 @@ Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akş
 1. **Mekân her zaman Zeynep'in odası.** Odanın hazır kare/klip arşivi (`public/influencer-tr/lib/`: defter a/b/c, duvar çizelgesi görsel+klip, masada telefon, yağmurlu pencere görsel+klip, üstten masa) dönüşümlü kullanılır; aynı kare arka arkaya iki bölümde olmaz.
 2. **Zeynep bölüm başına en çok 2 kez görünür** (açılış + kapanış), geniş/orta açı, **yakın plan yüz yok** (gün 1'deki gülümseme yakın planı yapay durdu, çıkarıldı).
 3. **Kıyafet 3 günde bir değişir, saç/detay her gün değişir** (topuz, kapüşon kafada saçlar yanlardan, at kuyruğu, açık…). Gün 1–3: bej kapüşonlu. Gardırop: gri eşofman üstü, beyaz oversize tişört + hırka, lacivert pijama, bordo sweatshirt, siyah kazak. Zeynep klipleri o gün üretilir (~14 kredi), aynı odanın karesinden başlar.
-4. **Uygulama kısmı 5–7 kesit;** görünümler dönüşümlü: masadaki telefon (kayıt ekrana perspektifle oturur), detaya zoom, eğik kart. Etiketler washi bant üstünde, anlattığı şeyin yanında; ekranda el çizimi daire / dalgalı çizgi / ✓ / yıldız. Gerçek hatalar saklanmaz, sempatik not düşülür ("the'yi unuttum :)").
+4. **Uygulama kısmı 5–7 kesit;** görünümler dönüşümlü: tam ekran kayıt (yavaş, hafif elde yaklaşma), detaya zoom, eğik kart. Kaydı fotoğraftaki telefona perspektifle oturtmak YOK (gün 2'de sahte durdu, kullanıcı reddetti). Etiketler washi bant üstünde, anlattığı şeyin yanında; ekranda el çizimi daire / dalgalı çizgi / ✓ / yıldız. Gerçek hatalar saklanmaz, sempatik not düşülür ("the'yi unuttum :)").
 5. **Defter dolar:** dünün kelimeleri sol sayfada silik; ~5 günde yeni sayfa.
-6. **Her bölümde duvar çizelgesine bir çarpı** + "N/30".
+6. **Her bölümde duvar çizelgesine bir çarpı** + "N/30": çarpıyı Zeynep'in eli (sadece el + o günün kıyafetinin kolu) çizer. Flow klibi (~7 kredi), ilk kare = bir önceki günün çizelge klibinin son karesi (`first_frame` = önceki `gunNN-cizelge.mp4`), böylece eski çarpılar aynı kalır. Çarpıyı sonradan çizimle eklemek yok.
 7. **Her 7. gün hafta özeti.**
 8. **20–30 sn, müzik yok** (TikTok'ta eklenir). Bildirim perdesi, hata/tekrar ekranları, satın alma ekranı ve gün sayısıyla çelişen seri kartı kullanılmaz.
 9. **Açıklama metnini ben yazarım**, sonunda yorum sorusu.
