@@ -54,6 +54,8 @@ export const DAY2: Episode = {
   opener: "influencer-tr/gun02-open.mp4",
   closer: "influencer-tr/gun02-close.mp4",
   tracker: true,
+  // Flow clip from day 1's sheet: her hand (hoodie sleeve) draws today's X. Next day starts from its last frame.
+  trackerClip: { src: "influencer-tr/gun02-cizelge.mp4", from: 0.3, to: 3.8, rate: 1.25 },
 };
 
 export const ZeynepGun02: React.FC = () => <ZeynepGun ep={DAY2} />;

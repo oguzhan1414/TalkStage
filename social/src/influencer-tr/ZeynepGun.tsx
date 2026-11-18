@@ -38,6 +38,8 @@ export type Episode = {
   opener: string; // clip path: Zeynep's clips are made per outfit/day
   closer: string;
   tracker?: boolean; // wall tracker shot with one more cross
+  /** Zeynep's hand drawing today's X (Flow clip started from yesterday's sheet). */
+  trackerClip?: { src: string; from: number; to: number; rate?: number };
 };
 
 const LIB = "influencer-tr/lib/";
@@ -58,14 +60,6 @@ const NOTEBOOKS: Record<Episode["notebook"], { src: string; write: [number, numb
 
 // wall tracker: 28 boxes (rows of 6, last row 4), centres in screen px
 const TRACK = Array.from({ length: 28 }, (_, i) => ({ x: 419 + 57.5 * (i % 6), y: [810, 888, 965, 1043, 1110][Math.floor(i / 6)] }));
-
-// phone on the desk: screen corners in screen px (TL, TR, BR, BL)
-const PHONE_QUAD: [number, number][] = [
-  [455.6, 822.7],
-  [645.5, 817.1],
-  [722.8, 1279.7],
-  [518.9, 1299.4],
-];
 
 // Day 1, from the user's real 4:45 recording (22:33–22:41). Skipped on purpose:
 // the notification shade (~2:33 and the end: e-mail addresses), the mic error
@@ -101,7 +95,8 @@ export const layout = (ep: Episode) => {
   const appLen = ep.parts.reduce((n, r) => n + partLen(r), 0);
   const note = app + appLen;
   const track = note + 96;
-  const end = track + (ep.tracker ? 54 : 0);
+  const trackLen = ep.trackerClip ? Math.round(((ep.trackerClip.to - ep.trackerClip.from) / (ep.trackerClip.rate ?? 1)) * FPS) : 54;
+  const end = track + (ep.tracker ? trackLen : 0);
   const total = end + 99;
   return { title, desk, app, note, track, end, total };
 };
@@ -207,41 +202,6 @@ const Still: React.FC<{ src: string; dur: number; from?: number; to?: number; or
   );
 };
 
-/** CSS matrix3d that maps a w×h box onto a quad (TL, TR, BR, BL). */
-const quadMatrix = (w: number, h: number, q: [number, number][]) => {
-  const src = [
-    [0, 0],
-    [w, 0],
-    [w, h],
-    [0, h],
-  ];
-  const A: number[][] = [];
-  const b: number[] = [];
-  for (let i = 0; i < 4; i++) {
-    const [x, y] = src[i];
-    const [u, v] = q[i];
-    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
-    b.push(u);
-    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
-    b.push(v);
-  }
-  for (let c = 0; c < 8; c++) {
-    let p = c;
-    for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
-    [A[c], A[p]] = [A[p], A[c]];
-    [b[c], b[p]] = [b[p], b[c]];
-    for (let r = 0; r < 8; r++) {
-      if (r === c) continue;
-      const f = A[r][c] / A[c][c];
-      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
-      b[r] -= f * b[c];
-    }
-  }
-  const [a, c2, e, d, e2, f, g, hh] = b.map((v, i) => v / A[i][i]);
-  // x' = (a x + c2 y + e)/(g x + hh y + 1), y' = (d x + e2 y + f)/(g x + hh y + 1)
-  return `matrix3d(${a},${d},0,${g},${c2},${e2},0,${hh},0,0,1,0,${e},${f},0,1)`;
-};
-
 /** The day's recording: whole app screen, status bar cropped, pen marks on top. */
 const RecPartView: React.FC<{ ep: Episode; part: RecPart }> = ({ ep, part }) => {
   const { w, h, statusBar, bg, src } = ep.rec;
@@ -267,15 +227,15 @@ const PartShot: React.FC<{ ep: Episode; part: RecPart; i: number; dur: number }>
   const t = useCurrentFrame();
   const view = part.view ?? { kind: "card" };
   if (view.kind === "phone") {
-    // the recording on the phone leaning on the tea glass; the camera pushes in
-    const s = interpolate(t, [0, dur], [1.12, 1.5], { ...clamp, easing: easeInOut });
+    // full-screen recording with a slow, slightly hand-held push-in (no fake phone composite)
+    const s = interpolate(t, [0, dur], [1, 1.06], clamp);
+    const dx = Math.sin(t / 23) * 4;
+    const dy = Math.cos(t / 29) * 5;
     return (
-      <AbsoluteFill style={{ transform: `scale(${s})`, transformOrigin: "590px 1060px" }}>
-        <Img src={staticFile(LIB + "telefon-masa.jpeg")} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
-        <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transformOrigin: "0 0", transform: quadMatrix(1080, 1920, PHONE_QUAD) }}>
+      <AbsoluteFill style={{ background: ep.rec.bg, overflow: "hidden" }}>
+        <AbsoluteFill style={{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }}>
           <RecPartView ep={ep} part={part} />
-          <AbsoluteFill style={{ background: "linear-gradient(160deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 35%), rgba(40,20,0,0.12)" }} />
-        </div>
+        </AbsoluteFill>
       </AbsoluteFill>
     );
   }
@@ -450,8 +410,18 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
       {/* 5 · wall tracker: one more cross */}
       {ep.tracker ? (
         <Sequence from={S.track} durationInFrames={S.end - S.track}>
-          <Tracker day={ep.day} dur={S.end - S.track} />
-          <Hand x={760} y={560} at={14} size={78} rot={-6}>
+          {ep.trackerClip ? (
+            <OffthreadVideo
+              src={staticFile(ep.trackerClip.src)}
+              startFrom={Math.round(ep.trackerClip.from * FPS)}
+              playbackRate={ep.trackerClip.rate ?? 1}
+              volume={0.7}
+              style={{ width: 1080, height: 1920, objectFit: "cover" }}
+            />
+          ) : (
+            <Tracker day={ep.day} dur={S.end - S.track} />
+          )}
+          <Hand x={760} y={560} at={ep.trackerClip ? S.end - S.track - 24 : 14} size={78} rot={-6}>
             {`${ep.day}/30`}
           </Hand>
         </Sequence>
