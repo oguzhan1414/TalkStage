@@ -36,7 +36,7 @@ Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akş
 ## Günlük teslim (her gün klasöre)
 `social/influencer-tr/kayitlar/gun-NN/` içine:
 1. `ders.mp4` — günün ekran kaydı: Bugün ekranından başlayıp bölümler ve kelime kaydetme bitene kadar kesmeden; medya sesi açık (Mivo duyulsun), Rahatsız Etmeyin açık (bildirim görünmesin).
-2. `notlar.txt` — tek satır: `gün N · seviye · saat · dakika · kelime = anlam, …` (+ istersen aklında kalan bir an).
+Not dosyası gerekmez: kelimeler, seviye/bölüm, saat (dosya zamanı) ve süre kayıttan okunur. İsteğe bağlı: gerçek çalışma süresi farklıysa ya da etiket yapılacak küçük bir an varsa kullanıcı bunu mesajla yazar.
 
 Defter ve oda çekilmez: tutarlılık için ikisi de Zeynep'in AI dünyasından gelir (2026-11-18 kararı). Ben: kayıttan en iyi 6–7 sn'yi seçerim, kütüphaneden oda kliplerini dönüşümlü koyarım, kelimeleri deftere yazarım, listeyi ekleyip `influencer-tr/final/zeynep-gun-NN.mp4` çıkarırım.
 
