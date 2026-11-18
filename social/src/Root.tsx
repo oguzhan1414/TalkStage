@@ -6,9 +6,9 @@ import { RigSheet } from "./series/rig/RigSheet";
 import { AdMethod, AD_FRAMES } from "./ad/AdMethod";
 import { AdMistake, MISTAKE_FRAMES } from "./ad/AdMistake";
 import { AdTurn, TURN_FRAMES } from "./ad/AdTurn";
-import { InfluencerTr01, INFLUENCER_TR01_FRAMES } from "./influencer/InfluencerTr01";
-import { ZeynepV01, ZEYNEP_V01_FRAMES } from "./influencer/ZeynepV01";
-import { ZeynepGun01, ZEYNEP_GUN_FRAMES } from "./influencer/ZeynepGun";
+import { InfluencerTr01, INFLUENCER_TR01_FRAMES } from "./influencer-tr/InfluencerTr01";
+import { ZeynepV01, ZEYNEP_V01_FRAMES } from "./influencer-tr/ZeynepV01";
+import { ZeynepGun01, ZEYNEP_GUN_FRAMES } from "./influencer-tr/ZeynepGun";
 import { RigTest, RIGTEST_FRAMES } from "./series/rig/RigTest";
 
 export const Root: React.FC = () => (

@@ -5,8 +5,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const OUT = "out";
-const FINAL = join(OUT, "final");
+// usage: node scripts/master.mjs [inDir] [outDir]   (default: out → out/final)
+const OUT = process.argv[2] ?? "out";
+const FINAL = process.argv[3] ?? join(OUT, "final");
 mkdirSync(FINAL, { recursive: true });
 const target = "I=-14:TP=-1:LRA=11";
 

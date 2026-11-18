@@ -1,7 +1,7 @@
 // Silent AI-character short #01 (TR, 9:16, 15 s): the character's silent
 // reaction with a POV hook, then a real Spekvia screen recording (Mivo asks,
 // hint card + live transcript, Mivo's "Güzel!"), then the end card.
-// The character is openly labelled "AI karakter". Media in public/influencer/
+// The character is openly labelled "AI karakter". Media in public/influencer-tr/
 // (gitignored: recordings are personal). Cuts on the 120 BPM grid of
 // audio-src/make_music_ad.py "influencer-tr-01".
 import React from "react";
@@ -29,7 +29,7 @@ const Rec: React.FC<{ from: number; dur: number; rate?: number; focus: [number, 
     <AbsoluteFill style={{ background: "#F6F7FB", overflow: "hidden" }}>
       <div style={{ position: "absolute", inset: 0, transform: `scale(${zoom})`, transformOrigin: `${fx}px ${fy}px` }}>
         <OffthreadVideo
-          src={staticFile("influencer/demo-01.mp4")}
+          src={staticFile("influencer-tr/demo-01.mp4")}
           startFrom={Math.round(from * FPS)}
           playbackRate={rate}
           muted={muted}
@@ -110,7 +110,7 @@ const Hook: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: C.ink }}>
       <AbsoluteFill style={{ transform: `scale(${1 + out * 0.25})`, opacity: 1 - out * 0.6, filter: out > 0.05 ? `blur(${out * 12}px)` : undefined }}>
-        <OffthreadVideo src={staticFile("influencer/tr-desk-word.mp4")} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        <OffthreadVideo src={staticFile("influencer-tr/tr-desk-word.mp4")} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
       </AbsoluteFill>
       {/* top text band: covers the phone-UI graphics baked into the still */}
       <div style={{ position: "absolute", top: 0, left: 0, width: 1080, background: "rgba(255,255,255,0.97)", padding: "150px 60px 40px", textAlign: "center", boxShadow: "0 10px 30px rgba(0,0,0,0.15)" }}>
@@ -194,7 +194,7 @@ export const InfluencerTr01: React.FC = () => (
     <Sequence from={T.c} durationInFrames={T.end - T.c}>
       {/* the app speaks "Güzel!" ~2 s before the text lands: picture from 63.9 s, sound from 62.2 s */}
       <Rec from={63.9} dur={T.end - T.c} focus={[288, 1000]} muted />
-      <Audio src={staticFile("influencer/demo-01.mp4")} startFrom={Math.round(62.2 * FPS)} />
+      <Audio src={staticFile("influencer-tr/demo-01.mp4")} startFrom={Math.round(62.2 * FPS)} />
       <Spot x={14} y={880} w={520} h={190} at={16} dur={T.end - T.c} zoomTo={[288, 1000]} />
       <Label color="#18A35E">Doğru söyleyince devam eder</Label>
       <Punch />

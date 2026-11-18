@@ -2,7 +2,7 @@
 // "study vlog" shorts: short 1.5–4 s shots, little or no face, handwritten
 // lowercase labels with doodle arrows, a timestamp, the day's words in the
 // notebook and a to-do list that ticks off at the end. Each episode is one
-// EPISODE object; the user's real recordings go in public/influencer/.
+// EPISODE object; the user's real recordings go in public/influencer-tr/.
 import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame } from "remotion";
 import { clamp, easeInOut, prog } from "../lib/parts";
@@ -33,11 +33,11 @@ export const DAY1: Episode = {
     { from: 53.4, to: 59.4, muted: true },
   ],
   clips: {
-    sit: "influencer/gun01-sit.mp4",
-    smile: "influencer/gun01-smile.mp4",
-    stretch: "influencer/gun01-stretch.mp4",
-    desk: "influencer/desk-top.jpeg",
-    notebook: "influencer/notebook.jpeg",
+    sit: "influencer-tr/gun01-sit.mp4",
+    smile: "influencer-tr/gun01-smile.mp4",
+    stretch: "influencer-tr/gun01-stretch.mp4",
+    desk: "influencer-tr/desk-top.jpeg",
+    notebook: "influencer-tr/notebook.jpeg",
   },
 };
 
@@ -161,7 +161,7 @@ const RS = (1080 / REC_W) * ZOOM;
 const RecPartView: React.FC<{ part: RecPart }> = ({ part }) => (
   <AbsoluteFill style={{ background: "#fff" }}>
     <OffthreadVideo
-      src={staticFile("influencer/demo-01.mp4")}
+      src={staticFile("influencer-tr/demo-01.mp4")}
       startFrom={Math.round(part.from * FPS)}
       playbackRate={part.rate ?? 1}
       muted={part.muted}

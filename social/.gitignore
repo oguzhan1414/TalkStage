@@ -10,6 +10,11 @@ series/**/images/*.jpg
 series/**/images/*.jpeg
 !public/series/
 series/**/*.mp3
-influencer/kayitlar/
-public/influencer/
-influencer/referans/
+# Turkish AI influencer (Zeynep): raw recordings, references, renders and staged media stay local
+influencer-tr/kayitlar/
+influencer-tr/referans/
+influencer-tr/cikti/
+influencer-tr/final/
+public/influencer-tr/
+influencer-en/*
+!influencer-en/README.md

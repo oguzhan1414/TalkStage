@@ -1,6 +1,14 @@
 # Zeynep · İngilizce günlüğü (study vlog serisi)
 
-Onaylandı 2026-11-18. Örnek: `social/out/final/zeynep-gun-01.mp4`, şablon: `social/src/influencer/ZeynepGun.tsx` (her bölüm tek bir `Episode` nesnesi).
+Onaylandı 2026-11-18. Örnek: `social/influencer-tr/final/zeynep-gun-01.mp4`, şablon: `social/src/influencer-tr/ZeynepGun.tsx` (her bölüm tek bir `Episode` nesnesi).
+
+## Klasörler (yalnızca Zeynep; ana kanal `social/out/`, yabancı influencer `social/influencer-en/`)
+- `kayitlar/gun-NN/` ham günlük kayıtlar (git dışı)
+- `referans/` beğenilen örnek videolar (git dışı)
+- `cikti/` ham render'lar, `cikti/denemeler/` reddedilen ilk denemeler (git dışı)
+- `final/` paylaşılacak videolar, ses -14 LUFS (git dışı)
+- Remotion medyası: `social/public/influencer-tr/`; kod: `social/src/influencer-tr/`
+- Render: `npm run zeynep:render`, ses: `npm run zeynep:master`
 
 ## Fikir
 Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akşam dağınık odasında Spekvia ile İngilizce çalışıyor. Seri, uygulamanın A1→C2 yolunu gün gün izliyor: "gün 1 · A1", "gün 2"… Uygulama kayıtları, defterdeki kelimeler ve süreler **gerçek**: her gün gerçekten çalışan kişi kaydı alıyor. AI yalnızca odanın ambiyansını ve Zeynep'in kısa anlarını taşıyor.
@@ -26,12 +34,12 @@ Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akş
 | 16–20 | Esneme / lamba + liste tiklenir + "N dakika" | AI klip |
 
 ## Günlük teslim (her gün klasöre)
-`social/influencer/kayitlar/gun-NN/` içine:
+`social/influencer-tr/kayitlar/gun-NN/` içine:
 1. `ders.mp4` — günün dersinin ekran kaydı (Mivo konuşma anı mutlaka olsun).
 2. `defter.mp4` — 4–5 kelimeyi deftere yazarken üstten 5–10 sn (bej kapüşonlu ile; el görünür).
 3. `notlar.txt` — saat, kaç dakika çalışıldı, kelimeler (ör. `23:10 · 25 dk · new = yeni, student = öğrenci…`).
 
-Ben: kayıttan en iyi 6–7 sn'yi seçerim, kütüphaneden oda kliplerini dönüşümlü koyarım, yazıları ve listeyi ekleyip `out/final/zeynep-gun-NN.mp4` çıkarırım.
+Ben: kayıttan en iyi 6–7 sn'yi seçerim, kütüphaneden oda kliplerini dönüşümlü koyarım, yazıları ve listeyi ekleyip `influencer-tr/final/zeynep-gun-NN.mp4` çıkarırım.
 
 ## AI klip kütüphanesi (tek seferlik)
 Hazır: masaya oturma, telefona gülümseme, esneme (gun01-*), üstten masa, boş defter. Eklenecek (~7 kredi/klip): lambayı açma, lambayı kapatma, kulaklık takma, pencereden bakma, çay doldurma/yudum, yatağa uzanıp telefona bakma, sabah/akşam ışık farkı.

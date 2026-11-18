@@ -58,7 +58,7 @@ const NativeText: React.FC<{ lines: string[]; top: number; size?: number; boxed?
 
 const Rec: React.FC<{ from: number; rate?: number; muted?: boolean }> = ({ from, rate = 1, muted }) => (
   <OffthreadVideo
-    src={staticFile("influencer/demo-01.mp4")}
+    src={staticFile("influencer-tr/demo-01.mp4")}
     startFrom={Math.round(from * FPS)}
     playbackRate={rate}
     muted={muted}
@@ -71,7 +71,7 @@ export const ZeynepV01: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Sequence from={ZV.hook} durationInFrames={ZV.cut}>
-        <OffthreadVideo src={staticFile("influencer/zeynep-library.mp4")} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        <OffthreadVideo src={staticFile("influencer-tr/zeynep-library.mp4")} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
       </Sequence>
       {/* hint card pops, mic starts, her answer becomes text; Mivo's question is heard over the first second */}
       <Sequence from={ZV.cut} durationInFrames={ZEYNEP_V01_FRAMES - ZV.cut}>
@@ -81,14 +81,14 @@ export const ZeynepV01: React.FC = () => {
           {/* the recorder's floating timer bubble sits here; paint it over with the app's own background */}
           <div style={{ position: "absolute", left: 1028, top: 590, width: 52, height: 140, background: "#F8F9FC" }} />
         </AbsoluteFill>
-        <Audio src={staticFile("influencer/demo-01.mp4")} startFrom={Math.round(44.7 * FPS)} endAt={Math.round(46.0 * FPS)} />
+        <Audio src={staticFile("influencer-tr/demo-01.mp4")} startFrom={Math.round(44.7 * FPS)} endAt={Math.round(46.0 * FPS)} />
       </Sequence>
       {f < ZV.cut ? (
         <NativeText lines={["altyazısız dizi izliyorum ama", "“Are you a student?”", "sorusuna cevap veremiyorum"]} top={300} size={60} boxed />
       ) : (
         <NativeText lines={["neyse bunu deniyorum"]} top={170} size={56} boxed />
       )}
-      <Audio src={staticFile("influencer/zeynep-library.mp4")} volume={0.5} />
+      <Audio src={staticFile("influencer-tr/zeynep-library.mp4")} volume={0.5} />
     </AbsoluteFill>
   );
 };
