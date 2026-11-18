@@ -9,29 +9,40 @@ import { clamp, easeInOut, prog } from "../lib/parts";
 import { F } from "../lib/theme";
 import { Cue, FPS } from "../ad/common";
 
-type RecPart = { from: number; to: number; rate?: number; muted?: boolean };
+/** One cut from the day's screen recording, with its handwritten label. */
+type RecPart = { from: number; to: number; rate?: number; label: string; labelColor?: string };
 export type Episode = {
   day: number;
   level: string;
   time: string; // timestamp on the desk shot
-  topic: string; // the lesson, shown on the app part
+  rec: { src: string; w: number; h: number; statusBar: number; bg: string };
+  parts: RecPart[];
   words: string[]; // written in the notebook
+  todo: string[];
   minutes: number;
-  rec: RecPart[];
   clips: { sit: string; smile: string; stretch: string; desk: string; notebook: string };
 };
 
+// Day 1, from the user's real 4:45 recording (22:33-22:41). Skipped on purpose:
+// the notification shade (~2:33 and the end: shows e-mail addresses), the
+// "Sesin bana hiç ulaşmadı" mic error (~4:03) and the Pro paywall (~4:18).
 export const DAY1: Episode = {
   day: 1,
   level: "A1",
-  time: "23:10",
-  topic: "ben ve sen",
-  words: ["new = yeni", "student = öğrenci", "are you...? = ...misin?", "I am a new student :)"],
-  minutes: 25,
-  rec: [
-    { from: 44.7, to: 46.2 },
-    { from: 53.4, to: 59.4, muted: true },
+  time: "22:33",
+  rec: { src: "influencer-tr/gun01-ders.mp4", w: 720, h: 1616, statusBar: 62, bg: "#FAF7F0" },
+  parts: [
+    { from: 0.6, to: 2.1, label: "bölüm 1 · bristol'a hoş geldin" },
+    { from: 3.0, to: 23.0, rate: 8, label: "kelimeler" },
+    { from: 84.6, to: 89.6, rate: 2, label: "mivo'nun notu: I am / you are" },
+    { from: 173.6, to: 177.3, label: "hikâye: maya & leo" },
+    { from: 209.5, to: 220.0, rate: 4, label: "kendim çevirdim", labelColor: "#FF8FB1" },
+    { from: 226.0, to: 230.4, rate: 1.75, label: "sesli tekrar" },
+    { from: 249.4, to: 251.9, label: "bölüm 1 tamamlandı!", labelColor: "#FFE08A" },
   ],
+  words: ["happy = mutlu", "sad = üzgün", "tired = yorgun", "hungry = aç", "thirsty = susamış", "I am tired and thirsty."],
+  todo: ["kelimeler", "dil bilgisi", "hikâye", "sesli tekrar"],
+  minutes: 8,
   clips: {
     sit: "influencer-tr/gun01-sit.mp4",
     smile: "influencer-tr/gun01-smile.mp4",
@@ -41,9 +52,20 @@ export const DAY1: Episode = {
   },
 };
 
-// timeline (frames)
-const S = { title: 0, desk: 75, app: 120, smile: 330, note: 390, end: 480 };
-export const ZEYNEP_GUN_FRAMES = 600;
+const partLen = (r: RecPart) => Math.round(((r.to - r.from) / (r.rate ?? 1)) * FPS);
+/** Frame layout of an episode (lengths in frames). */
+export const layout = (ep: Episode) => {
+  const title = 0;
+  const desk = 69;
+  const app = desk + 45;
+  const appLen = ep.parts.reduce((n, r) => n + partLen(r), 0);
+  const smile = app + appLen;
+  const note = smile + 45;
+  const end = note + 100;
+  const total = end + 105;
+  return { title, desk, app, smile, note, end, total };
+};
+export const ZEYNEP_GUN_FRAMES = layout(DAY1).total;
 
 const INK = "#FFFFFF";
 
@@ -152,24 +174,24 @@ const Still: React.FC<{ src: string; dur: number; from?: number; to?: number; or
   );
 };
 
-const REC_W = 576;
-const REC_H = 1296;
-const ZOOM = 1.06;
-const RS = (1080 / REC_W) * ZOOM;
-
-/** The user's screen recording, shown like a vlog cutaway: full bleed, timer bubble painted out. */
-const RecPartView: React.FC<{ part: RecPart }> = ({ part }) => (
-  <AbsoluteFill style={{ background: "#fff" }}>
-    <OffthreadVideo
-      src={staticFile("influencer-tr/demo-01.mp4")}
-      startFrom={Math.round(part.from * FPS)}
-      playbackRate={part.rate ?? 1}
-      muted={part.muted}
-      style={{ position: "absolute", left: (1080 - REC_W * RS) / 2, top: 1920 - REC_H * RS, width: REC_W * RS, height: REC_H * RS }}
-    />
-    <div style={{ position: "absolute", left: 1028, top: 590, width: 52, height: 140, background: "#F8F9FC" }} />
-  </AbsoluteFill>
-);
+/** The day's screen recording: the whole app screen, status bar cropped off. */
+const RecPartView: React.FC<{ ep: Episode; part: RecPart }> = ({ ep, part }) => {
+  const { w, h, statusBar, bg, src } = ep.rec;
+  const k = 1920 / (h - statusBar);
+  const width = w * k;
+  const muted = (part.rate ?? 1) > 1.3; // sped-up parts would sound chipmunked
+  return (
+    <AbsoluteFill style={{ background: bg }}>
+      <OffthreadVideo
+        src={staticFile(src)}
+        startFrom={Math.round(part.from * FPS)}
+        playbackRate={part.rate ?? 1}
+        muted={muted}
+        style={{ position: "absolute", left: (1080 - width) / 2, top: -statusBar * k, width, height: h * k }}
+      />
+    </AbsoluteFill>
+  );
+};
 
 /** To-do list that ticks off line by line. */
 const Todo: React.FC<{ items: string[]; at: number }> = ({ items, at }) => {
@@ -179,15 +201,15 @@ const Todo: React.FC<{ items: string[]; at: number }> = ({ items, at }) => {
   return (
     <div style={{ position: "absolute", left: 120, top: 560, transform: `scale(${box}) rotate(-3deg)`, transformOrigin: "0 0" }}>
       {items.map((it, i) => {
-        const tick = t >= at + 14 + i * 12;
-        const tp = prog(t, at + 14 + i * 12, 8);
+        const tick = t >= at + 12 + i * 10;
+        const tp = prog(t, at + 12 + i * 10, 8);
         return (
           <div key={it} style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 18 }}>
             <svg width={62} height={62} viewBox="0 0 62 62" style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.45))" }}>
               <rect x={6} y={6} width={50} height={50} rx={10} fill="rgba(255,255,255,0.15)" stroke="#fff" strokeWidth={5} />
               {tick ? <path d="M16 32 L27 43 L47 19" fill="none" stroke="#fff" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - tp} /> : null}
             </svg>
-            <span style={{ fontFamily: F.hand, fontSize: 82, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.5)", textDecoration: tick ? "line-through" : undefined, textDecorationThickness: 4 }}>{it}</span>
+            <span style={{ fontFamily: F.hand, fontSize: 74, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.5)", textDecoration: tick ? "line-through" : undefined, textDecorationThickness: 4 }}>{it}</span>
           </div>
         );
       })}
@@ -201,10 +223,10 @@ const NotebookWords: React.FC<{ words: string[]; at: number }> = ({ words, at })
   return (
     <div style={{ position: "absolute", left: 395, top: 715, width: 620, transform: "rotate(-9deg)", transformOrigin: "0 0" }}>
       {words.map((w, i) => {
-        const start = at + i * 16;
+        const start = at + i * 13;
         const p = prog(t, start, 14, Easing.inOut(Easing.quad));
         return (
-          <div key={w} style={{ position: "relative", height: 112, fontFamily: F.hand, fontSize: 72, color: "#1d2a6b", opacity: 0.88, whiteSpace: "nowrap" }}>
+          <div key={w} style={{ position: "relative", height: 98, fontFamily: F.hand, fontSize: 64, color: "#1d2a6b", opacity: 0.88, whiteSpace: "nowrap" }}>
             <span style={{ clipPath: `inset(0 ${100 - p * 100}% 0 0)`, display: "inline-block" }}>{w}</span>
           </div>
         );
@@ -214,69 +236,78 @@ const NotebookWords: React.FC<{ words: string[]; at: number }> = ({ words, at })
 };
 
 export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
-  const recLens = ep.rec.map((r) => Math.round(((r.to - r.from) / (r.rate ?? 1)) * FPS));
-  let recAt = S.app;
+  const S = layout(ep);
+  const starts: number[] = [];
+  let acc = S.app;
+  for (const r of ep.parts) {
+    starts.push(acc);
+    acc += partLen(r);
+  }
   const cues: Cue[] = [
     [4, "pop", 0.25],
     [S.desk + 6, "tick", 0.3],
-    [S.app + 10, "pop", 0.25],
-    [S.note + 10, "scrub", 0.12],
-    [S.note + 42, "scrub", 0.1],
-    [S.end + 18, "tick", 0.35],
-    [S.end + 30, "tick", 0.35],
-    [S.end + 42, "tick", 0.35],
-    [S.end + 70, "pop", 0.25],
+    ...starts.map((st): Cue => [st, "tick", 0.22]),
+    [S.note + 8, "scrub", 0.1],
+    [S.note + 40, "scrub", 0.08],
+    ...ep.todo.map((_, i): Cue => [S.end + 16 + i * 10, "tick", 0.32]),
+    [S.end + 62, "pop", 0.25],
   ];
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       {/* 1 · sits down, sets the tea down */}
       <Sequence from={S.title} durationInFrames={S.desk - S.title}>
         <OffthreadVideo src={staticFile(ep.clips.sit)} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
-        <Hand x={540} y={330} at={6} size={108} rot={-3}>
+        <Hand x={540} y={330} at={4} size={108} rot={-3}>
           gün {ep.day} · ingilizce
         </Hand>
-        <Doodle kind="star" x={790} y={240} at={14} color="#FFE08A" />
-        <Hand x={250} y={450} at={18} size={64} rot={6}>
+        <Doodle kind="star" x={790} y={240} at={12} color="#FFE08A" />
+        <Hand x={250} y={450} at={16} size={64} rot={6}>
           ({ep.level})
         </Hand>
       </Sequence>
       {/* 2 · desk from above, timestamp */}
       <Sequence from={S.desk} durationInFrames={S.app - S.desk}>
         <Still src={ep.clips.desk} dur={S.app - S.desk} origin="40% 35%" />
-        <Hand x={700} y={300} at={4} size={96} rot={-6}>
+        <Hand x={700} y={300} at={3} size={96} rot={-6}>
           {ep.time}
         </Hand>
-        <Arrow d="M 640 360 C 560 420 470 470 420 560" at={10} />
+        <Arrow d="M 640 360 C 560 420 470 470 420 560" at={8} />
       </Sequence>
-      {/* 3 · the app: today's lesson, as a screen over the blurred desk */}
+      {/* 3 · the day's lesson: cuts of the real recording as a tilted screen over the blurred desk */}
       <Sequence from={S.app} durationInFrames={S.smile - S.app}>
         <AbsoluteFill style={{ filter: "blur(18px) brightness(0.7)", transform: "scale(1.1)" }}>
           <Img src={staticFile(ep.clips.desk)} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
         </AbsoluteFill>
       </Sequence>
-      {ep.rec.map((r, i) => {
-        const from = recAt;
-        recAt += recLens[i];
-        return (
-          <Sequence key={i} from={from} durationInFrames={recLens[i]}>
-            <div style={{ position: "absolute", left: 108, top: 330, width: 864, height: 1536, borderRadius: 44, overflow: "hidden", transform: "rotate(-1.5deg)", boxShadow: "0 30px 80px rgba(0,0,0,0.55)" }}>
-              <div style={{ width: 1080, height: 1920, transform: "scale(0.8)", transformOrigin: "0 0" }}>
-                <RecPartView part={r} />
-              </div>
+      {ep.parts.map((r, i) => (
+        <Sequence key={i} from={starts[i]} durationInFrames={partLen(r)}>
+          <div
+            style={{
+              position: "absolute",
+              left: 108,
+              top: 330,
+              width: 864,
+              height: 1536,
+              borderRadius: 44,
+              overflow: "hidden",
+              transform: `rotate(${i % 2 ? 1.2 : -1.5}deg)`,
+              boxShadow: "0 30px 80px rgba(0,0,0,0.55)",
+            }}
+          >
+            <div style={{ width: 1080, height: 1920, transform: "scale(0.8)", transformOrigin: "0 0" }}>
+              <RecPartView ep={ep} part={r} />
             </div>
-          </Sequence>
-        );
-      })}
-      <Sequence from={S.app} durationInFrames={S.smile - S.app}>
-        <Hand x={540} y={215} at={6} size={86} rot={-3}>
-          bugün: {ep.topic}
-        </Hand>
-        <Doodle kind="star" x={880} y={150} at={14} color="#FFE08A" size={54} />
-        <Hand x={300} y={1010} at={recLens[0] + 24} size={76} rot={-10} color="#FF8FB1" outline>
-          ipucu verdi
-        </Hand>
-        <Arrow d="M 330 1050 C 340 1100 330 1140 290 1170" at={recLens[0] + 30} color="#FF8FB1" />
-      </Sequence>
+          </div>
+          <Hand x={540} y={215} at={2} size={r.label.length > 24 ? 70 : 84} rot={i % 2 ? 2 : -3} color={r.labelColor ?? INK}>
+            {r.label}
+          </Hand>
+          {(r.rate ?? 1) > 2 ? (
+            <Hand x={905} y={290} at={6} size={52} rot={8}>
+              {`x${r.rate}`}
+            </Hand>
+          ) : null}
+        </Sequence>
+      ))}
       {/* 4 · smiling at the phone */}
       <Sequence from={S.smile} durationInFrames={S.note - S.smile}>
         <OffthreadVideo src={staticFile(ep.clips.smile)} startFrom={30} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
@@ -284,26 +315,25 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
       {/* 5 · today's words in the notebook */}
       <Sequence from={S.note} durationInFrames={S.end - S.note}>
         <Still src={ep.clips.notebook} dur={S.end - S.note} from={1.0} to={1.04}>
-          <NotebookWords words={ep.words} at={6} />
+          <NotebookWords words={ep.words} at={4} />
         </Still>
-        <Hand x={300} y={470} at={4} size={76} rot={-5}>
+        <Hand x={300} y={470} at={3} size={76} rot={-5}>
           bugünkü kelimeler
         </Hand>
       </Sequence>
       {/* 6 · stretch, the list ticks off */}
-      <Sequence from={S.end} durationInFrames={ZEYNEP_GUN_FRAMES - S.end}>
+      <Sequence from={S.end} durationInFrames={S.total - S.end}>
         <OffthreadVideo src={staticFile(ep.clips.stretch)} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
-        <Todo items={["ders", "konuşma", `${ep.words.length} kelime`]} at={6} />
-        <Hand x={720} y={1240} at={62} size={96} rot={-7}>
+        <Todo items={ep.todo} at={4} />
+        <Hand x={720} y={1240} at={56} size={96} rot={-7}>
           {ep.minutes} dakika
         </Hand>
-        <Doodle kind="heart" x={880} y={1150} at={70} />
+        <Doodle kind="heart" x={880} y={1150} at={64} />
       </Sequence>
       <Grade />
-      {/* Mivo's question under the first app part comes from the recording itself */}
-      {cues.map(([at, s, v], i) => (
+      {cues.map(([at, sfx, v], i) => (
         <Sequence key={i} from={at} durationInFrames={60} layout="none">
-          <Audio src={staticFile(`audio/sfx/${s}.wav`)} volume={v} />
+          <Audio src={staticFile(`audio/sfx/${sfx}.wav`)} volume={v} />
         </Sequence>
       ))}
     </AbsoluteFill>

@@ -14,7 +14,7 @@ Onaylandı 2026-11-18. Örnek: `social/influencer-tr/final/zeynep-gun-01.mp4`, �
 Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akşam dağınık odasında Spekvia ile İngilizce çalışıyor. Seri, uygulamanın A1→C2 yolunu gün gün izliyor: "gün 1 · A1", "gün 2"… Uygulama kayıtları, defterdeki kelimeler ve süreler **gerçek**: her gün gerçekten çalışan kişi kaydı alıyor. AI yalnızca odanın ambiyansını ve Zeynep'in kısa anlarını taşıyor.
 
 ## Tarz kuralları
-- 9:16, ~20 sn, 6 kısa çekim (1,5–7 sn). Sert kesmeler; flaş, geçiş efekti, reklam kartı yok.
+- 9:16, 20–30 sn. Uygulama kısmı günün gerçek kaydından 5–8 kesit (bazıları x2–x8 hızlandırılmış, her biri el yazısı etiketli); bildirim perdesi, hata ekranları ve satın alma ekranı kullanılmaz. Sert kesmeler; flaş, geçiş efekti, reklam kartı yok.
 - Yazılar küçük harf, el yazısı (Caveat), beyaz + yumuşak gölge; açık zeminde pembe + koyu kontur. Kendi kendini çizen karalama oklar, minik yıldız/kalp.
 - Sabit mekân: gece, masa lambası, ışık zinciri, toplanmamış yatak, çay bardağı, defter, kablolu kulaklık.
 - Sıcak, hafif grenli telefon görünümü (şablondaki `Grade`).
@@ -23,7 +23,7 @@ Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akş
 - Uydurma başarı iddiası yok ("3 haftada akıcı oldum" gibi). Günlükte ne oldu, o.
 - Açıklama: TikTok/Instagram'da "AI tarafından oluşturuldu" anahtarı, uygulama gösterilen bölümlerde "marka içeriği"; bio'da "AI karakter".
 
-## Bölüm iskeleti (20 sn)
+## Bölüm iskeleti (20–30 sn)
 | Süre | Çekim | Kaynak |
 |---|---|---|
 | 0–2,5 | Oda, masaya oturuyor + "gün N · ingilizce" + seviye | AI klip (kütüphane) |
