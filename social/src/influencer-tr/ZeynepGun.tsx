@@ -20,7 +20,7 @@ export type Episode = {
   words: string[]; // written in the notebook
   todo: string[];
   minutes: number;
-  clips: { sit: string; smile: string; stretch: string; desk: string; notebook: string };
+  clips: { sit: string; smile?: string; stretch: string; desk: string; notebook: string }; // smile: optional AI close-up (dropped on day 1: looked fake)
 };
 
 // Day 1, from the user's real 4:45 recording (22:33-22:41). Skipped on purpose:
@@ -45,7 +45,6 @@ export const DAY1: Episode = {
   minutes: 8,
   clips: {
     sit: "influencer-tr/gun01-sit.mp4",
-    smile: "influencer-tr/gun01-smile.mp4",
     stretch: "influencer-tr/gun01-stretch.mp4",
     desk: "influencer-tr/desk-top.jpeg",
     notebook: "influencer-tr/notebook.jpeg",
@@ -60,7 +59,7 @@ export const layout = (ep: Episode) => {
   const app = desk + 45;
   const appLen = ep.parts.reduce((n, r) => n + partLen(r), 0);
   const smile = app + appLen;
-  const note = smile + 45;
+  const note = smile + (ep.clips.smile ? 45 : 0);
   const end = note + 100;
   const total = end + 105;
   return { title, desk, app, smile, note, end, total };
@@ -309,9 +308,11 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
         </Sequence>
       ))}
       {/* 4 · smiling at the phone */}
-      <Sequence from={S.smile} durationInFrames={S.note - S.smile}>
-        <OffthreadVideo src={staticFile(ep.clips.smile)} startFrom={30} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
-      </Sequence>
+      {ep.clips.smile ? (
+        <Sequence from={S.smile} durationInFrames={S.note - S.smile}>
+          <OffthreadVideo src={staticFile(ep.clips.smile)} startFrom={30} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        </Sequence>
+      ) : null}
       {/* 5 · today's words in the notebook */}
       <Sequence from={S.note} durationInFrames={S.end - S.note}>
         <Still src={ep.clips.notebook} dur={S.end - S.note} from={1.0} to={1.04}>
