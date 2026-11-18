@@ -37,9 +37,15 @@ export type Episode = {
   minutes: number;
   opener: string; // clip path: Zeynep's clips are made per outfit/day
   closer: string;
+  closerFrom?: number; // seconds into the closer clip (skip a glitchy start)
+  closerRate?: number;
   tracker?: boolean; // wall tracker shot with one more cross
   /** Zeynep's hand drawing today's X (Flow clip started from yesterday's sheet). */
   trackerClip?: { src: string; from: number; to: number; rate?: number };
+  /** Timestamp shot (default: the desk from above, still). */
+  timeShot?: { src: string; video?: boolean };
+  /** Blurred backdrop behind the tilted-card cuts (default: the desk). */
+  cardBg?: string;
 };
 
 const LIB = "influencer-tr/lib/";
@@ -51,11 +57,11 @@ export const LIB_CLIPS = {
 const DESK = "influencer-tr/desk-top.jpeg";
 
 /** Where the day's words go on each notebook still (screen px after cover-fit): left, top, width, tilt. */
-const NOTEBOOKS: Record<Episode["notebook"], { src: string; write: [number, number, number, number]; prev?: [number, number, number, number] }> = {
+const NOTEBOOKS: Record<Episode["notebook"], { src: string; write: [number, number, number, number]; prev?: [number, number, number, number]; size?: number }> = {
   day1: { src: "influencer-tr/notebook.jpeg", write: [395, 715, 620, -9] },
   a: { src: LIB + "defter-a.jpeg", write: [535, 585, 520, -11], prev: [25, 650, 330, -11] },
   b: { src: LIB + "defter-b.jpeg", write: [385, 840, 540, -6] },
-  c: { src: LIB + "defter-c.jpeg", write: [470, 600, 500, -8] },
+  c: { src: LIB + "defter-c.jpeg", write: [420, 640, 600, -8], size: 56 },
 };
 
 // wall tracker: 28 boxes (rows of 6, last row 4), centres in screen px
@@ -253,7 +259,7 @@ const PartShot: React.FC<{ ep: Episode; part: RecPart; i: number; dur: number }>
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ filter: "blur(18px) brightness(0.7)", transform: "scale(1.1)" }}>
-        <Img src={staticFile(DESK)} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        <Img src={staticFile(ep.cardBg ?? DESK)} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
       </AbsoluteFill>
       <div style={{ position: "absolute", left: 108, top: 330, width: 864, height: 1536, borderRadius: 44, overflow: "hidden", transform: `rotate(${i % 2 ? 1.2 : -1.5}deg)`, boxShadow: "0 30px 80px rgba(0,0,0,0.55)" }}>
         <div style={{ width: 1080, height: 1920, transform: "scale(0.8)", transformOrigin: "0 0" }}>
@@ -377,11 +383,15 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
       </Sequence>
       {/* 2 · desk from above, timestamp */}
       <Sequence from={S.desk} durationInFrames={S.app - S.desk}>
-        <Still src={DESK} dur={S.app - S.desk} origin="40% 35%" />
+        {ep.timeShot?.video ? (
+          <OffthreadVideo src={staticFile(ep.timeShot.src)} volume={0.5} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        ) : (
+          <Still src={ep.timeShot?.src ?? DESK} dur={S.app - S.desk} origin="40% 35%" />
+        )}
         <Hand x={700} y={300} at={3} size={96} rot={-6}>
           {ep.time}
         </Hand>
-        <Arrow d="M 640 360 C 560 420 470 470 420 560" at={8} />
+        {ep.timeShot ? null : <Arrow d="M 640 360 C 560 420 470 470 420 560" at={8} />}
       </Sequence>
       {/* 3 · the lesson */}
       {ep.parts.map((r, i) => {
@@ -403,7 +413,7 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
       <Sequence from={S.note} durationInFrames={S.track - S.note}>
         <Still src={nb.src} dur={S.track - S.note} from={1.0} to={1.05}>
           {nb.prev && ep.prevWords?.length ? <PageWords words={ep.prevWords} at={0} spot={nb.prev} size={46} faint /> : null}
-          <PageWords words={ep.words} at={4} spot={nb.write} />
+          <PageWords words={ep.words} at={4} spot={nb.write} size={nb.size} />
         </Still>
         <Washi text="bugünkü kelimeler" x={330} y={330} rot={-5} tone={ep.day} at={2} />
       </Sequence>
@@ -428,7 +438,7 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
       ) : null}
       {/* 6 · closer, the list ticks off */}
       <Sequence from={S.end} durationInFrames={S.total - S.end}>
-        <OffthreadVideo src={staticFile(ep.closer)} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        <OffthreadVideo src={staticFile(ep.closer)} startFrom={Math.round((ep.closerFrom ?? 0) * FPS)} playbackRate={ep.closerRate ?? 1} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
         <Todo items={ep.todo} at={4} />
         <Hand x={720} y={1240} at={56} size={96} rot={-7}>
           {ep.minutes} dakika

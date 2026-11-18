@@ -59,3 +59,53 @@ export const DAY2: Episode = {
 };
 
 export const ZeynepGun02: React.FC = () => <ZeynepGun ep={DAY2} />;
+
+// Day 3 · Kelime Durağı "Sayılar ve ülkeler" (19 words, 22/23). Recording 01:35–01:38.
+// New look: grey oversized sweatshirt, hair down with a claw clip, light makeup;
+// studying in bed tonight (new angles), timestamp on the rainy window.
+// Skipped: the home screen with the streak (shows 2, contradicts day 3) and the notification shade.
+export const DAY3: Episode = {
+  day: 3,
+  level: "A1",
+  time: "01:35",
+  rec: { src: "influencer-tr/gun03-ders.mp4", w: 720, h: 1616, statusBar: 62, bg: "#FAF7F0" },
+  parts: [
+    { from: 0.3, to: 1.9, label: "kelime durağı: sayılar & ülkeler", view: { kind: "phone" }, labelAt: [540, 1640, -3] },
+    { from: 2.0, to: 8.6, rate: 3, label: "one, two, three…", labelAt: [330, 250, 4] },
+    { from: 31.0, to: 37.6, rate: 3, label: "…ten", view: { kind: "zoom", x: 360, y: 560, s: 1.2 }, labelAt: [760, 240, -5] },
+    { from: 69.8, to: 74.2, rate: 2, label: "ülkeler", labelAt: [330, 250, 3] },
+    {
+      from: 122.6,
+      to: 129.8,
+      rate: 2.5,
+      label: "dinle & eşleştir",
+      view: { kind: "phone" },
+      labelAt: [540, 1500, -4],
+      note: { text: "sesleri karıştırdım :)", at: 40, x: 560, y: 1700, rot: 4 },
+    },
+    {
+      from: 136.4,
+      to: 139.6,
+      label: "19 kelime!",
+      labelAt: [540, 1640, -3],
+      marks: [
+        { type: "circle", x: 60, y: 885, w: 300, h: 135, at: 46 },
+        { type: "stars", x: 360, y: 330, at: 10 },
+      ],
+    },
+  ],
+  words: ["one … ten = bir … on", "Spain = İspanya", "England = İngiltere", "Italy = İtalya", "Brazil = Brezilya", "English = İngilizce"],
+  notebook: "c",
+  todo: ["sayılar", "ülkeler", "dinle & eşleştir", "22/23"],
+  minutes: 3,
+  opener: "influencer-tr/gun03-open.mp4",
+  closer: "influencer-tr/gun03-close.mp4",
+  closerFrom: 1.9, // the lamp-off moment flickers the fairy lights: start after it
+  closerRate: 0.62,
+  tracker: true,
+  trackerClip: { src: "influencer-tr/gun03-cizelge.mp4", from: 0.3, to: 3.8, rate: 1.25 },
+  timeShot: { src: "influencer-tr/lib/pencere.mp4", video: true },
+  cardBg: "influencer-tr/gun03-bg.jpeg",
+};
+
+export const ZeynepGun03: React.FC = () => <ZeynepGun ep={DAY3} />;
