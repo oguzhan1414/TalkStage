@@ -219,10 +219,15 @@ const RecPartView: React.FC<{ ep: Episode; part: RecPart }> = ({ ep, part }) => 
   const width = w * k;
   const ox = (1080 - width) / 2;
   const oy = -statusBar * k;
-  const muted = (part.rate ?? 1) > 1.3; // sped-up parts would sound chipmunked
+  const rate = part.rate ?? 1;
+  // sped-up parts would sound chipmunked, frozen/slowed ones crackle: only near-normal speed keeps sound
+  const muted = rate > 1.3 || rate < 0.8;
+  const len = partLen(part);
+  // app sounds sit under the room: quieter, with short fades so cuts don't click
+  const vol = (f: number) => 0.15 * Math.min(1, f / 4, (len - f) / 4);
   return (
     <AbsoluteFill style={{ background: bg }}>
-      <OffthreadVideo src={staticFile(src)} startFrom={Math.round(part.from * FPS)} playbackRate={part.rate ?? 1} muted={muted} style={{ position: "absolute", left: ox, top: oy, width, height: h * k }} />
+      <OffthreadVideo src={staticFile(src)} startFrom={Math.round(part.from * FPS)} playbackRate={rate} muted={muted} volume={vol} style={{ position: "absolute", left: ox, top: oy, width, height: h * k }} />
       {part.marks ? <Marks marks={part.marks} k={k} ox={ox} oy={oy} /> : null}
     </AbsoluteFill>
   );
@@ -451,9 +456,11 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
         <Doodle kind="heart" x={880} y={1150} at={64} />
       </Sequence>
       <Grade />
+      {/* soft rain + room tone under everything: the master's loudness comes from the room, not the ticks */}
+      <Audio src={staticFile(LIB + "oda-ses.wav")} loop volume={0.9} />
       {cues.map(([at, sfx, v], i) => (
         <Sequence key={i} from={at} durationInFrames={60} layout="none">
-          <Audio src={staticFile(`audio/sfx/${sfx}.wav`)} volume={v} />
+          <Audio src={staticFile(`audio/sfx/${sfx}.wav`)} volume={v * 0.5} />
         </Sequence>
       ))}
     </AbsoluteFill>
