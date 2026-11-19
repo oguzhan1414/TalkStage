@@ -109,3 +109,86 @@ export const DAY3: Episode = {
 };
 
 export const ZeynepGun03: React.FC = () => <ZeynepGun ep={DAY3} />;
+
+// Day 4 · bölüm 3 "Soğuk bir gün" (negatives: I'm not / isn't / aren't), 22/25. Recording 01:39–01:42.
+// Grey sweatshirt (days 3–5), hair in a loose low braid; on the floor cushion by the rainy window,
+// seen over her shoulder (face never in frame). Both Zeynep shots from one camera position.
+// App styles today: highlighter (A), "sen bilir misin?" freeze (B), sticky-note rule (E).
+// Skipped: the "Geç kalmadın → I am late" mistake (kept the shorter "Hot" one) and the end card's
+// streak line ("2 günlük seri").
+export const DAY4: Episode = {
+  day: 4,
+  level: "A1",
+  time: "01:39",
+  rec: { src: "influencer-tr/gun04-ders.mp4", w: 720, h: 1616, statusBar: 62, bg: "#FAF7F0" },
+  parts: [
+    { from: 0.45, to: 1.35, rate: 0.6, label: "bölüm 3 · soğuk bir gün", view: { kind: "phone" }, labelAt: [540, 1640, -3] },
+    { from: 2.5, to: 10.7, rate: 4, label: "hot · cold · sick", labelAt: [330, 250, 4] },
+    {
+      from: 10.9,
+      to: 10.95,
+      rate: 0.03, // freeze on the answer while the highlighter goes over it
+      label: "sick = hasta",
+      view: { kind: "zoom", x: 300, y: 1100, s: 1.6, instant: true },
+      labelAt: [700, 300, -4],
+      marks: [{ type: "highlight", x: 165, y: 1168, w: 235, h: 42, at: 8 }],
+    },
+    {
+      from: 69.3,
+      to: 69.35,
+      rate: 0.022,
+      label: "mivo'nun notu: not",
+      view: { kind: "zoom", x: 360, y: 560, s: 1.15, instant: true },
+      labelAt: [330, 1760, -3],
+      sticky: { lines: ["am not → I'm not", "is not → isn't", "are not → aren't"], at: 14, x: 560, y: 1330, rot: 6 },
+    },
+    {
+      from: 82.6,
+      to: 82.65,
+      rate: 0.03, // the question, frozen: the viewer gets a second to answer
+      label: "sen bilir misin? 👇",
+      view: { kind: "zoom", x: 360, y: 600, s: 1.3, instant: true },
+      labelAt: [540, 1180, -3],
+    },
+    {
+      from: 84.6,
+      to: 85.9,
+      label: "isn't ✓",
+      view: { kind: "zoom", x: 360, y: 600, s: 1.3, instant: true },
+      labelAt: [540, 1600, 3],
+      marks: [{ type: "circle", x: 262, y: 718, w: 196, h: 100, at: 10 }],
+    },
+    {
+      from: 194.8,
+      to: 198.8,
+      rate: 2,
+      label: "hava sıcak değil → ?",
+      labelAt: [540, 230, -4],
+      marks: [{ type: "circle", x: 40, y: 955, w: 640, h: 140, at: 46 }],
+      note: { text: "sadece \"hot\" yazdım :)", at: 50, x: 560, y: 1700, rot: 4 },
+    },
+    {
+      from: 202.8,
+      to: 204.6,
+      label: "bölüm 3 tamamlandı!",
+      view: { kind: "zoom", x: 300, y: 158, s: 1.8, instant: true }, // keeps the streak card (rec y > 1000) out of frame
+      labelAt: [540, 1650, -3],
+      marks: [
+        { type: "circle", x: 230, y: 105, w: 140, h: 50, at: 14 },
+        { type: "stars", x: 360, y: 650, at: 6 },
+      ],
+    },
+  ],
+  words: ["hot = sıcak", "cold = soğuk", "sick = hasta", "late = geç", "early = erken", "I'm not sick."],
+  prevWords: DAY3.words,
+  notebook: "c2",
+  todo: ["kelimeler", "not / isn't / aren't", "pratik", "22/25"],
+  minutes: 4,
+  opener: "influencer-tr/gun04-open.mp4",
+  closer: "influencer-tr/gun04-close.mp4",
+  tracker: true,
+  trackerClip: { src: "influencer-tr/gun04-cizelge.mp4", from: 0.3, to: 3.8, rate: 1.25 },
+  cardBg: "influencer-tr/gun04-bg.jpeg",
+};
+
+export const ZeynepGun04: React.FC = () => <ZeynepGun ep={DAY4} />;

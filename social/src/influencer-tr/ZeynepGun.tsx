@@ -9,10 +9,10 @@ import { AbsoluteFill, Audio, Easing, Img, interpolate, OffthreadVideo, Sequence
 import { clamp, easeInOut, prog } from "../lib/parts";
 import { F } from "../lib/theme";
 import { Cue, FPS } from "../ad/common";
-import { Mark, Marks, Washi } from "./doodles";
+import { Mark, Marks, Sticky, Washi } from "./doodles";
 
 // ---------------------------------------------------------------- data
-type View = { kind: "card" } | { kind: "phone" } | { kind: "zoom"; x: number; y: number; s: number };
+type View = { kind: "card" } | { kind: "phone" } | { kind: "zoom"; x: number; y: number; s: number; instant?: boolean };
 /** One cut from the day's screen recording. Coordinates are recording pixels. */
 export type RecPart = {
   from: number;
@@ -23,6 +23,8 @@ export type RecPart = {
   labelAt?: [number, number, number?]; // x, y, tilt (screen px)
   marks?: Mark[]; // `at` is frames from the start of the part
   note?: { text: string; at: number; x: number; y: number; rot?: number }; // a second washi label later in the cut
+  /** Yellow sticky note stuck on the screen (screen px), e.g. the lesson's rule. */
+  sticky?: { lines: string[]; at: number; x: number; y: number; rot?: number };
 };
 export type Episode = {
   day: number;
@@ -32,7 +34,7 @@ export type Episode = {
   parts: RecPart[];
   words: string[];
   prevWords?: string[]; // earlier days, faint on the left page (notebook "a")
-  notebook: "a" | "b" | "c" | "day1";
+  notebook: "a" | "b" | "c" | "c2" | "day1";
   todo: string[];
   minutes: number;
   opener: string; // clip path: Zeynep's clips are made per outfit/day
@@ -62,6 +64,8 @@ const NOTEBOOKS: Record<Episode["notebook"], { src: string; write: [number, numb
   a: { src: LIB + "defter-a.jpeg", write: [535, 585, 520, -11], prev: [25, 650, 330, -11] },
   b: { src: LIB + "defter-b.jpeg", write: [385, 840, 540, -6] },
   c: { src: LIB + "defter-c.jpeg", write: [420, 640, 600, -8], size: 56 },
+  // notebook c turned to the next spread (day 4): yesterday's words faint on the left
+  c2: { src: LIB + "defter-c2.jpeg", write: [530, 580, 520, -6], prev: [24, 650, 380, -6], size: 54 },
 };
 
 // wall tracker: 28 boxes (rows of 6, last row 4), centres in screen px
@@ -247,7 +251,7 @@ const PartShot: React.FC<{ ep: Episode; part: RecPart; i: number; dur: number }>
   }
   if (view.kind === "zoom") {
     const [px, py] = recPoint(ep, view.x, view.y);
-    const s = interpolate(t, [0, Math.min(dur, 18)], [1, view.s], { ...clamp, easing: easeInOut });
+    const s = view.instant ? view.s * (1 + 0.02 * (t / Math.max(1, dur))) : interpolate(t, [0, Math.min(dur, 18)], [1, view.s], { ...clamp, easing: easeInOut });
     return (
       <AbsoluteFill style={{ background: ep.rec.bg }}>
         <AbsoluteFill style={{ transform: `scale(${s})`, transformOrigin: `${px}px ${py}px` }}>
@@ -400,6 +404,7 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
           <Sequence key={i} from={starts[i]} durationInFrames={partLen(r)}>
             <PartShot ep={ep} part={r} i={i} dur={partLen(r)} />
             <Washi text={r.label} x={lx} y={ly} rot={lr ?? -3} tone={i} at={2} size={r.label.length > 24 ? 56 : 66} />
+            {r.sticky ? <Sticky {...r.sticky} /> : null}
             {r.note ? <Washi text={r.note.text} x={r.note.x} y={r.note.y} rot={r.note.rot ?? 4} tone={i + 2} at={r.note.at} size={62} /> : null}
             {(r.rate ?? 1) > 2 ? (
               <Hand x={950} y={1820} at={6} size={50} rot={8}>

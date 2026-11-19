@@ -64,7 +64,8 @@ export type Mark =
   | { type: "circle"; x: number; y: number; w: number; h: number; at: number; color?: string }
   | { type: "underline"; x: number; y: number; w: number; at: number; color?: string }
   | { type: "check"; x: number; y: number; at: number; size?: number; color?: string }
-  | { type: "stars"; x: number; y: number; at: number; color?: string };
+  | { type: "stars"; x: number; y: number; at: number; color?: string }
+  | { type: "highlight"; x: number; y: number; w: number; h: number; at: number; color?: string };
 
 const PEN = "#E8456B";
 
@@ -88,6 +89,27 @@ export const Marks: React.FC<{ marks: Mark[]; k: number; ox: number; oy: number 
           // a slightly overlapping, wobbly hand-drawn loop
           const d = `M ${cx + rx * 0.9} ${cy - ry * 0.55} C ${cx + rx * 1.12} ${cy + ry * 0.7}, ${cx - rx * 0.4} ${cy + ry * 1.15}, ${cx - rx * 1.02} ${cy + ry * 0.2} C ${cx - rx * 1.2} ${cy - ry * 0.7}, ${cx + rx * 0.2} ${cy - ry * 1.25}, ${cx + rx * 1.05} ${cy - ry * 0.2}`;
           return <path key={i} d={d} {...common} />;
+        }
+        if (m.type === "highlight") {
+          // a highlighter swipe: wide translucent stroke, slightly uneven
+          const y0 = Y(m.y + m.h / 2);
+          const x0 = X(m.x) - 8;
+          const x1 = X(m.x + m.w) + 8;
+          return (
+            <path
+              key={i}
+              d={`M ${x0} ${y0 + 3} L ${x1} ${y0 - 4}`}
+              fill="none"
+              stroke={m.color ?? "#FFE74C"}
+              strokeOpacity={0.5}
+              strokeWidth={m.h * k * 1.15}
+              strokeLinecap="square"
+              pathLength={1}
+              strokeDasharray={1}
+              strokeDashoffset={1 - p}
+              style={{ mixBlendMode: "multiply" }}
+            />
+          );
         }
         if (m.type === "underline") {
           const x0 = X(m.x);
@@ -131,5 +153,39 @@ export const Marks: React.FC<{ marks: Mark[]; k: number; ox: number; oy: number 
         );
       })}
     </svg>
+  );
+};
+
+/** A yellow sticky note with handwriting, slapped onto the screen. */
+export const Sticky: React.FC<{ lines: string[]; at: number; x: number; y: number; rot?: number }> = ({ lines, at, x, y, rot = 5 }) => {
+  const t = useCurrentFrame();
+  if (t < at) return null;
+  const sp = spring({ frame: t - at, fps: FPS, config: { damping: 13, stiffness: 220 } });
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: x,
+        top: y,
+        width: 400,
+        padding: "34px 30px 30px",
+        background: "linear-gradient(180deg, #FFF08A 0%, #FDE56B 100%)",
+        boxShadow: "0 14px 28px rgba(0,0,0,0.32), inset 0 -10px 18px rgba(0,0,0,0.05)",
+        transform: `rotate(${rot}deg) scale(${1.25 - 0.25 * sp})`,
+        opacity: Math.min(1, sp * 2.5),
+        transformOrigin: "50% 0",
+        fontFamily: F.hand,
+        fontSize: 54,
+        lineHeight: 1.2,
+        color: "#2a1d14",
+      }}
+    >
+      <div style={{ position: "absolute", left: 120, top: -18, width: 160, height: 40, background: "rgba(255,255,255,0.55)", transform: "rotate(-3deg)" }} />
+      {lines.map((l) => (
+        <div key={l} style={{ whiteSpace: "nowrap" }}>
+          {l}
+        </div>
+      ))}
+    </div>
   );
 };

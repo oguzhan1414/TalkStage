@@ -26,6 +26,15 @@ Zeynep (22, üniversite öğrencisi, bej kapüşonlu, dağınık topuz) her akş
 
 Teknik not: telefonun ekran kaydı değişken kare hızlı (VFR) olabiliyor; Remotion'a giden kopya `ffmpeg -vf fps=30 -c:v libx264 -crf 18` ile sabit 30 fps'e çevrilir (gün 2'de gerekti).
 
+## Süreklilik (2026-11-19, gün 3 sonrası)
+- **Oda haritası:** `public/influencer-tr/lib/oda-harita.jpeg`. Tek başlıklı yatak sol duvarda (üstünde ışık zinciri), yanında beyaz komodin + lamba, arka duvarda pencere + kalorifer, sağda masa, sağ duvarda yapışkan notlar + çizelge, yerde halı + gri minder. Zeynep'in her yeni görseli bunu referans alır.
+- **Eşya listesi:** ince belli çay bardağı + kırmızı tabak, beyaz kablolu kulaklık, gümüş laptop, kahve mandal toka, bej yorgan, siyah tükenmez kalem.
+- **Bölüm başına tek kamera:** kapanış klibi açılış klibinin son karesinden devam eder (`chain_previous`).
+- **Defter:** aynı defter (c) sayfa çevirerek devam eder; dünün kelimeleri sol sayfada silik.
+
+## Uygulama kısmı stilleri (her bölümde 2–3 tanesi)
+A fosforlu kalem (`highlight` işareti + donmuş kare) · B "sen bilir misin? 👇" duraklaması · C 2×2 ızgara · D süre/hata sayacı · E yapışkan not (`sticky`). Gün 4: A + B + E.
+
 ## Tarz kuralları
 - 9:16, 20–30 sn. Uygulama kısmı günün gerçek kaydından 5–8 kesit (bazıları x2–x8 hızlandırılmış, her biri el yazısı etiketli); bildirim perdesi, hata ekranları ve satın alma ekranı kullanılmaz. Sert kesmeler; flaş, geçiş efekti, reklam kartı yok.
 - Yazılar küçük harf, el yazısı (Caveat), beyaz + yumuşak gölge; açık zeminde pembe + koyu kontur. Kendi kendini çizen karalama oklar, minik yıldız/kalp.
