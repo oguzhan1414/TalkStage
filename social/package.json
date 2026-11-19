@@ -19,7 +19,7 @@
     "series:sync": "node scripts/series-sync.mjs",
     "render:v01": "remotion render MivoDay-V01 out/a-day-with-mivo-video-01.mp4",
     "zeynep:render": "remotion render Zeynep-Gun-01 influencer-tr/cikti/zeynep-gun-01.mp4",
-    "zeynep:master": "node scripts/master.mjs influencer-tr/cikti influencer-tr/final"
+    "zeynep:master": "node scripts/master.mjs influencer-tr/cikti influencer-tr/final --peak"
   },
   "dependencies": {
     "@remotion/cli": "4.0.543",

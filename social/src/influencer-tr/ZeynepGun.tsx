@@ -381,7 +381,9 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
     <AbsoluteFill style={{ background: "#000" }}>
       {/* 1 · opener */}
       <Sequence from={S.title} durationInFrames={S.desk - S.title}>
-        <OffthreadVideo src={staticFile(ep.opener)} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        {/* the AI clips' own audio has random thumps: muted; just a little rain under the opening, fading out */}
+        <OffthreadVideo src={staticFile(ep.opener)} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        <Audio src={staticFile(LIB + "oda-ses.wav")} volume={(f) => 0.3 * Math.min(1, f / 6, Math.max(0, (S.desk - S.title - f) / 20))} />
         <Hand x={540} y={330} at={4} size={108} rot={-3}>
           gün {ep.day} · ingilizce
         </Hand>
@@ -435,7 +437,7 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
               src={staticFile(ep.trackerClip.src)}
               startFrom={Math.round(ep.trackerClip.from * FPS)}
               playbackRate={ep.trackerClip.rate ?? 1}
-              volume={0.7}
+              volume={0.4}
               style={{ width: 1080, height: 1920, objectFit: "cover" }}
             />
           ) : (
@@ -448,7 +450,7 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
       ) : null}
       {/* 6 · closer, the list ticks off */}
       <Sequence from={S.end} durationInFrames={S.total - S.end}>
-        <OffthreadVideo src={staticFile(ep.closer)} startFrom={Math.round((ep.closerFrom ?? 0) * FPS)} playbackRate={ep.closerRate ?? 1} volume={0.6} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        <OffthreadVideo src={staticFile(ep.closer)} startFrom={Math.round((ep.closerFrom ?? 0) * FPS)} playbackRate={ep.closerRate ?? 1} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
         <Todo items={ep.todo} at={4} />
         <Hand x={720} y={1240} at={56} size={96} rot={-7}>
           {ep.minutes} dakika
@@ -456,8 +458,6 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
         <Doodle kind="heart" x={880} y={1150} at={64} />
       </Sequence>
       <Grade />
-      {/* soft rain + room tone under everything: the master's loudness comes from the room, not the ticks */}
-      <Audio src={staticFile(LIB + "oda-ses.wav")} loop volume={0.9} />
       {cues.map(([at, sfx, v], i) => (
         <Sequence key={i} from={at} durationInFrames={60} layout="none">
           <Audio src={staticFile(`audio/sfx/${sfx}.wav`)} volume={v * 0.5} />
