@@ -39,4 +39,8 @@ try {
   // graceful-fs is a dependency of the toolchain; without it the queue above still covers the cache.
 }
 
-module.exports = getDefaultConfig(__dirname);
+const config = getDefaultConfig(__dirname);
+// Rive animation files (assets/rive/*.riv) are bundled like pictures.
+config.resolver.assetExts.push('riv');
+
+module.exports = config;

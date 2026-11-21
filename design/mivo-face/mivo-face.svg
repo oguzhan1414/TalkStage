@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="190 25 640 640" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Mivo — gülümseyen yüz</title>
+  <desc id="desc">Kıvırcık kahverengi saçlı, mor perçemli, kahverengi gözlü Mivo. Şeffaf arka plan üzerinde düzenlenebilir vektör çizim.</desc>
+  <defs>
+    <linearGradient id="hair-color" x1="380" y1="100" x2="640" y2="550" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#51362B"/>
+      <stop offset="1" stop-color="#402821"/>
+    </linearGradient>
+    <linearGradient id="skin-color" x1="370" y1="280" x2="650" y2="580" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D19B69"/>
+      <stop offset="1" stop-color="#C88F60"/>
+    </linearGradient>
+    <linearGradient id="purple-color" x1="460" y1="167" x2="679" y2="417" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5149B9"/>
+      <stop offset="0.58" stop-color="#5850BE"/>
+      <stop offset="1" stop-color="#5148B5"/>
+    </linearGradient>
+    <linearGradient id="iris-color" x1="0" y1="-24" x2="0" y2="26" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#513527"/>
+      <stop offset="1" stop-color="#885B38"/>
+    </linearGradient>
+  </defs>
+  <g id="mivo-face" stroke-linecap="round" stroke-linejoin="round">
+    <g id="hair-back">
+      <path d="M391 152 C374 118 401 86 443 82 C422 98 417 113 425 132 C442 82 477 91 506 80 C517 76 523 69 526 62 C539 77 530 94 522 105 C563 74 613 80 639 109 C653 124 655 144 674 147 C690 151 701 140 704 128 C718 141 718 169 696 181 C731 181 754 205 761 231 C768 253 758 274 750 284 C776 294 792 319 784 340 C780 354 767 360 750 364 C782 388 786 420 761 451 C761 435 758 424 749 417 C754 449 738 468 716 482 C698 494 699 508 721 509 C705 530 685 529 665 518 C666 538 650 553 632 555 L637 542 C619 557 599 563 580 556 L424 556 C404 560 386 553 374 538 L379 553 C356 552 346 535 347 519 C327 531 308 524 297 512 C317 510 319 495 305 482 C278 464 268 447 273 416 C266 427 266 442 269 453 C239 438 227 397 256 365 L269 350 C239 359 227 341 230 310 C239 325 252 324 264 315 C231 289 245 237 274 225 C281 221 289 219 297 217 C282 170 336 123 379 148 Z" fill="url(#hair-color)" stroke="#30221F" stroke-width="5.5"/>
+      <path d="M292 334 C279 352 288 375 301 372 C320 367 314 342 319 328 C292 315 310 283 337 274 C314 292 310 308 314 322 C325 307 337 301 346 299 C326 316 321 330 320 352 C318 382 335 403 351 413 L371 341 L411 246 L446 258 C430 214 401 192 395 208 C408 200 418 207 427 215 C412 178 372 181 356 211 C342 183 383 159 414 181 C421 186 426 192 431 197 C432 158 469 119 508 122 C470 132 449 153 446 183 C440 208 444 233 451 253 L486 319 L662 372 C694 386 714 377 717 347 C726 358 731 351 731 320 C751 325 751 346 740 365 C756 389 761 403 749 417 C746 462 711 474 697 497 C687 515 682 532 665 540 L640 552 C605 548 423 554 391 540 C367 527 368 501 351 489 C326 471 306 458 306 432 C294 414 295 392 292 382 C282 393 277 405 273 416 C271 381 292 366 292 334 Z" fill="#432920" opacity="0.66"/>
+    </g>
+    <g id="ears" stroke="#8E5D46" stroke-width="5.5">
+      <path id="ear-left" d="M358 392 C335 371 314 380 305 400 C294 425 305 458 325 474 C339 486 356 486 373 477 L377 426 Z" fill="#CA9061"/>
+      <path d="M343 457 C327 456 316 440 318 424 C319 406 333 400 344 427 C331 432 333 447 349 459" fill="#AD7158" stroke="#A66B51" stroke-width="4"/>
+      <path id="ear-right" d="M668 394 C687 376 705 380 715 398 C728 421 717 456 699 472 C687 483 673 486 655 478 L650 431 Z" fill="#CA9061"/>
+      <path d="M681 459 C699 455 707 438 706 423 C705 405 691 400 680 428 C694 433 691 447 676 460" fill="#AD7158" stroke="#A66B51" stroke-width="4"/>
+    </g>
+    <g id="skin">
+      <path d="M412 246 C429 248 438 254 448 258 C475 241 505 250 530 253 C569 258 608 273 633 299 C662 328 673 363 668 407 C665 440 657 478 646 504 C634 533 607 552 577 571 C553 586 530 596 513 597 C491 597 464 586 442 571 C412 550 385 532 373 501 C362 474 355 438 352 407 C348 372 352 338 371 310 C394 293 407 275 412 246 Z" fill="url(#skin-color)" stroke="#8E5D46" stroke-width="5.5"/>
+      <path d="M416 253 C413 286 397 310 374 324 C359 352 357 383 361 414" stroke="#BC815B" stroke-width="10"/>
+    </g>
+    <g id="eyebrows" fill="#51362A">
+      <path id="eyebrow-left" d="M378 348 C393 325 419 314 444 320 C460 323 470 325 472 337 C474 345 470 348 460 345 C429 333 407 337 382 351 C377 354 375 353 378 348 Z"/>
+      <path id="eyebrow-right" d="M555 330 C573 315 599 316 621 325 C635 331 644 341 648 349 C651 355 648 355 643 351 C618 336 591 334 567 344 C556 348 549 341 555 330 Z"/>
+    </g>
+    <g id="eye-left">
+      <path d="M393 385 C382 388 377 386 374 384 C377 395 383 401 391 405 L403 388 Z" fill="#4A3026"/>
+      <path d="M389 402 C395 375 413 363 431 365 C455 366 469 386 469 409 C464 426 451 434 433 434 C413 434 396 424 389 402 Z" fill="#FFFEF7" stroke="#76503B" stroke-width="3.5"/>
+      <path d="M390 400 C399 374 417 362 436 366 C454 369 464 382 468 396" stroke="#493027" stroke-width="8"/>
+      <g transform="translate(436 401)">
+        <ellipse rx="24" ry="27" fill="url(#iris-color)" stroke="#50372A" stroke-width="3"/>
+        <ellipse cx="-1" cy="-1" rx="13" ry="16" fill="#39271F"/>
+        <ellipse cx="9" cy="13" rx="8" ry="7" fill="#A77A4D" opacity="0.4"/>
+        <circle cx="-11" cy="-10" r="6.6" fill="#FFF"/>
+      </g>
+    </g>
+    <g id="eye-right">
+      <path d="M630 385 C640 388 647 386 651 383 C649 394 642 401 634 405 L622 389 Z" fill="#4A3026"/>
+      <path d="M555 408 C556 385 570 367 590 365 C612 363 628 380 636 402 C629 424 611 434 591 434 C572 434 559 425 555 408 Z" fill="#FFFEF7" stroke="#76503B" stroke-width="3.5"/>
+      <path d="M556 399 C561 379 574 366 590 366 C611 363 627 379 635 398" stroke="#493027" stroke-width="8"/>
+      <g transform="translate(588 401)">
+        <ellipse rx="24" ry="27" fill="url(#iris-color)" stroke="#50372A" stroke-width="3"/>
+        <ellipse cx="-1" cy="-1" rx="13" ry="16" fill="#39271F"/>
+        <ellipse cx="9" cy="13" rx="8" ry="7" fill="#A77A4D" opacity="0.4"/>
+        <circle cx="-11" cy="-10" r="6.6" fill="#FFF"/>
+      </g>
+    </g>
+    <g id="nose">
+      <path d="M498 422 C499 437 489 445 488 453 C486 463 496 473 511 475 C524 477 538 469 539 464 C539 457 527 457 519 460 C505 463 496 458 491 454" fill="#B47A59"/>
+      <path d="M498 422 C499 438 488 445 487 454 C486 461 491 467 497 470" stroke="#9C664D" stroke-width="3.5"/>
+      <path d="M522 469 Q527 465 531 467" stroke="#976049" stroke-width="3.5"/>
+    </g>
+    <g id="smile">
+      <path d="M450 503 C477 518 535 516 560 505 C568 502 575 499 579 493" stroke="#905B44" stroke-width="5"/>
+      <path d="M448 505 L454 500 M574 488 Q581 487 583 495" stroke="#905B44" stroke-width="4.5"/>
+      <path d="M493 531 C507 534 521 533 536 530 C534 542 505 544 493 531 Z" fill="#AC7154"/>
+    </g>
+    <g id="hair-front">
+      <path d="M413 245 C417 279 394 313 368 323 C365 350 350 376 361 418 C342 413 327 389 322 366 C317 352 318 338 321 325 C306 326 304 313 309 301 C321 277 349 247 374 231 C391 220 402 229 413 245 Z" fill="url(#hair-color)"/>
+      <path d="M413 245 C415 280 394 312 368 323 C367 349 350 378 361 418 C341 411 326 386 322 366 C318 353 318 339 321 325" stroke="#30221F" stroke-width="5"/>
+      <path d="M367 323 C358 327 348 329 339 328" stroke="#30221F" stroke-width="4"/>
+      <path id="purple-fringe" d="M449 253 C433 228 444 189 468 170 C490 152 523 152 546 159 C566 166 576 179 583 201 C593 230 610 245 636 252 C659 259 682 259 699 248 C698 264 684 274 661 275 C688 289 701 310 704 332 C710 356 698 376 688 394 C680 409 680 420 693 428 C677 433 664 421 661 407 C655 390 668 372 662 349 C656 322 635 310 609 307 C578 305 550 293 538 245 C527 274 535 291 546 306 C554 318 551 329 545 335 C546 322 534 317 521 308 C505 297 499 281 500 257 C501 233 500 215 487 207 C471 198 455 218 449 253 Z" fill="url(#purple-color)" stroke="#403479" stroke-width="5.5"/>
+      <path d="M449 244 C446 208 467 176 496 165 C513 159 529 159 543 164" stroke="#6A60CC" stroke-width="5" opacity="0.48"/>
+      <path d="M461 208 C481 180 508 179 523 205" stroke="#3D327C" stroke-width="4.5"/>
+      <path d="M589 220 C596 239 609 255 625 264" stroke="#403479" stroke-width="4"/>
+      <path d="M540 286 C540 301 557 318 548 330" stroke="#7770D1" stroke-width="3" opacity="0.5"/>
+    </g>
+  </g>
+</svg>

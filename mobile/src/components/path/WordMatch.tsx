@@ -6,6 +6,7 @@ import type { PathWord } from '../../data/path';
 import { gloss } from '../../data/path';
 import { haptics } from '../../lib/haptics';
 import { usePathVoice } from '../../lib/pathVoice';
+import { mivoReact } from '../../lib/mivoBus';
 import { playSfx } from '../../lib/sfx';
 import { colors, fonts } from '../../theme/tokens';
 import { FadeIn } from './anim';
@@ -63,6 +64,7 @@ export function WordMatch({ words, onDone, audio }: { words: PathWord[]; onDone:
   useEffect(() => {
     if (!pickL || !pickR) return;
     if (pickL === pickR) {
+      mivoReact(true);
       haptics.selection();
       const next = new Set(matched).add(pickL);
       setMatched(next);
@@ -73,6 +75,7 @@ export function WordMatch({ words, onDone, audio }: { words: PathWord[]; onDone:
         setTimeout(() => onDone(mistakes.current), 650);
       } else playSfx('match');
     } else {
+      mivoReact(false);
       haptics.warning();
       playSfx('wrong');
       mistakes.current += 1;

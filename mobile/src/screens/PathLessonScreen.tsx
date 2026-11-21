@@ -37,6 +37,8 @@ import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
 import { WordCardDeck } from '../components/path/WordCardDeck';
+import { MivoFace } from '../components/MivoFace';
+import { mivoReact } from '../lib/mivoBus';
 import { ROLE_COLORS, TapSentenceOrder } from '../components/reading/TapSentenceOrder';
 import { ACTIVITY_XP } from '../constants/xp';
 import { findStep, flatSteps, gloss, loc, PATH_LEVELS, type Loc, type PathEpisode, type PathPractice, type PathQuestion, type PathSentence, type PathTable, type PathWord } from '../data/path';
@@ -153,6 +155,11 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
       setTimeout(() => playSfx('combo'), 450);
     }
   };
+  /** For steps whose answers are counted at the moment they are given: Mivo's face reacts too. */
+  const tallyReact = (firstTry: boolean) => {
+    mivoReact(firstTry);
+    tally(firstTry);
+  };
   /** The part just finished (1 or 2): its card rises over the last screen. */
   const [partCard, setPartCard] = useState<number | null>(null);
   const report = (i: number, n: number) => setSub(n ? i / n : 0);
@@ -245,11 +252,11 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           ) : screen === 'tip' ? (
             <TipStep episode={episode} onNext={next} />
           ) : screen === 'table' && episode.table ? (
-            <TableStep table={episode.table} tally={tally} onAnswered={toEnd} onDone={next} />
+            <TableStep table={episode.table} tally={tallyReact} onAnswered={toEnd} onDone={next} />
           ) : screen === 'practice' ? (
-            <PracticeStep episode={episode} tally={tally} report={report} onAnswered={toEnd} onNext={next} />
+            <PracticeStep episode={episode} tally={tallyReact} report={report} onAnswered={toEnd} onNext={next} />
           ) : screen === 'drills' ? (
-            <DrillsStep episode={episode} art={art} tally={tally} report={report} onAnswered={toEnd} onDone={next} />
+            <DrillsStep episode={episode} art={art} tally={tallyReact} report={report} onAnswered={toEnd} onDone={next} />
           ) : screen === 'mivo' ? (
             <MivoSayStep sentence={mivoSentence(episode)} report={report} onNext={next} />
           ) : (
@@ -290,8 +297,9 @@ export function Bar({ value }: { value: number }) {
 export function StepHead({ icon, title, sub, art }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub?: string; art?: number }) {
   return (
     <View style={styles.stepHead}>
-      <View style={styles.stepIcon}>
-        <Ionicons name={icon} size={18} color={colors.brand} />
+      {/* Mivo's face guides every step and reacts to the answers (the step icon is only an accessibility hint). */}
+      <View style={styles.stepMivo} accessibilityLabel={icon}>
+        <MivoFace size={56} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.stepTitle}>{title}</Text>
@@ -667,6 +675,7 @@ export function PickStep({
     if (solved || wrong.includes(o)) return;
     const ok = o === w.en;
     if (wrong.length === 0) tally(ok);
+    mivoReact(ok);
     if (!ok) {
       haptics.warning();
       playSfx('wrong');
@@ -859,6 +868,7 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
   useEffect(() => {
     if (!solved) return;
     tally(clean);
+    mivoReact(true);
     haptics.success();
     playSfx('correct');
     timers.current.push(setTimeout(() => pronounce(w.en).catch(() => {}), 300));
@@ -2197,6 +2207,7 @@ const styles = StyleSheet.create({
 
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
+  stepMivo: { width: 56, height: 56, marginVertical: -6 },
   stepTitle: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.textHeading },
   stepSub: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 1 },
 

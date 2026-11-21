@@ -4,6 +4,7 @@ import { PATH_AUDIO } from '../assets/pathAudio';
 import { WORD_AUDIO } from '../assets/wordAudio';
 import { usePronunciation } from '../hooks/usePronunciation';
 import { playClip, stopClip, warmClip } from './clipPlayer';
+import { mivoSignal } from './mivoBus';
 import { pathAudioKey } from './pathAudioKey';
 
 /**
@@ -16,6 +17,7 @@ export function pathClip(text: string): number | undefined {
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let talkTurn = 0;
 
 
 /**
@@ -50,11 +52,18 @@ export function usePathVoice() {
     [owner, pronounce]
   );
 
-  /** Say one text (stops whatever is playing). */
+  /** Say one text (stops whatever is playing). Mivo's face moves its mouth meanwhile (lib/mivoBus). */
   const say = useCallback(
     async (text: string, options?: { rate?: number }) => {
       stop();
-      await playOne(text, options?.rate ?? 1);
+      const turn = ++talkTurn;
+      mivoSignal('talkStart');
+      try {
+        await playOne(text, options?.rate ?? 1);
+      } finally {
+        // A newer word may already be playing: only the last one closes the mouth.
+        if (turn === talkTurn) mivoSignal('talkEnd');
+      }
     },
     [stop, playOne]
   );
