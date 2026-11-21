@@ -651,12 +651,10 @@ function CoverScene({ episode, art, partsDone, onStart }: { episode: PathEpisode
               return (
                 <View key={i} style={[styles.sceneStop, now && styles.sceneStopNow, done && styles.sceneStopDone]}>
                   <Image source={done || now ? partBadgeImages.gold[i] : partBadgeImages.grey[i]} style={styles.sceneStopImg} resizeMode="contain" />
-                  <View style={{ flexShrink: 1 }}>
-                    <Text style={[styles.sceneStopName, (done || now) && { color: colors.textHeading }]} numberOfLines={1}>
-                      {names[i]}
-                    </Text>
-                    <Text style={styles.stopMin}>{done ? t("Tamam") : t("{{n}} dk", { n: minutes[i] })}</Text>
-                  </View>
+                  <Text style={[styles.sceneStopName, (done || now) && { color: colors.textHeading }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {names[i]}
+                  </Text>
+                  <Text style={styles.stopMin}>{done ? t("Tamam") : t("{{n}} dk", { n: minutes[i] })}</Text>
                 </View>
               );
             })}
@@ -2352,11 +2350,11 @@ const styles = StyleSheet.create({
   sceneStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sceneFoot: { gap: 14 },
   sceneStops: { flexDirection: 'row', gap: 8 },
-  sceneStop: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 8, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E7E4F6' },
+  sceneStop: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E7E4F6' },
   sceneStopNow: { borderColor: '#A5B4FC', backgroundColor: '#F5F3FF' },
   sceneStopDone: { borderColor: '#C4B5FD' },
-  sceneStopImg: { width: 30, height: 30 },
-  sceneStopName: { fontFamily: fonts.headingBold, fontSize: 12.5, color: colors.textMuted },
+  sceneStopImg: { width: 34, height: 34, marginBottom: 2 },
+  sceneStopName: { fontFamily: fonts.headingBold, fontSize: 13.5, color: colors.textMuted, textAlign: 'center' },
   coverKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.2, color: colors.brand, textTransform: 'uppercase' },
   coverTitle: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: colors.textHeading, textAlign: 'center', marginTop: 4 },
   greet: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },

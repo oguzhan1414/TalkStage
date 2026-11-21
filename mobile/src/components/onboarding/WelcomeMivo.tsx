@@ -144,6 +144,7 @@ export function WelcomeMivo({
   );
 
   const box = size + 64;
+  const inner = size - 8; // inside the card's 4 px white border
   return (
     <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
       {/* a soft glow that blooms behind the card when he says "Get Started!" */}
@@ -171,7 +172,8 @@ export function WelcomeMivo({
       >
         <Pressable onPress={skip} style={[styles.card, { width: size, height: size, borderRadius: size * 0.14 }]} accessibilityRole="image" accessibilityLabel="Mivo">
           {FRAMES.map((src, i) => (
-            <Image key={i} source={src} style={[StyleSheet.absoluteFill, { opacity: i === frame ? 1 : 0 }]} resizeMode="cover" fadeDuration={0} />
+            // Exact pixel size: on Android an absolute-fill image keeps its own size and shows only a corner.
+            <Image key={i} source={src} style={{ position: 'absolute', left: 0, top: 0, width: inner, height: inner, opacity: i === frame ? 1 : 0 }} resizeMode="cover" fadeDuration={0} />
           ))}
         </Pressable>
       </Animated.View>
