@@ -3884,18 +3884,5 @@
   "Pro ile prova et": "Rehearse with Pro",
   "Mivo ile ünite provası her seviyenin ilk ünitesinde ücretsiz. Sonraki ünitelerde Pro ile prova edebilirsin; hikâye yolu ücretsiz devam ediyor.": "Rehearsing with Mivo is free in the first unit of every level. In later units you can rehearse with Pro; the story path stays free.",
   "Tekrar listendeki kelimeleri, unutmaya başlamadan önce Kelimeler sekmesinde karşına çıkarırız.": "We bring the words in your review list back in the Words tab before you start to forget them.",
-  "+{{n}} kelime tekrar listende": "+{{n}} words in your review list",
-  "Bu bölümü bitirdin! İstersen bir tur daha atalım.": "You finished this lesson! Want another round?",
-  "Kaldığın yerden devam! {{n}} kısım kaldı.": "Pick up where you left off! {{n}} parts to go.",
-  "Hazır mısın? {{m}} dakikada bu bölümü birlikte bitiriyoruz.": "Ready? We'll finish this lesson together in {{m}} minutes.",
-  "İlk doğru! Harika başlangıç.": "First one right! Great start.",
-  "Durdurulamıyorsun!": "You're unstoppable!",
-  "Bu iş sende!": "You've got this!",
-  "Müthiş gidiyorsun!": "You're doing amazing!",
-  "Olsun, birlikte çözeriz.": "No worries, we'll work it out together.",
-  "Yavaş yavaş, acele yok.": "Step by step, no rush.",
-  "Hata yapmak öğrenmenin parçası!": "Mistakes are part of learning!",
-  "{{n}} yeni kelime: {{w}}…": "{{n}} new words: {{w}}…",
-  "Bu kalıbı kuracaksın: {{g}}": "You'll build this pattern: {{g}}",
-  "“{{title}}” hikâyesini okuyup Mivo'yla konuşacaksın.": "You'll read “{{title}}” and talk it through with Mivo."
+  "+{{n}} kelime tekrar listende": "+{{n}} words in your review list"
 }

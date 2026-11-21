@@ -37,9 +37,7 @@ import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
 import { WordCardDeck } from '../components/path/WordCardDeck';
-import { WelcomeMivo } from '../components/onboarding/WelcomeMivo';
-import { Confetti } from '../components/path/Confetti';
-import { ComboToast, MapMoment, MivoCheer, RewardLayer } from '../components/path/LessonStage';
+import { ComboToast, RewardLayer } from '../components/path/LessonStage';
 import { StarBuddy, type BuddyStage } from '../components/path/StarBuddy';
 import { MivoFace } from '../components/MivoFace';
 import { mivoReact } from '../lib/mivoBus';
@@ -104,17 +102,6 @@ function partPhases(e: PathEpisode): Phase[][] {
   return [words, grammar, ['drills', 'mivo']];
 }
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const MIVO_FACE = require('../../assets/images/companion/mivo/mivo_face.webp');
-/** What each part gives the learner, said on the map moment before it. */
-function partGain(e: PathEpisode, part: number): string {
-  if (part === 0) {
-    const sample = e.words.slice(0, 3).map((w) => w.en).join(', ');
-    return t("{{n}} yeni kelime: {{w}}…", { n: e.words.length, w: sample });
-  }
-  if (part === 1) return t("Bu kalıbı kuracaksın: {{g}}", { g: loc(e.grammar) });
-  return t("“{{title}}” hikâyesini okuyup Mivo'yla konuşacaksın.", { title: loc(e.title) });
-}
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 /** Rough minutes of each part, from the episode's total. */
 const partMinutes = (e: PathEpisode) => [2, 2, Math.max(2, e.minutes - 4)];
@@ -169,20 +156,12 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   const [run, setRun] = useState(0);
   const [shineKey, setShineKey] = useState(0);
   const [combo, setCombo] = useState<{ n: number; key: number } | null>(null);
-  const [cheer, setCheer] = useState<{ text: string; key: number } | null>(null);
-  const wrongRun = useRef(0);
   const tally = (firstTry: boolean) => {
     score.current.total += 1;
     if (firstTry) score.current.right += 1;
     const n = firstTry ? run + 1 : 0;
     setRun(n);
     if (n === 3 || n === 5 || n === 8 || (n > 8 && n % 5 === 0)) setCombo({ n, key: Date.now() });
-    // Mivo pops up now and then: the first right answer, a long run, or two misses in a row.
-    wrongRun.current = firstTry ? 0 : wrongRun.current + 1;
-    const pick = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)];
-    if (firstTry && score.current.right === 1) setCheer({ text: t("İlk doğru! Harika başlangıç."), key: Date.now() });
-    else if (n === 5 || n === 10) setCheer({ text: pick([t("Durdurulamıyorsun!"), t("Bu iş sende!"), t("Müthiş gidiyorsun!")]), key: Date.now() });
-    else if (wrongRun.current === 2) setCheer({ text: pick([t("Olsun, birlikte çözeriz."), t("Yavaş yavaş, acele yok."), t("Hata yapmak öğrenmenin parçası!")]), key: Date.now() });
     if (n === 5 || n === 8 || (n > 8 && n % 5 === 0)) {
       setShineKey(Date.now());
       setTimeout(() => playSfx('combo'), 450);
@@ -269,8 +248,6 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
         </View>
       )}
 
-      {screen === 'cover' ? <CoverScene episode={episode} art={art} partsDone={partsDone} onStart={startPart} /> : null}
-      {screen === 'cover' ? null : (
       <KeyboardScroll
         ref={scrollRef}
         bottomOffset={110}
@@ -280,9 +257,10 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
         keyboardShouldPersistTaps="handled"
       >
         <PageIn key={screen} style={styles.page}>
-          {screen === 'intro' ? (
-            // The part's opening (MapMoment) is drawn over the whole screen below.
-            <View style={{ height: 1 }} />
+          {screen === 'cover' ? (
+            <CoverStep episode={episode} art={art} partsDone={partsDone} onStart={startPart} />
+          ) : screen === 'intro' ? (
+            <PartIntro part={part} minutes={partMinutes(episode)[part]} onGo={() => setScreen(phases[part][0])} />
           ) : screen === 'pick' ? (
             <PickStep words={episode.words} tally={tally} report={report} onAnswered={toEnd} onDone={next} />
           ) : screen === 'listen' ? (
@@ -331,21 +309,9 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           ) : null}
         </PageIn>
       </KeyboardScroll>
-      )}
       <SheetHost api={sheetApi} bottomInset={insets.bottom} />
       {inLesson ? <RewardLayer /> : null}
       <ComboToast combo={combo} />
-      <MivoCheer cheer={cheer} />
-      {screen === 'intro' ? (
-        <MapMoment
-          key={part}
-          part={part}
-          names={PART_NAMES()}
-          minutes={partMinutes(episode)[part]}
-          gain={partGain(episode, part)}
-          onGo={() => setScreen(phases[part][0])}
-        />
-      ) : null}
     </SafeAreaView>
     </SheetCtx.Provider>
   );
@@ -596,81 +562,80 @@ function PartIntro({ part, minutes, onGo }: { part: number; minutes: number; onG
 
 /* ---------------- Cover ---------------- */
 
-/** Height of the lesson header row (the scene starts under it, so the X stays reachable). */
-const HEADER_H = 56;
-
-/**
- * The lesson's opening scene, full screen under the header: the episode on top, Mivo's hello card in the middle
- * (wave, "Hey!", a wink, arms open with "Get Started!"), the three stops and the start button at the bottom. The
- * button rises when he says "Get Started!"; pressing it makes him cheer with confetti, then the map moment comes.
- */
-function CoverScene({ episode, art, partsDone, onStart }: { episode: PathEpisode; art?: number; partsDone: number; onStart: (part: number) => void }) {
+function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode; art?: number; partsDone: number; onStart: (part: number) => void }) {
   const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const cardSize = Math.round(Math.min(width - 110, (height - insets.top - HEADER_H) * 0.42, 340));
+  const heroH = Math.round(Math.min(height * 0.44, width * 1.02));
+  // The home's round medallion opens into the full-width picture.
+  const open = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(open, { toValue: 1, duration: 620, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [open]);
+  const drift = useLoop(true, 12000, true);
   const nextPart = Math.min(partsDone, 2);
   const allDone = partsDone >= 3;
   const names = PART_NAMES();
   const minutes = partMinutes(episode);
-  const cta = useRef(new Animated.Value(0)).current;
-  const [celebrate, setCelebrate] = useState(0);
-  const starting = useRef(false);
-  const showButton = () => Animated.spring(cta, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
-  const start = () => {
-    if (starting.current) return;
-    starting.current = true;
-    setCelebrate(Date.now());
-    setTimeout(() => onStart(allDone ? 0 : nextPart), 650);
-  };
 
   return (
-    <View style={[styles.scene, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-      <FadeIn delay={60} style={styles.sceneHead}>
-        <View style={styles.sceneKickerRow}>
-          {art ? <Image source={art} style={styles.sceneThumb} resizeMode="cover" /> : null}
-          <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
-        </View>
-        <Text style={styles.sceneTitle} numberOfLines={2}>
-          {loc(episode.title)}
-        </Text>
-        <Text style={styles.coverLine} numberOfLines={1}>
+    <>
+      <View style={[styles.hero, { height: heroH }]}>
+        <Animated.View
+          style={[
+            styles.heroClip,
+            {
+              borderRadius: open.interpolate({ inputRange: [0, 1], outputRange: [heroH / 2, 0] }),
+              transform: [{ scale: open.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+            },
+          ]}
+        >
+          {art ? (
+            <Animated.Image
+              source={art}
+              style={{ width, height: heroH, transform: [{ scale: drift.interpolate({ inputRange: [0, 1], outputRange: [1.02, 1.08] }) }] }}
+              resizeMode="cover"
+            />
+          ) : (
+            <LinearGradient colors={['#6366F1', '#8B5CF6']} style={[StyleSheet.absoluteFill, styles.coverFallback]}>
+              <Image source={mivoHomeImages.lessonGuide} style={{ width: heroH * 0.7, height: heroH * 0.7 }} resizeMode="contain" />
+            </LinearGradient>
+          )}
+        </Animated.View>
+        {/* the picture melts into the floor */}
+        <LinearGradient colors={['rgba(246,245,253,0)', FLOOR]} style={[styles.heroFade, { height: heroH * 0.32 }]} />
+      </View>
+
+      <FadeIn delay={260} style={styles.coverText}>
+        <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
+        <Text style={styles.coverTitle}>{loc(episode.title)}</Text>
+        <Text style={styles.coverLine} numberOfLines={2}>
           {loc(episode.grammar)} · {t("~{{n}} dk", { n: episode.minutes })}
         </Text>
       </FadeIn>
 
-      <View style={styles.sceneStage}>
-        <WelcomeMivo size={cardSize} pace={0.4} celebrate={celebrate} onReady={showButton} />
-      </View>
-
-      <View style={styles.sceneFoot}>
-        <FadeIn delay={500}>
-          <View style={styles.sceneStops}>
-            {[0, 1, 2].map((i) => {
-              const done = i < partsDone;
-              const now = !allDone && i === nextPart;
-              return (
-                <View key={i} style={[styles.sceneStop, now && styles.sceneStopNow, done && styles.sceneStopDone]}>
-                  <Image source={done || now ? partBadgeImages.gold[i] : partBadgeImages.grey[i]} style={styles.sceneStopImg} resizeMode="contain" />
-                  <Text style={[styles.sceneStopName, (done || now) && { color: colors.textHeading }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    {names[i]}
-                  </Text>
-                  <Text style={styles.stopMin}>{done ? t("Tamam") : t("{{n}} dk", { n: minutes[i] })}</Text>
+      {/* the three parts as stops on a line */}
+      <FadeIn delay={420}>
+        <View style={styles.stops}>
+          <View style={styles.stopsLine} />
+          {[0, 1, 2].map((i) => {
+            const done = i < partsDone;
+            const now = !allDone && i === nextPart;
+            return (
+              <View key={i} style={styles.stop}>
+                <View style={[styles.stopBadge, now && styles.stopBadgeNow]}>
+                  <Image source={done ? partBadgeImages.gold[i] : partBadgeImages.grey[i]} style={styles.stopImg} resizeMode="contain" />
                 </View>
-              );
-            })}
-          </View>
-        </FadeIn>
-        <Animated.View
-          style={{
-            opacity: cta,
-            transform: [{ translateY: cta.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }, { scale: cta.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
-          }}
-        >
-          <NextButton label={allDone ? t("Baştan başla") : partsDone > 0 ? t("Devam et") : t("Hadi başlayalım!")} onPress={start} />
-        </Animated.View>
-      </View>
-      {celebrate ? <Confetti key={celebrate} count={36} /> : null}
-    </View>
+                <Text style={[styles.stopName, (done || now) && { color: colors.textHeading }]}>{names[i]}</Text>
+                <Text style={styles.stopMin}>{done ? t("Tamam") : t("{{n}} dk", { n: minutes[i] })}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </FadeIn>
+
+      <FadeIn delay={560}>
+        <NextButton label={allDone ? t("Baştan başla") : partsDone > 0 ? t("Devam et") : t("Hadi başlayalım!")} onPress={() => onStart(allDone ? 0 : nextPart)} />
+      </FadeIn>
+    </>
   );
 }
 
@@ -2340,28 +2305,8 @@ const styles = StyleSheet.create({
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   coverFallback: { alignItems: 'center', justifyContent: 'flex-end' },
   coverText: { alignItems: 'center', marginTop: -28 },
-  coverHead: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 4 },
-  coverThumb: { width: 64, height: 64, borderRadius: 18, borderWidth: 3, borderColor: '#FFFFFF' },
-  scene: { flex: 1, backgroundColor: FLOOR, paddingHorizontal: spacing.md, justifyContent: 'space-between' },
-  sceneHead: { alignItems: 'center', paddingTop: 4, gap: 2 },
-  sceneKickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  sceneThumb: { width: 30, height: 30, borderRadius: 9, borderWidth: 2, borderColor: '#FFFFFF' },
-  sceneTitle: { fontFamily: fonts.headingBold, fontSize: 28, lineHeight: 34, color: colors.textHeading, textAlign: 'center', marginTop: 2 },
-  sceneStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  sceneFoot: { gap: 14 },
-  sceneStops: { flexDirection: 'row', gap: 8 },
-  sceneStop: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E7E4F6' },
-  sceneStopNow: { borderColor: '#A5B4FC', backgroundColor: '#F5F3FF' },
-  sceneStopDone: { borderColor: '#C4B5FD' },
-  sceneStopImg: { width: 34, height: 34, marginBottom: 2 },
-  sceneStopName: { fontFamily: fonts.headingBold, fontSize: 13.5, color: colors.textMuted, textAlign: 'center' },
   coverKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.2, color: colors.brand, textTransform: 'uppercase' },
   coverTitle: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: colors.textHeading, textAlign: 'center', marginTop: 4 },
-  greet: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
-  greetFace: { width: 52, height: 52 },
-  greetBubble: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1.5, borderColor: '#E7E4F6' },
-  greetTail: { position: 'absolute', left: -7, top: 20, width: 12, height: 12, backgroundColor: '#FFFFFF', borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderColor: '#E7E4F6', transform: [{ rotate: '45deg' }] },
-  greetText: { fontFamily: fonts.bodyMedium, fontSize: 14.5, lineHeight: 20, color: '#2E2A55' },
   coverLine: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
   stops: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8 },
   stopsLine: { position: 'absolute', top: 29, left: '16%', right: '16%', height: 3, borderRadius: 2, backgroundColor: '#E4E1F5' },

@@ -3907,18 +3907,5 @@
   "Pro ile prova et": "Ensaya con Pro",
   "Mivo ile ünite provası her seviyenin ilk ünitesinde ücretsiz. Sonraki ünitelerde Pro ile prova edebilirsin; hikâye yolu ücretsiz devam ediyor.": "Ensayar con Mivo es gratis en la primera unidad de cada nivel. En las siguientes puedes ensayar con Pro; el camino de la historia sigue gratis.",
   "Tekrar listendeki kelimeleri, unutmaya başlamadan önce Kelimeler sekmesinde karşına çıkarırız.": "Te mostramos las palabras de tu lista de repaso en la pestaña Palabras antes de que empieces a olvidarlas.",
-  "+{{n}} kelime tekrar listende": "+{{n}} palabras en tu lista de repaso",
-  "Bu bölümü bitirdin! İstersen bir tur daha atalım.": "¡Terminaste esta lección! ¿Otra ronda?",
-  "Kaldığın yerden devam! {{n}} kısım kaldı.": "¡Sigue donde lo dejaste! Quedan {{n}} partes.",
-  "Hazır mısın? {{m}} dakikada bu bölümü birlikte bitiriyoruz.": "¿Listo? Terminamos esta lección juntos en {{m}} minutos.",
-  "İlk doğru! Harika başlangıç.": "¡Primera correcta! Gran comienzo.",
-  "Durdurulamıyorsun!": "¡Eres imparable!",
-  "Bu iş sende!": "¡Lo tienes!",
-  "Müthiş gidiyorsun!": "¡Lo estás haciendo genial!",
-  "Olsun, birlikte çözeriz.": "Tranquilo, lo resolvemos juntos.",
-  "Yavaş yavaş, acele yok.": "Paso a paso, sin prisa.",
-  "Hata yapmak öğrenmenin parçası!": "¡Equivocarse es parte de aprender!",
-  "{{n}} yeni kelime: {{w}}…": "{{n}} palabras nuevas: {{w}}…",
-  "Bu kalıbı kuracaksın: {{g}}": "Vas a construir esta estructura: {{g}}",
-  "“{{title}}” hikâyesini okuyup Mivo'yla konuşacaksın.": "Vas a leer «{{title}}» y hablar con Mivo."
+  "+{{n}} kelime tekrar listende": "+{{n}} palabras en tu lista de repaso"
 }
