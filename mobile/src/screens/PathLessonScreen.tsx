@@ -37,6 +37,7 @@ import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
 import { WordCardDeck } from '../components/path/WordCardDeck';
+import { LetterWord } from '../components/path/Letters';
 import { WelcomeMivo } from '../components/onboarding/WelcomeMivo';
 import { Confetti } from '../components/path/Confetti';
 import { ComboToast, MapMoment, MivoCheer, RewardLayer } from '../components/path/LessonStage';
@@ -2088,7 +2089,9 @@ function PartCard({ celebration, part, nextMinutes, onNext, onLater }: { celebra
       <SafeAreaView style={styles.celebrationSafeArea}>
         <ScrollView contentContainerStyle={styles.celebrationContent} showsVerticalScrollIndicator={false}>
           <View style={styles.celebrationMain}>
-            <CelebrationHero celebration={celebration} size={Math.min(324, width - 48, height * 0.45)} />
+            <CelebrationHero celebration={celebration} size={Math.min(300, width - 48, height * 0.38)} />
+            {/* the letters drop in and spell a cheer, then hop together */}
+            <LetterWord word={part === 1 ? 'GOOD!' : 'GREAT!'} height={Math.min(64, Math.floor((width - 56) / 6))} delay={copyStart - 200} />
             <Animated.View style={[styles.celebrationCopy, celebrationReveal(progress, copyStart, copyStart + 260, 16)]}>
               <Text accessibilityRole="header" style={styles.celebrationTitle}>{titles[part - 1]}</Text>
               <Text style={styles.celebrationSub}>{t("Sırada: {{name}} · ~{{n}} dk", { name: names[part], n: nextMinutes })}</Text>
