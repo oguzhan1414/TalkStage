@@ -44,8 +44,8 @@ const C = {
   coral: '#FF385C',
   art: '#ECEEF2',
 };
-const NODE = 104;
-const NODE_NOW = 132;
+const NODE = 140;
+const NODE_NOW = 164;
 /** A little colour per step type: the picture's edge and backing, and the soft glow behind the open step. */
 const TINT: Record<'reading' | 'vocab' | 'scene', { edge: string; bg: string }> = {
   reading: { edge: '#FFD3C4', bg: '#FFF0EA' },
@@ -54,7 +54,7 @@ const TINT: Record<'reading' | 'vocab' | 'scene', { edge: string; bg: string }> 
 };
 const LINK_H = 36;
 /** Left, middle, right: the road zigzags through these thirds of the screen. */
-const COLUMNS = [0.5, 0.24, 0.5, 0.76];
+const COLUMNS = [0.5, 0.3, 0.5, 0.7];
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 const todayKey = () => localDay();
 
@@ -520,7 +520,7 @@ function StepNode({
   const size = open ? NODE_NOW : NODE;
   /** White edge (4) around the picture; the open step adds a black ring (3) outside it. */
   const ring = size + (open ? 16 : 10);
-  const blockW = 200;
+  const blockW = 230;
   const tint = TINT[stepType(s)];
   const left = Math.max(8, Math.min(winW - blockW - 8, x - blockW / 2));
   const fallback = stepType(s) === 'scene' ? mivoVoiceImages.speak : mivoHomeImages.lessonGuide;
