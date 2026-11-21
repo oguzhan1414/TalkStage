@@ -612,24 +612,30 @@ function CardBack({ word }: { word: PathWord }) {
   );
 }
 
-/** Look at the picture and pick its word out of two (the meaning is shown when a word has no picture). */
+/**
+ * Look at the picture and pick its word out of two (the meaning is shown when a word has no picture).
+ * Right: the card turns over, the word is read and the next card comes by itself. Not right: that choice is marked
+ * and they pick again; only the first try counts for the score. No "Devam" panel, so the page never scrolls.
+ */
 export function PickStep({
   words,
   tally,
   report,
-  onAnswered,
   onDone,
 }: {
   words: PathWord[];
   tally: (ok: boolean) => void;
   report: (i: number, n: number) => void;
-  onAnswered: () => void;
+  /** Kept for callers; the step no longer opens a panel below, so there is nothing to scroll to. */
+  onAnswered?: () => void;
   onDone: () => void;
 }) {
   const { say: pronounce } = usePathVoice();
   const { width, height } = useWindowDimensions();
   const [idx, setIdx] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<string[]>([]);
+  const [solved, setSolved] = useState(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const w = words[idx];
   const img = wordImage(w.en);
   // The word is heard after the answer: load it now so it plays the moment they choose.
@@ -646,24 +652,33 @@ export function PickStep({
     report(idx, words.length);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  const choose = (o: string) => {
-    if (picked) return;
-    setPicked(o);
-    const ok = o === w.en;
-    tally(ok);
-    if (ok) haptics.success();
-    else haptics.warning();
-    // The word is heard after the answer, so the sound never gives it away.
-    setTimeout(() => pronounce(w.en).catch(() => {}), 250);
-    onAnswered();
-  };
   const next = () => {
     if (idx + 1 >= words.length) onDone();
     else {
       setIdx(idx + 1);
-      setPicked(null);
+      setWrong([]);
+      setSolved(false);
     }
+  };
+
+  const choose = (o: string) => {
+    if (solved || wrong.includes(o)) return;
+    const ok = o === w.en;
+    if (wrong.length === 0) tally(ok);
+    if (!ok) {
+      haptics.warning();
+      playSfx('wrong');
+      setWrong([...wrong, o]);
+      return;
+    }
+    haptics.success();
+    playSfx('correct');
+    setSolved(true);
+    // The word is heard after the answer, so the sound never gives it away; then on to the next card.
+    timers.current.push(setTimeout(() => pronounce(w.en).catch(() => {}), 250));
+    timers.current.push(setTimeout(next, 1500));
   };
 
   return (
@@ -675,10 +690,10 @@ export function PickStep({
         cardKey={idx}
         size={size}
         remaining={words.length - idx - 1}
-        flipped={!!picked}
-        tone={!picked ? 'none' : picked === w.en ? 'ok' : 'bad'}
-        onPress={picked ? () => pronounce(w.en).catch(() => {}) : undefined}
-        accessibilityLabel={picked ? w.en : undefined}
+        flipped={solved}
+        tone={!solved ? 'none' : wrong.length === 0 ? 'ok' : 'bad'}
+        onPress={solved ? () => pronounce(w.en).catch(() => {}) : undefined}
+        accessibilityLabel={solved ? w.en : undefined}
         front={
           img ? (
             <Image source={img} style={styles.deckImg} resizeMode="cover" />
@@ -694,12 +709,11 @@ export function PickStep({
             key={`${idx}-${o}`}
             label={o}
             index={i}
-            state={!picked ? 'idle' : o === w.en ? 'ok' : o === picked ? 'bad' : 'dim'}
+            state={wrong.includes(o) ? 'bad' : solved ? (o === w.en ? 'ok' : 'dim') : 'idle'}
             onPress={() => choose(o)}
           />
         ))}
       </View>
-      {picked ? <Feedback key={`f${idx}`} ok={picked === w.en} sub={wordLine(w)} label={t("Devam")} onNext={next} /> : null}
     </>
   );
 }
