@@ -44,8 +44,8 @@ function waveOf(text: string): number[] {
 
 /**
  * Two columns to match: English words (or, with `audio`, their sound) on the left and their meanings on the right.
- * Tap one on each side. A picked card gets a purple frame; a right pair hops together and fades to a quiet, passive
- * card in the same place; a wrong pair flushes red for a moment and goes back to normal. The cards grow with the screen so the game fills it. `onDone(mistakes)` fires when every pair is matched.
+ * Tap one on each side. A picked card gets a purple frame; a right pair goes green with a hop and then turns flat and
+ * grey in place; a wrong pair goes red and shakes, then returns to normal. The cards grow with the screen so the game fills it. `onDone(mistakes)` fires when every pair is matched.
  */
 export function WordMatch({ words, onDone, audio }: { words: PathWord[]; onDone: (mistakes: number) => void; audio?: boolean }) {
   const { height } = useWindowDimensions();
@@ -117,6 +117,23 @@ export function WordMatch({ words, onDone, audio }: { words: PathWord[]; onDone:
   );
 }
 
+type Look = 'idle' | 'picked' | 'ok' | 'bad' | 'done';
+
+/** Colours of each state: fill, frame, the thick bottom edge (the "key" depth) and the text. */
+const LOOKS: Record<Look, { bg: string; border: string; edge: string; text: string }> = {
+  idle: { bg: '#FFFFFF', border: '#E5E7EB', edge: '#D1D5DB', text: colors.textHeading },
+  picked: { bg: '#F3EEFF', border: '#A78BFA', edge: PURPLE, text: '#6D28D9' },
+  ok: { bg: '#DCFCE7', border: '#4ADE80', edge: '#16A34A', text: '#15803D' },
+  bad: { bg: '#FFE4E6', border: '#FB7185', edge: '#E11D48', text: '#BE123C' },
+  done: { bg: '#FFFFFF', border: '#EEF0F3', edge: '#EEF0F3', text: '#CBD5E1' },
+};
+const EDGE = 5;
+
+/**
+ * One card of the matching game, built like a key: a thick bottom edge it sinks into while pressed.
+ * Right pair: both cards go bright green with a quick hop, then turn flat, grey and passive in place.
+ * Wrong pair: both go bright red and shake, then return to normal.
+ */
 function Cell({
   label,
   english,
@@ -140,81 +157,86 @@ function Cell({
   locked: boolean;
   onPress: () => void;
 }) {
-  // Right pair: both cards hop at the same moment, then fade to a quiet, passive card in the same place.
-  const hop = useRef(new Animated.Value(0)).current;
-  const fade = useRef(new Animated.Value(0)).current;
-  // Wrong pair: a short red flush that eases back to normal.
-  const red = useRef(new Animated.Value(0)).current;
-  const [flushing, setFlushing] = useState(false);
+  const scale = useRef(new Animated.Value(1)).current;
+  const shakeX = useRef(new Animated.Value(0)).current;
+  // A right pair shows green for a moment before it settles to the passive look.
+  const [settled, setSettled] = useState(false);
+
   useEffect(() => {
-    if (wrong) {
-      setFlushing(true);
-      Animated.timing(red, { toValue: 1, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
-    } else if (flushing) {
-      Animated.timing(red, { toValue: 0, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => setFlushing(false));
-    }
+    if (!wrong) return;
+    shakeX.setValue(0);
+    Animated.sequence(
+      [-8, 8, -6, 6, -3, 0].map((toValue) => Animated.timing(shakeX, { toValue, duration: 50, useNativeDriver: true }))
+    ).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wrong]);
   useEffect(() => {
     if (!done) return;
     Animated.sequence([
-      Animated.timing(hop, { toValue: -12, duration: 130, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.spring(hop, { toValue: 0, friction: 5, tension: 180, useNativeDriver: true }),
+      Animated.timing(scale, { toValue: 1.07, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, friction: 4, tension: 200, useNativeDriver: true }),
     ]).start();
-    Animated.timing(fade, { toValue: 1, duration: 360, delay: 280, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+    const id = setTimeout(() => setSettled(true), 520);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
-  const doneStyle = {
-    backgroundColor: fade.interpolate({ inputRange: [0, 1], outputRange: ['#F5F3FF', '#F1F5F9'] }),
-    borderColor: fade.interpolate({ inputRange: [0, 1], outputRange: ['#A78BFA', '#E2E8F0'] }),
-    opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0.45] }),
-  };
-  const redStyle = {
-    backgroundColor: red.interpolate({ inputRange: [0, 1], outputRange: ['#FFFFFF', '#FFE4E6'] }),
-    borderColor: red.interpolate({ inputRange: [0, 1], outputRange: ['#E6EAF2', '#FB7185'] }),
-    borderBottomColor: red.interpolate({ inputRange: [0, 1], outputRange: ['#E6EAF2', colors.error] }),
-  };
-  const tint = wrong ? colors.error : picked ? PURPLE : '#3B82F6';
+  const look: Look = done ? (settled ? 'done' : 'ok') : wrong ? 'bad' : picked ? 'picked' : 'idle';
+  const c = LOOKS[look];
+  const flat = look === 'done';
 
   return (
     <FadeIn delay={60 + index * 60}>
-      <Animated.View style={{ transform: [{ translateY: hop }] }}>
-        <View>
-          <Pressable disabled={done || locked} onPress={onPress} accessibilityRole="button" accessibilityLabel={wave ? undefined : label}>
-            <Animated.View
-              style={[
-                styles.cell,
-                { height },
-                picked && styles.cellPicked,
-                (wrong || flushing) && redStyle,
-                done && doneStyle,
-              ]}
-            >
-              {wave && done ? (
-                <View style={styles.audioRow}>
-                  <Ionicons name="volume-high" size={22} color="#94A3B8" />
-                  <Text style={[styles.cellText, styles.cellEn, styles.cellTextDone]} numberOfLines={1} adjustsFontSizeToFit>
-                    {label}
-                  </Text>
+      <Animated.View style={{ transform: [{ translateX: shakeX }, { scale }] }}>
+        <Pressable disabled={done || locked} onPress={onPress} accessibilityRole="button" accessibilityLabel={wave ? undefined : label}>
+          {({ pressed }) => {
+            const down = pressed && !done && !locked;
+            const edge = flat ? 2 : down ? 2 : EDGE;
+            return (
+              <View style={{ height, justifyContent: 'flex-end' }}>
+                <View
+                  style={[
+                    styles.cell,
+                    {
+                      height: height - (EDGE - edge),
+                      backgroundColor: c.bg,
+                      borderColor: c.border,
+                      borderBottomColor: c.edge,
+                      borderBottomWidth: edge,
+                    },
+                  ]}
+                >
+                  {wave && done ? (
+                    <View style={styles.audioRow}>
+                      <Ionicons name="volume-high" size={22} color={c.text} />
+                      <Text style={[styles.cellText, styles.cellEn, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>
+                        {label}
+                      </Text>
+                    </View>
+                  ) : wave ? (
+                    <View style={styles.audioRow}>
+                      <Ionicons name="volume-high" size={26} color={look === 'idle' ? '#3B82F6' : c.text} />
+                      <View style={styles.wave}>
+                        {wave.map((v, i) => (
+                          <View key={i} style={[styles.waveBar, { height: 6 + v * 30, backgroundColor: look === 'idle' ? '#3B82F6' : c.text }]} />
+                        ))}
+                      </View>
+                    </View>
+                  ) : (
+                    <Text
+                      style={[styles.cellText, english && styles.cellEn, { color: c.text }]}
+                      numberOfLines={label.trim().includes(' ') ? 2 : 1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.5}
+                    >
+                      {label}
+                    </Text>
+                  )}
                 </View>
-              ) : wave ? (
-                <View style={styles.audioRow}>
-                  <Ionicons name="volume-high" size={26} color={tint} />
-                  <View style={styles.wave}>
-                    {wave.map((v, i) => (
-                      <View key={i} style={[styles.waveBar, { height: 6 + v * 30, backgroundColor: tint }]} />
-                    ))}
-                  </View>
-                </View>
-              ) : (
-                <Text style={[styles.cellText, english && styles.cellEn, done && styles.cellTextDone]} numberOfLines={label.trim().includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.5}>
-                  {label}
-                </Text>
-              )}
-            </Animated.View>
-          </Pressable>
-        </View>
+              </View>
+            );
+          }}
+        </Pressable>
       </Animated.View>
     </FadeIn>
   );
@@ -222,23 +244,16 @@ function Cell({
 
 const styles = StyleSheet.create({
   cols: { flexDirection: 'row', gap: 14, paddingTop: 8 },
-  col: { flex: 1, gap: 14 },
-  // Plain white, tactile cards (a thicker bottom edge instead of a shadow, which looked grey on Android).
+  col: { flex: 1, gap: 12 },
   cell: {
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
     borderWidth: 2,
-    borderBottomWidth: 5,
-    borderColor: '#E6EAF2',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
   },
-  // Selected: a purple frame.
-  cellPicked: { borderColor: '#A78BFA', borderBottomColor: PURPLE, backgroundColor: '#F5F3FF' },
-  cellText: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.textHeading, textAlign: 'center' },
+  cellText: { fontFamily: fonts.bodyMedium, fontSize: 18, textAlign: 'center' },
   cellEn: { fontFamily: fonts.headingBold },
-  cellTextDone: { color: '#64748B' },
   audioRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   wave: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 40 },
   waveBar: { width: 4, borderRadius: 2 },
