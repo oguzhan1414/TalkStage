@@ -3884,5 +3884,8 @@
   "Pro ile prova et": "Rehearse with Pro",
   "Mivo ile ünite provası her seviyenin ilk ünitesinde ücretsiz. Sonraki ünitelerde Pro ile prova edebilirsin; hikâye yolu ücretsiz devam ediyor.": "Rehearsing with Mivo is free in the first unit of every level. In later units you can rehearse with Pro; the story path stays free.",
   "Tekrar listendeki kelimeleri, unutmaya başlamadan önce Kelimeler sekmesinde karşına çıkarırız.": "We bring the words in your review list back in the Words tab before you start to forget them.",
-  "+{{n}} kelime tekrar listende": "+{{n}} words in your review list"
+  "+{{n}} kelime tekrar listende": "+{{n}} words in your review list",
+  "{{n}} / {{total}} adım": "{{n}} / {{total}} steps",
+  "{{n}} / {{total}} yıldız": "{{n}} / {{total}} stars",
+  "Devam et · {{part}}": "Continue · {{part}}"
 }

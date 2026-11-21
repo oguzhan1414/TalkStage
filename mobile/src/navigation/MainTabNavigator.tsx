@@ -1,104 +1,91 @@
+import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { navIcons } from '../assets/images';
+import { t } from '../i18n';
 import { PathHomeScreen } from '../screens/PathHomeScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { ScenariosScreen } from '../screens/ScenariosScreen';
 import { VocabScreen } from '../screens/VocabScreen';
-import { colors, fonts, shadow } from '../theme/tokens';
+import { fonts } from '../theme/tokens';
 import type { MainTabParamList } from './types';
-import { t } from '../i18n';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
+const BAR_HEIGHT = 56;
+type TabIcon = ComponentProps<typeof Ionicons>['name'];
 
 const TAB_CONFIG: Record<
   keyof MainTabParamList,
-  { label: string; image: ReturnType<typeof require> }
+  { label: string; icon: TabIcon; activeIcon: TabIcon }
 > = {
-  Home: { label: t("Bugün"), image: navIcons.today },
-  Scenarios: { label: t("Konuş"), image: navIcons.scenes },
-  Vocab: { label: t("Kelimeler"), image: navIcons.words },
-  Profile: { label: t("Profil"), image: navIcons.profile },
+  Home: { label: t("Bugün"), icon: 'home-outline', activeIcon: 'home' },
+  Scenarios: { label: t("Konuş"), icon: 'mic-outline', activeIcon: 'mic' },
+  Vocab: { label: t("Kelimeler"), icon: 'book-outline', activeIcon: 'book' },
+  Profile: { label: t("Profil"), icon: 'person-outline', activeIcon: 'person' },
 };
 
-/**
- * Calm, tool-like navigation with one flat 2D icon family across all tabs.
- */
 export function MainTabNavigator() {
   const insets = useSafeAreaInsets();
   const bottomMargin = Math.max(insets.bottom, 16);
+  const sideMargin = Math.max(insets.left, insets.right) + 12;
 
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          position: 'absolute',
-          bottom: bottomMargin,
-          left: 14,
-          right: 14,
-          height: 68,
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
-          borderRadius: 34,
-          borderWidth: 1,
-          borderColor: 'rgba(255, 255, 255, 0.9)',
-          paddingBottom: 0,
-          paddingHorizontal: 4,
-          ...shadow.card,
-          shadowOpacity: 0.14,
-          shadowRadius: 25,
-          elevation: 12,
-        },
+        tabBarStyle: { position: 'absolute', height: BAR_HEIGHT },
       }}
-      tabBar={({ state, descriptors, navigation }) =>
-        // A screen can hide the bar (full-screen sessions) with `navigation.setOptions({ tabBarStyle: { display: 'none' } })`.
-        (descriptors[state.routes[state.index].key].options.tabBarStyle as { display?: string } | undefined)?.display === 'none' ? null : (
-        <View style={[styles.floatingBar, { bottom: bottomMargin }]}>
-          {state.routes.map((route, index) => {
-            const isFocused = state.index === index;
-            const config = TAB_CONFIG[route.name as keyof MainTabParamList];
+      tabBar={({ state, descriptors, navigation }) => {
+        const activeStyle = descriptors[state.routes[state.index].key].options.tabBarStyle;
+        const { display } = (StyleSheet.flatten(activeStyle) as ViewStyle | undefined) ?? {};
+        if (display === 'none') return null;
 
-            const onPress = () => {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
+        return (
+          <View
+            pointerEvents="box-none"
+            style={[styles.barPosition, { bottom: bottomMargin, left: sideMargin, right: sideMargin }]}
+          >
+            <View accessibilityRole="tablist" style={styles.floatingBar}>
+              {state.routes.map((route, index) => {
+                const isFocused = state.index === index;
+                const config = TAB_CONFIG[route.name as keyof MainTabParamList];
 
-              if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name);
-              }
-            };
+                const onPress = () => {
+                  const event = navigation.emit({
+                    type: 'tabPress',
+                    target: route.key,
+                    canPreventDefault: true,
+                  });
 
-            return (
-              <Pressable
-                key={route.key}
-                onPress={onPress}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isFocused }}
-                accessibilityLabel={config.label}
-                style={[styles.tabItem, isFocused && styles.tabItemActive]}
-              >
-                <View style={[styles.iconContainer, isFocused && styles.iconContainerActive]}>
-                  <Image source={config.image} style={[styles.tabIcon, !isFocused && styles.tabIconInactive]} resizeMode="contain" />
-                </View>
-                <Text
-                  style={[
-                    styles.tabLabel,
-                    isFocused ? styles.tabLabelActive : styles.tabLabelInactive,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {config.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        )
-      }
+                  if (!isFocused && !event.defaultPrevented) {
+                    navigation.navigate(route.name);
+                  }
+                };
+
+                return (
+                  <Pressable
+                    key={route.key}
+                    onPress={onPress}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: isFocused }}
+                    accessibilityLabel={config.label}
+                    style={({ pressed }) => [styles.tabItem, isFocused && styles.tabItemActive, pressed && styles.tabItemPressed]}
+                  >
+                    <Ionicons name={isFocused ? config.activeIcon : config.icon} size={isFocused ? 18 : 21} color={isFocused ? '#FFFFFF' : '#6B6B6B'} />
+                    {isFocused ? (
+                      <Text style={styles.tabLabel} numberOfLines={1}>
+                        {config.label}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        );
+      }}
     >
       <Tab.Screen name="Home" component={PathHomeScreen} />
       <Tab.Screen name="Scenarios" component={ScenariosScreen} />
@@ -109,70 +96,52 @@ export function MainTabNavigator() {
 }
 
 const styles = StyleSheet.create({
-  floatingBar: {
+  barPosition: {
     position: 'absolute',
-    left: 12,
-    right: 12,
-    height: 64,
+    alignItems: 'center',
+  },
+  floatingBar: {
+    height: BAR_HEIGHT,
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderRadius: BAR_HEIGHT / 2,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingHorizontal: 4,
+    gap: 4,
+    paddingHorizontal: 6,
     ...Platform.select({
       ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 12 },
-        shadowOpacity: 0.1,
-        shadowRadius: 18,
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.12,
+        shadowRadius: 16,
       },
       android: {
-        elevation: 12,
+        elevation: 8,
+      },
+      web: {
+        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
       },
     }),
   },
   tabItem: {
-    flex: 1,
+    minWidth: 44,
+    height: 44,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 7,
-    borderRadius: 14,
+    gap: 8,
+    borderRadius: 22,
   },
-  tabItemActive: {},
-  iconContainer: {
-    width: 34,
-    height: 30,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  iconContainerActive: {
-    backgroundColor: '#EEF2FF',
-    borderColor: '#C7D2FE',
-  },
-  tabIcon: {
-    width: 28,
-    height: 28,
-  },
-  tabIconInactive: {
-    opacity: 0.36,
+  tabItemActive: {
+    backgroundColor: '#111111',
+    paddingHorizontal: 16,
   },
   tabLabel: {
-    fontSize: 10,
-    fontFamily: fonts.bodyMedium,
-    marginTop: 1.5,
-  },
-  tabLabelActive: {
-    color: colors.brand,
     fontFamily: fonts.headingBold,
+    fontSize: 14,
+    color: '#FFFFFF',
   },
-  tabLabelInactive: {
-    color: colors.textMuted,
+  tabItemPressed: {
+    transform: [{ scale: 0.95 }],
   },
 });
