@@ -36,6 +36,7 @@ import { EXIT_SPACE, ExitButton } from '../components/path/ExitButton';
 import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
+import { WordCardDeck } from '../components/path/WordCardDeck';
 import { ROLE_COLORS, TapSentenceOrder } from '../components/reading/TapSentenceOrder';
 import { ACTIVITY_XP } from '../constants/xp';
 import { findStep, flatSteps, gloss, loc, PATH_LEVELS, type Loc, type PathEpisode, type PathPractice, type PathQuestion, type PathSentence, type PathTable, type PathWord } from '../data/path';
@@ -567,10 +568,15 @@ export function LearnStep({ words, report, onDone }: { words: PathWord[]; report
       <FadeIn>
         <StepHead icon="sparkles" title={t("Yeni kelime")} sub={t("Resme bak, dinle ve içinden tekrar et.")} />
       </FadeIn>
-      <FadeIn key={`l${idx}`} from={16} delay={40} style={{ gap: 14 }}>
-        <Pressable onPress={() => pronounce(w.en).catch(() => {})} style={[styles.pickPic, { width: size, height: size }]} accessibilityRole="button" accessibilityLabel={w.en}>
-          {img ? <Image source={img} style={{ width: size, height: size, borderRadius: 28 }} resizeMode="cover" /> : <Text style={styles.pickMeaning}>{w.en}</Text>}
-        </Pressable>
+      <WordCardDeck
+        cardKey={idx}
+        size={size}
+        remaining={words.length - idx - 1}
+        onPress={() => pronounce(w.en).catch(() => {})}
+        accessibilityLabel={w.en}
+        front={img ? <Image source={img} style={styles.deckImg} resizeMode="cover" /> : <Text style={styles.pickMeaning}>{w.en}</Text>}
+      />
+      <FadeIn key={`l${idx}`} from={10} delay={120} style={{ gap: 14 }}>
         <View style={styles.learnRow}>
           <Text style={styles.learnWord}>{w.en}</Text>
           <Pressable onPress={() => pronounce(w.en, { rate: 0.7 }).catch(() => {})} style={styles.learnPlay} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
@@ -586,6 +592,23 @@ export function LearnStep({ words, report, onDone }: { words: PathWord[]; report
       </View>
       <NextButton label={last ? t("Hadi bakalım, test zamanı!") : t("Sıradaki kelime")} onPress={() => (last ? onDone() : setIdx(idx + 1))} />
     </>
+  );
+}
+
+/** The back of a word card after an answer: a small copy of the picture, the word, its meaning. */
+function CardBack({ word }: { word: PathWord }) {
+  const img = wordImage(word.en);
+  return (
+    <View style={styles.cardBack}>
+      {img ? <Image source={img} style={styles.cardBackImg} resizeMode="cover" /> : null}
+      <Text style={styles.cardBackWord} numberOfLines={2} adjustsFontSizeToFit>
+        {word.en}
+      </Text>
+      {gloss(word.native) ? <Text style={styles.cardBackMeaning}>{gloss(word.native)}</Text> : null}
+      <View style={styles.cardBackPlay}>
+        <Ionicons name="volume-high" size={18} color={colors.brand} />
+      </View>
+    </View>
   );
 }
 
@@ -648,13 +671,23 @@ export function PickStep({
       <FadeIn>
         <StepHead icon="images" title={t("Bu ne?")} sub={t("Resme bak ve doğru kelimeyi seç.")} />
       </FadeIn>
-      <FadeIn key={`p${idx}`} delay={40} style={[styles.pickPic, { width: size, height: size }]}>
-        {img ? (
-          <Image source={img} style={{ width: size, height: size, borderRadius: 28 }} resizeMode="cover" />
-        ) : (
-          <Text style={styles.pickMeaning}>{gloss(w.native)}</Text>
-        )}
-      </FadeIn>
+      <WordCardDeck
+        cardKey={idx}
+        size={size}
+        remaining={words.length - idx - 1}
+        flipped={!!picked}
+        tone={!picked ? 'none' : picked === w.en ? 'ok' : 'bad'}
+        onPress={picked ? () => pronounce(w.en).catch(() => {}) : undefined}
+        accessibilityLabel={picked ? w.en : undefined}
+        front={
+          img ? (
+            <Image source={img} style={styles.deckImg} resizeMode="cover" />
+          ) : (
+            <Text style={styles.pickMeaning}>{gloss(w.native)}</Text>
+          )
+        }
+        back={<CardBack word={w} />}
+      />
       <View style={styles.options}>
         {options.map((o, i) => (
           <Choice
@@ -2040,6 +2073,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pickMeaning: { fontFamily: fonts.headingBold, fontSize: 26, color: colors.textHeading, textAlign: 'center', padding: 16 },
+  deckImg: { width: '100%', height: '100%' },
+  cardBack: { alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%' },
+  cardBackImg: { width: 92, height: 92, borderRadius: 22, marginBottom: 4 },
+  cardBackWord: { fontFamily: fonts.headingBold, fontSize: 36, color: colors.textHeading, textAlign: 'center' },
+  cardBackMeaning: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.textBody, textAlign: 'center' },
+  cardBackPlay: { marginTop: 6, width: 38, height: 38, borderRadius: 19, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
 
   headArtWrap: { width: 48, height: 48, borderRadius: 24, padding: 2, backgroundColor: '#EEF2FF' },
   headArt: { width: 44, height: 44, borderRadius: 22 },
