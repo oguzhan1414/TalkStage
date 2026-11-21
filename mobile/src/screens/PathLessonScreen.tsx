@@ -47,7 +47,7 @@ import { haptics } from '../lib/haptics';
 import { postQueued } from '../lib/outbox';
 import { stepArt } from '../lib/pathArt';
 import { nextStepOf, preloadStep } from '../lib/pathPreload';
-import { usePathVoice } from '../lib/pathVoice';
+import { usePathVoice, warmTexts } from '../lib/pathVoice';
 import { playSfx, preloadSfx, useSfxMuted } from '../lib/sfx';
 import { closeWord, tokens } from '../lib/speechMatch';
 import { noteLessonFinished } from '../lib/storeReview';
@@ -556,7 +556,8 @@ export function LearnStep({ words, report, onDone }: { words: PathWord[]; report
 
   useEffect(() => {
     report(idx, words.length);
-    const id = setTimeout(() => pronounce(w.en).catch(() => {}), 350);
+    const id = setTimeout(() => pronounce(w.en).catch(() => {}), 120);
+    warmTexts([words[idx + 1]?.en]);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
@@ -608,6 +609,8 @@ export function PickStep({
   const [picked, setPicked] = useState<string | null>(null);
   const w = words[idx];
   const img = wordImage(w.en);
+  // The word is heard after the answer: load it now so it plays the moment they choose.
+  useEffect(() => warmTexts([w.en]), [w.en]);
   const options = useMemo(() => {
     const others = words.filter((o) => o.en !== w.en);
     const other = others[Math.floor(Math.random() * others.length)];
@@ -629,7 +632,7 @@ export function PickStep({
     if (ok) haptics.success();
     else haptics.warning();
     // The word is heard after the answer, so the sound never gives it away.
-    setTimeout(() => pronounce(w.en).catch(() => {}), 450);
+    setTimeout(() => pronounce(w.en).catch(() => {}), 250);
     onAnswered();
   };
   const next = () => {
@@ -722,6 +725,7 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
   const slips = useRef(0);
   const hints = useRef(0);
   const w = items[idx];
+  useEffect(() => warmTexts([w.en]), [w.en]);
   const target = w.en.toLowerCase();
   // Letters to type; spaces, apostrophes and hyphens fill themselves.
   const isLetter = (c: string) => /[a-z]/.test(c);
@@ -747,7 +751,7 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
     if (!solved) return;
     tally(clean);
     haptics.success();
-    setTimeout(() => pronounce(w.en).catch(() => {}), 450);
+    setTimeout(() => pronounce(w.en).catch(() => {}), 250);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved]);
 
@@ -974,6 +978,7 @@ function TableStep({ table, tally, onAnswered, onDone }: { table: PathTable; tal
   const options = useMemo(() => shuffle(table.ask.options), [table]);
   const answer = table.ask.cells[table.ask.col];
   const ok = picked === answer;
+  useEffect(() => warmTexts([table.ask.cells.join(' ')]), [table]);
   const pop = usePop(1.15);
   const shake = useShake();
   const align = (c: number, n: number) => (c === 0 ? 'left' : c === n - 1 ? 'right' : 'center') as 'left' | 'center' | 'right';
@@ -1475,6 +1480,7 @@ function TranslateItem({ sentence, native, art, words, tally, onAnswered, onNext
   const pics = useMemo(() => lessonWordsIn(sentence, words), [sentence, words]);
   const [value, setValue] = useState('');
   const [ok, setOk] = useState<boolean | null>(null);
+  useEffect(() => warmTexts([sentence]), [sentence]);
   const check = () => {
     const right = sameSentence(value, sentence);
     setOk(right);
@@ -1557,7 +1563,8 @@ function MivoSayStep({ sentence, report, onNext }: { sentence: string; report: (
     setResult(null);
     setError(null);
     setHeard('');
-    const id = setTimeout(() => pronounce(item, { rate: whole ? 0.8 : 0.7 }).catch(() => {}), 350);
+    const id = setTimeout(() => pronounce(item, { rate: whole ? 0.8 : 0.7 }).catch(() => {}), 120);
+    warmTexts([items[idx + 1]]);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);

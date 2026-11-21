@@ -7,6 +7,7 @@ import { arrayBufferToBase64 } from '../lib/base64';
 import { getLocale } from '../i18n';
 import { PATH_AUDIO } from '../assets/pathAudio';
 import { WORD_AUDIO } from '../assets/wordAudio';
+import { pauseClip, playClip, resumeClip, stopClip } from '../lib/clipPlayer';
 import { pathAudioKey } from '../lib/pathAudioKey';
 
 /** A clip made ahead of time and shipped in the app (word lists, lesson texts), if this text has one. */
@@ -70,6 +71,8 @@ export function usePronunciation() {
   const utteranceRef = useRef<any | null>(null);
   const requestIdRef = useRef(0);
   const safetyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const owner = useRef({}).current;
+  const bundledRef = useRef(false);
 
   const clearSafetyTimeout = () => {
     if (safetyTimeoutRef.current) {
@@ -84,6 +87,8 @@ export function usePronunciation() {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    stopClip(owner);
+    bundledRef.current = false;
     if (playerRef.current) {
       const player = playerRef.current;
       playerRef.current = null;
@@ -97,7 +102,7 @@ export function usePronunciation() {
     utteranceRef.current = null;
     setIsPlaying(false);
     setIsPaused(false);
-  }, []);
+  }, [owner]);
 
   // Leaving the screen must silence the voice: without this a word that was
   // still playing (or a TTS request still in flight) kept talking after exit.
@@ -111,6 +116,10 @@ export function usePronunciation() {
         return;
       }
     }
+    if (bundledRef.current) {
+      if (pauseClip(owner)) setIsPaused(true);
+      return;
+    }
     if (playerRef.current) {
       try {
         playerRef.current.pause();
@@ -119,7 +128,7 @@ export function usePronunciation() {
         // Safe catch
       }
     }
-  }, []);
+  }, [owner]);
 
   const resume = useCallback(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -130,6 +139,13 @@ export function usePronunciation() {
         return;
       }
     }
+    if (bundledRef.current) {
+      if (resumeClip(owner)) {
+        setIsPaused(false);
+        setIsPlaying(true);
+      }
+      return;
+    }
     if (playerRef.current) {
       try {
         playerRef.current.play();
@@ -139,7 +155,7 @@ export function usePronunciation() {
         // Safe catch
       }
     }
-  }, []);
+  }, [owner]);
 
   const pronounce = useCallback(
     async (text: string, options?: { rate?: number }) => {
@@ -207,18 +223,15 @@ export function usePronunciation() {
       // Dev log: shows in the Metro terminal which texts play from the app (free) and which go to the server.
       if (__DEV__) console.log(`[ses] ${bundled !== undefined ? 'uygulamadan (ücretsiz)' : 'sunucudan'}: ${cleanText}`);
       if (bundled !== undefined) {
-        const player = createAudioPlayer(bundled);
-        playerRef.current = player;
-        attachFinishHandler(player);
-        player.shouldCorrectPitch = true;
-        player.setPlaybackRate(rate, 'high');
-        player.play();
-        safetyTimeoutRef.current = setTimeout(() => {
+        // Kept, preloaded players (lib/clipPlayer.ts): starts at once.
+        bundledRef.current = true;
+        playClip(bundled, rate, owner).finally(() => {
           if (stillCurrent()) {
+            bundledRef.current = false;
             setIsPlaying(false);
             setIsPaused(false);
           }
-        }, 6000);
+        });
         return;
       }
 

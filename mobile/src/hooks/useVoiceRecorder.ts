@@ -1,13 +1,12 @@
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
-  setAudioModeAsync,
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ensurePlaybackMode } from '../lib/audioMode';
+import { ensurePlaybackMode, ensureRecordingMode } from '../lib/audioMode';
 
 const RECORDING_OPTIONS = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
 
@@ -32,7 +31,7 @@ export function useVoiceRecorder() {
       return false;
     }
     setPermissionDenied(false);
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    await ensureRecordingMode();
     await recorder.prepareToRecordAsync();
     recorder.record();
     return true;
@@ -44,7 +43,7 @@ export function useVoiceRecorder() {
     } finally {
       // Back to playback mode: left in recording mode, iOS plays through the quiet earpiece and some Android phones
       // stay silent, so the next "listen" after a recording seemed not to play.
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+      await ensurePlaybackMode();
     }
     return recorder.uri;
   }, [recorder]);
