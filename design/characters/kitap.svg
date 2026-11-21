@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <g id="kitap">
+    <rect id="foot-left" x="132" y="318" width="44" height="30" rx="15" fill="#C2410C"/>
+    <rect id="foot-right" x="226" y="318" width="44" height="30" rx="15" fill="#C2410C"/>
+    <rect id="pages" x="104" y="72" width="198" height="44" rx="20" fill="#FFF7E6"/>
+    <rect id="pages-line" x="118" y="86" width="168" height="8" rx="4" fill="#F1E3C6"/>
+    <rect id="spine" x="92" y="96" width="40" height="236" rx="18" fill="#C2410C"/>
+    <rect id="cover" x="108" y="96" width="206" height="236" rx="30" fill="#FB7A4B"/>
+    <path id="ribbon" d="M266 96 L266 160 L282 146 L298 160 L298 96 Z" fill="#6366F1"/>
+    <path id="cover-light" d="M134 128 C150 116 168 112 188 112" stroke="#FFA27F" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <g id="face">
+  <ellipse cx="178" cy="196" rx="20.9" ry="24.7" fill="#FFFFFF"/>
+  <ellipse cx="180.85" cy="198.85" rx="11.399999999999999" ry="13.299999999999999" fill="#1E1B2E"/>
+  <circle cx="176.1" cy="192.2" r="4.75" fill="#FFFFFF"/>
+  <ellipse cx="246" cy="196" rx="20.9" ry="24.7" fill="#FFFFFF"/>
+  <ellipse cx="248.85" cy="198.85" rx="11.399999999999999" ry="13.299999999999999" fill="#1E1B2E"/>
+  <circle cx="244.1" cy="192.2" r="4.75" fill="#FFFFFF"/>
+  <ellipse cx="150" cy="236" rx="16" ry="10" fill="#FF8FA3" opacity="0.75"/>
+  <ellipse cx="274" cy="236" rx="16" ry="10" fill="#FF8FA3" opacity="0.75"/>
+  <path d="M179 240 Q212 299.4 245 240 Z" fill="#1E1B2E"/>
+  <path d="M185 242 Q212 252 239 242 L236 249 Q212 258 188 249 Z" fill="#FFFFFF"/>
+  <path d="M197.48 263.76 Q212 253.2 226.52 263.76 Q212 271.68 197.48 263.76 Z" fill="#FF7A8A"/></g>
+  </g>
+</svg>

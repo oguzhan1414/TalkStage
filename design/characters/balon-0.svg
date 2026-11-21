@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">
+      <rect width="400" height="500" rx="28" fill="#FFFFFF"/>
+      <rect x="66" y="30" width="268" height="72" rx="36" fill="#4338CA"/>
+    <rect x="66" y="24" width="268" height="72" rx="36" fill="#6366F1"/><circle cx="122" cy="62" r="30" fill="#8B8CF8"/><polygon points="122.0,42.0 127.6,54.2 141.0,55.8 131.1,65.0 133.8,78.2 122.0,71.6 110.2,78.2 112.9,65.0 103.0,55.8 116.4,54.2" fill="none" stroke="#C7D2FE" stroke-width="4" stroke-linejoin="round"/><circle cx="200" cy="62" r="30" fill="#8B8CF8"/><polygon points="200.0,42.0 205.6,54.2 219.0,55.8 209.1,65.0 211.8,78.2 200.0,71.6 188.2,78.2 190.9,65.0 181.0,55.8 194.4,54.2" fill="none" stroke="#C7D2FE" stroke-width="4" stroke-linejoin="round"/><circle cx="278" cy="62" r="30" fill="#8B8CF8"/><polygon points="278.0,42.0 283.6,54.2 297.0,55.8 287.1,65.0 289.8,78.2 278.0,71.6 266.2,78.2 268.9,65.0 259.0,55.8 272.4,54.2" fill="none" stroke="#C7D2FE" stroke-width="4" stroke-linejoin="round"/>
+      <g transform="translate(0 40)">
+    
+    <ellipse cx="200" cy="362.2" rx="77" ry="14" fill="#1E1B2E" opacity="0.08"/>
+    <g transform="translate(200 380) scale(0.7) translate(-200 -380)">
+      <ellipse cx="166" cy="368" rx="22" ry="13" fill="#4338CA"/>
+      <ellipse cx="236" cy="368" rx="22" ry="13" fill="#4338CA"/>
+      <path d="M98 262 C84 280 82 300 90 318" stroke="#4F46E5" stroke-width="24" stroke-linecap="round" fill="none"/>
+      <path d="M302 262 C316 280 318 300 310 318" stroke="#4F46E5" stroke-width="24" stroke-linecap="round" fill="none"/>
+      <path d="M200 120 C286 120 324 166 324 232 C324 300 278 338 206 340 L156 374 L164 332 C112 318 78 282 78 232 C78 166 116 120 200 120 Z" fill="url(#body0)"/>
+      <path d="M200 120 C286 120 324 166 324 232 C324 300 278 338 206 340 L156 374 L164 332 C112 318 78 282 78 232 C78 166 116 120 200 120 Z" fill="url(#shade)" clip-path="url(#clip)"/>
+      <path d="M118 176 C134 150 164 136 196 134" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="16" stroke-linecap="round" fill="none"/>
+      <circle cx="248" cy="146" r="7" fill="#FFFFFF" opacity="0.3"/>
+      
+    <ellipse cx="160" cy="220" rx="23" ry="27" fill="#FFFFFF"/>
+    <ellipse cx="163" cy="224" rx="13" ry="15" fill="#1E1B2E"/>
+    <circle cx="158" cy="215" r="5.5" fill="#FFFFFF"/>
+    <circle cx="168" cy="231" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+    <path d="M135 220 A25 27 0 0 1 185 220 Z" fill="#8A89EC"/><path d="M137 221 Q160 230 183 221" stroke="#1E1B2E" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <ellipse cx="240" cy="220" rx="23" ry="27" fill="#FFFFFF"/>
+    <ellipse cx="243" cy="224" rx="13" ry="15" fill="#1E1B2E"/>
+    <circle cx="238" cy="215" r="5.5" fill="#FFFFFF"/>
+    <circle cx="248" cy="231" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+    <path d="M215 220 A25 27 0 0 1 265 220 Z" fill="#8A89EC"/><path d="M217 221 Q240 230 263 221" stroke="#1E1B2E" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M140 184 Q158 190 176 186 M224 186 Q242 190 260 184" stroke="#1E1B2E" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <ellipse cx="128" cy="262" rx="17" ry="11" fill="#FF8FA3" opacity="0.35"/>
+      <ellipse cx="272" cy="262" rx="17" ry="11" fill="#FF8FA3" opacity="0.35"/>
+      <circle cx="184" cy="272" r="6" fill="#1E1B2E"/><circle cx="200" cy="272" r="6" fill="#1E1B2E"/><circle cx="216" cy="272" r="6" fill="#1E1B2E"/>
+    </g>
+    <text x="292" y="200" font-family="Arial, sans-serif" font-weight="700" font-size="30" fill="#A5B4FC">z</text><text x="314" y="172" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#C7D2FE">z</text>
+    <defs>
+      <linearGradient id="body0" x1="0" y1="120" x2="0" y2="370" gradientUnits="userSpaceOnUse"><stop stop-color="#9A99EE"/><stop offset="1" stop-color="#7C7AE8"/></linearGradient>
+      <radialGradient id="shade" cx="200" cy="420" r="190" gradientUnits="userSpaceOnUse"><stop offset="0.55" stop-color="#3730A3" stop-opacity="0.45"/><stop offset="1" stop-color="#3730A3" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glow" cx="200" cy="236" r="150" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE58A" stop-opacity="0.75"/><stop offset="1" stop-color="#FFE58A" stop-opacity="0"/></radialGradient>
+      <clipPath id="clip"><path d="M200 120 C286 120 324 166 324 232 C324 300 278 338 206 340 L156 374 L164 332 C112 318 78 282 78 232 C78 166 116 120 200 120 Z"/></clipPath>
+    </defs></g>
+      <text x="200" y="478" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#475569">0 yıldız · uykulu</text>
+    </svg>

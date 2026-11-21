@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">
+      <rect width="400" height="500" rx="28" fill="#FFFFFF"/>
+      <rect x="66" y="30" width="268" height="72" rx="36" fill="#4338CA"/>
+    <rect x="66" y="24" width="268" height="72" rx="36" fill="#6366F1"/><circle cx="122" cy="62" r="30" fill="#4F46E5"/><polygon points="124.0,43.0 130.2,56.5 144.9,58.2 134.0,68.3 136.9,82.8 124.0,75.6 111.1,82.8 114.0,68.3 103.1,58.2 117.8,56.5" fill="#F59E0B" stroke="#F59E0B" stroke-width="5" stroke-linejoin="round"/>
+         <polygon points="122.0,40.0 128.2,53.5 142.9,55.2 132.0,65.3 134.9,79.8 122.0,72.6 109.1,79.8 112.0,65.3 101.1,55.2 115.8,53.5" fill="#FFD43B" stroke="#FFD43B" stroke-width="5" stroke-linejoin="round"/>
+         <path d="M114 53 L119 49" stroke="#FFF6C8" stroke-width="4" stroke-linecap="round"/><circle cx="200" cy="62" r="30" fill="#4F46E5"/><polygon points="202.0,43.0 208.2,56.5 222.9,58.2 212.0,68.3 214.9,82.8 202.0,75.6 189.1,82.8 192.0,68.3 181.1,58.2 195.8,56.5" fill="#F59E0B" stroke="#F59E0B" stroke-width="5" stroke-linejoin="round"/>
+         <polygon points="200.0,40.0 206.2,53.5 220.9,55.2 210.0,65.3 212.9,79.8 200.0,72.6 187.1,79.8 190.0,65.3 179.1,55.2 193.8,53.5" fill="#FFD43B" stroke="#FFD43B" stroke-width="5" stroke-linejoin="round"/>
+         <path d="M192 53 L197 49" stroke="#FFF6C8" stroke-width="4" stroke-linecap="round"/><circle cx="278" cy="62" r="30" fill="#8B8CF8"/><polygon points="278.0,42.0 283.6,54.2 297.0,55.8 287.1,65.0 289.8,78.2 278.0,71.6 266.2,78.2 268.9,65.0 259.0,55.8 272.4,54.2" fill="none" stroke="#C7D2FE" stroke-width="4" stroke-linejoin="round"/>
+      <g transform="translate(0 40)">
+    <circle cx="200" cy="236" r="128" fill="url(#glow)" opacity="0.6"/>
+    <ellipse cx="200" cy="372.32" rx="101.2" ry="14" fill="#1E1B2E" opacity="0.08"/>
+    <g transform="translate(200 380) scale(0.92) translate(-200 -380)">
+      <ellipse cx="166" cy="368" rx="22" ry="13" fill="#4338CA"/>
+      <ellipse cx="236" cy="368" rx="22" ry="13" fill="#4338CA"/>
+      <path d="M98 246 C70 240 52 222 48 198" stroke="#4F46E5" stroke-width="24" stroke-linecap="round" fill="none"/>
+      <path d="M302 246 C330 240 348 222 352 198" stroke="#4F46E5" stroke-width="24" stroke-linecap="round" fill="none"/>
+      <path d="M200 120 C286 120 324 166 324 232 C324 300 278 338 206 340 L156 374 L164 332 C112 318 78 282 78 232 C78 166 116 120 200 120 Z" fill="url(#body2)"/>
+      <path d="M200 120 C286 120 324 166 324 232 C324 300 278 338 206 340 L156 374 L164 332 C112 318 78 282 78 232 C78 166 116 120 200 120 Z" fill="url(#shade)" clip-path="url(#clip)"/>
+      <path d="M118 176 C134 150 164 136 196 134" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="16" stroke-linecap="round" fill="none"/>
+      <circle cx="248" cy="146" r="7" fill="#FFFFFF" opacity="0.3"/>
+      
+    <ellipse cx="160" cy="220" rx="23" ry="27" fill="#FFFFFF"/>
+    <ellipse cx="163" cy="224" rx="13" ry="15" fill="#1E1B2E"/>
+    <circle cx="158" cy="215" r="5.5" fill="#FFFFFF"/>
+    <circle cx="168" cy="231" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+    
+    <ellipse cx="240" cy="220" rx="23" ry="27" fill="#FFFFFF"/>
+    <ellipse cx="243" cy="224" rx="13" ry="15" fill="#1E1B2E"/>
+    <circle cx="238" cy="215" r="5.5" fill="#FFFFFF"/>
+    <circle cx="248" cy="231" r="2.5" fill="#FFFFFF" opacity="0.8"/>
+    <path d="M140 182 Q158 172 176 180 M224 180 Q242 172 260 182" stroke="#1E1B2E" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <ellipse cx="128" cy="262" rx="17" ry="11" fill="#FF8FA3" opacity="0.75"/>
+      <ellipse cx="272" cy="262" rx="17" ry="11" fill="#FF8FA3" opacity="0.75"/>
+      <path d="M168 260 Q200 312 232 260 Z" fill="#1E1B2E"/><path d="M174 262 Q200 270 226 262 L224 270 Q200 278 176 270 Z" fill="#FFFFFF"/><path d="M188 290 Q200 282 212 290 Q200 298 188 290 Z" fill="#FF7A8A"/><g transform="translate(296 142) rotate(14)"><polygon points="2.0,-19.0 8.2,-5.5 22.9,-3.8 12.0,6.3 14.9,20.8 2.0,13.6 -10.9,20.8 -8.0,6.3 -18.9,-3.8 -4.2,-5.5" fill="#F59E0B" stroke="#F59E0B" stroke-width="6" stroke-linejoin="round"/><polygon points="0.0,-22.0 6.2,-8.5 20.9,-6.8 10.0,3.3 12.9,17.8 0.0,10.6 -12.9,17.8 -10.0,3.3 -20.9,-6.8 -6.2,-8.5" fill="#FFD43B" stroke="#FFD43B" stroke-width="6" stroke-linejoin="round"/></g>
+    </g>
+    <path d="M70 156 Q72.52 167.48 84 170 Q72.52 172.52 70 184 Q67.48 172.52 56 170 Q67.48 167.48 70 156 Z" fill="#FFD43B"/><path d="M334 132 Q337.24 146.76 352 150 Q337.24 153.24 334 168 Q330.76 153.24 316 150 Q330.76 146.76 334 132 Z" fill="#FFD43B"/><path d="M352 289 Q353.98 298.02 363 300 Q353.98 301.98 352 311 Q350.02 301.98 341 300 Q350.02 298.02 352 289 Z" fill="#FF8FA3"/><path d="M52 310 Q53.8 318.2 62 320 Q53.8 321.8 52 330 Q50.2 321.8 42 320 Q50.2 318.2 52 310 Z" fill="#7DD3FC"/>
+    <defs>
+      <linearGradient id="body2" x1="0" y1="120" x2="0" y2="370" gradientUnits="userSpaceOnUse"><stop stop-color="#8587FA"/><stop offset="1" stop-color="#6366F1"/></linearGradient>
+      <radialGradient id="shade" cx="200" cy="420" r="190" gradientUnits="userSpaceOnUse"><stop offset="0.55" stop-color="#3730A3" stop-opacity="0.45"/><stop offset="1" stop-color="#3730A3" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glow" cx="200" cy="236" r="150" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE58A" stop-opacity="0.75"/><stop offset="1" stop-color="#FFE58A" stop-opacity="0"/></radialGradient>
+      <clipPath id="clip"><path d="M200 120 C286 120 324 166 324 232 C324 300 278 338 206 340 L156 374 L164 332 C112 318 78 282 78 232 C78 166 116 120 200 120 Z"/></clipPath>
+    </defs></g>
+      <text x="200" y="478" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#475569">2 yıldız · coştu</text>
+    </svg>

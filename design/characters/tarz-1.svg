@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 540" width="480" height="540">
+      <rect width="480" height="540" rx="32" fill="#F3F1FF"/>
+      
+<defs>
+  <radialGradient id="c-body" cx="200" cy="150" r="230" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#B4B2FF"/><stop offset="0.45" stop-color="#7B6CFF"/><stop offset="1" stop-color="#4A35D8"/>
+  </radialGradient>
+  <radialGradient id="c-shade" cx="240" cy="420" r="200" gradientUnits="userSpaceOnUse">
+    <stop offset="0.45" stop-color="#2A1A8F" stop-opacity="0.5"/><stop offset="1" stop-color="#2A1A8F" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="c-spec" cx="180" cy="170" r="70" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFFFFF" stop-opacity="0.75"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="c-eye" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#2E2763"/><stop offset="1" stop-color="#0E0A26"/>
+  </linearGradient>
+  <radialGradient id="c-cheek" cx="0.5" cy="0.5" r="0.5">
+    <stop stop-color="#FF8FB4" stop-opacity="0.9"/><stop offset="1" stop-color="#FF8FB4" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="c-orb" cx="0.4" cy="0.35" r="0.65">
+    <stop stop-color="#FFF7C2"/><stop offset="0.5" stop-color="#FFD43B"/><stop offset="1" stop-color="#F59E0B"/>
+  </radialGradient>
+  <radialGradient id="c-orbglow" cx="0.5" cy="0.5" r="0.5">
+    <stop stop-color="#FFE27A" stop-opacity="0.7"/><stop offset="1" stop-color="#FFE27A" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="c-ground" cx="0.5" cy="0.5" r="0.5">
+    <stop stop-color="#2A1A8F" stop-opacity="0.22"/><stop offset="1" stop-color="#2A1A8F" stop-opacity="0"/>
+  </radialGradient>
+  <clipPath id="c-clip"><path id="c-shape" d="M240 120 C330 120 372 178 372 262 C372 352 318 404 240 404 C162 404 108 352 108 262 C108 178 150 120 240 120 Z"/></clipPath>
+</defs>
+<ellipse cx="240" cy="440" rx="150" ry="22" fill="url(#c-ground)"/>
+<path d="M240 124 C236 96 248 76 268 66" stroke="#5A47E6" stroke-width="9" stroke-linecap="round" fill="none"/>
+<circle cx="272" cy="62" r="34" fill="url(#c-orbglow)"/>
+<circle cx="272" cy="62" r="17" fill="url(#c-orb)"/>
+<circle cx="266" cy="56" r="5" fill="#FFFFFF" opacity="0.85"/>
+<ellipse cx="194" cy="418" rx="30" ry="18" fill="#4A35D8"/>
+<ellipse cx="286" cy="418" rx="30" ry="18" fill="#4A35D8"/>
+<ellipse cx="190" cy="412" rx="18" ry="7" fill="#8F84FF" opacity="0.6"/>
+<ellipse cx="282" cy="412" rx="18" ry="7" fill="#8F84FF" opacity="0.6"/>
+<ellipse cx="104" cy="292" rx="26" ry="34" fill="#5B47E8" transform="rotate(-24 104 292)"/>
+<ellipse cx="380" cy="270" rx="26" ry="34" fill="#5B47E8" transform="rotate(30 380 270)"/>
+<path d="M240 120 C330 120 372 178 372 262 C372 352 318 404 240 404 C162 404 108 352 108 262 C108 178 150 120 240 120 Z" fill="url(#c-body)"/>
+<g clip-path="url(#c-clip)">
+  <rect x="100" y="100" width="290" height="320" fill="url(#c-shade)"/>
+  <path d="M352 200 C376 250 372 320 336 368" stroke="#D9D4FF" stroke-opacity="0.55" stroke-width="10" stroke-linecap="round" fill="none"/>
+</g>
+<ellipse cx="184" cy="176" rx="62" ry="40" fill="url(#c-spec)"/>
+<ellipse cx="170" cy="166" rx="18" ry="10" fill="#FFFFFF" opacity="0.8" transform="rotate(-25 170 166)"/>
+<ellipse cx="196" cy="264" rx="25" ry="33" fill="url(#c-eye)"/>
+<ellipse cx="284" cy="264" rx="25" ry="33" fill="url(#c-eye)"/>
+<ellipse cx="187" cy="250" rx="10" ry="12" fill="#FFFFFF"/>
+<ellipse cx="275" cy="250" rx="10" ry="12" fill="#FFFFFF"/>
+<circle cx="205" cy="280" r="4.5" fill="#FFFFFF" opacity="0.85"/>
+<circle cx="293" cy="280" r="4.5" fill="#FFFFFF" opacity="0.85"/>
+<ellipse cx="156" cy="312" rx="28" ry="18" fill="url(#c-cheek)"/>
+<ellipse cx="324" cy="312" rx="28" ry="18" fill="url(#c-cheek)"/>
+<path d="M222 312 Q240 340 258 312 Q240 318 222 312 Z" fill="#1B1240"/>
+<path d="M231 324 Q240 318 249 324 Q240 332 231 324 Z" fill="#FF7FA0"/>
+
+      <text x="240" y="518" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#475569">1 · Kil / 3D</text>
+    </svg>
