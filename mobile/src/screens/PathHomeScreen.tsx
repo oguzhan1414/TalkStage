@@ -44,8 +44,14 @@ const C = {
   coral: '#FF385C',
   art: '#ECEEF2',
 };
-const NODE = 80;
-const NODE_NOW = 104;
+const NODE = 104;
+const NODE_NOW = 132;
+/** A little colour per step type: the picture's edge and backing, and the soft glow behind the open step. */
+const TINT: Record<'reading' | 'vocab' | 'scene', { edge: string; bg: string }> = {
+  reading: { edge: '#FFD3C4', bg: '#FFF0EA' },
+  vocab: { edge: '#BDEBD5', bg: '#EAF9F2' },
+  scene: { edge: '#D8CEFF', bg: '#F2EFFF' },
+};
 const LINK_H = 36;
 /** Left, middle, right: the road zigzags through these thirds of the screen. */
 const COLUMNS = [0.5, 0.24, 0.5, 0.76];
@@ -142,6 +148,8 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
 
   const target = profile?.daily_target_minutes ?? 10;
   const todayMinutes = practice?.find((p) => p.practice_date === todayKey())?.minutes_practiced ?? 0;
+  const goalDone = todayMinutes >= target;
+  const streakAtRisk = !!profile?.streak_count && todayMinutes === 0 && new Date().getHours() >= 18;
 
   // The level's cast and story, once per level on this phone (and from the unit title).
   const [introOpen, setIntroOpen] = useState(false);
@@ -220,6 +228,24 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
     });
     if (todayDone) void askForNotificationsOnce();
   }, [profile, practice, progress, todayMinutes, current]);
+
+  /**
+   * Mivo's report in the open card: on the next step today's state (level done, streak at risk, goal done), else the
+   * previous episode's recap, the story, or what the step is for.
+   */
+  const mivoSays = (f: FlatStep) => {
+    const s = f.step;
+    if (f.index === current.index) {
+      if (levelDone && nextLevel) return t("Tebrikler, bu hikâyeyi bitirdin! 🎉 Hazırsan bir sonraki seviyede yeni bir hikâye seni bekliyor.");
+      if (streakAtRisk) return t("{{n}} günlük serin var! Bugün 5 dakika ayırsan yeter, hadi şu bölümü bitirelim.", { n: profile?.streak_count ?? 0 });
+      if (goalDone) return t("Bugünkü hedefin tamam, harikasın! İstersen bir bölüm daha okuyalım.");
+    }
+    if (s.kind === 'reading' && s.episode.recap) return loc(s.episode.recap);
+    if (s.kind === 'reading') return loc(level.story.blurb);
+    if (stepType(s) === 'scene') return t("Ünitede öğrendiklerini benimle konuşarak dene!");
+    if (stepType(s) === 'vocab') return t("Kısa bir kelime molası: dinle, eşleştir, cebe koy.");
+    return loc(level.story.blurb);
+  };
 
   const openStep = (s: PathStep) => {
     if (s.kind === 'reading') navigation.navigate('PathLesson', { stepId: s.id });
@@ -423,6 +449,7 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
                       locked={f.step.kind === 'soon' || i > current.index}
                       proLock={isPro === false && f.step.kind === 'scene' && f.unit.number !== 1}
                       onOpen={() => openStep(f.step)}
+                      mivo={mivoSays(f)}
                       onGuide={() => navigation.navigate('PathGuide', { stepId: f.step.id })}
                       onSkip={async () => {
                         await skipStep(f.step.id);
@@ -492,12 +519,14 @@ function StepNode({
   const stars = progress ? Math.min(3, starsOf(progress, s.id)) : 0;
   const size = open ? NODE_NOW : NODE;
   /** White edge (4) around the picture; the open step adds a black ring (3) outside it. */
-  const ring = size + (open ? 14 : 8);
-  const blockW = 168;
+  const ring = size + (open ? 16 : 10);
+  const blockW = 200;
+  const tint = TINT[stepType(s)];
   const left = Math.max(8, Math.min(winW - blockW - 8, x - blockW / 2));
   const fallback = stepType(s) === 'scene' ? mivoVoiceImages.speak : mivoHomeImages.lessonGuide;
   return (
     <View style={{ width: blockW, marginLeft: left, alignItems: 'center', gap: 8 }}>
+      {open ? <View pointerEvents="none" style={[styles.glow, { backgroundColor: tint.bg, left: (blockW - ring - 48) / 2, width: ring + 48, height: ring + 48, borderRadius: (ring + 48) / 2 }]} /> : null}
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -505,11 +534,11 @@ function StepNode({
         accessibilityState={{ disabled: locked, selected: open }}
         style={({ pressed }) => [
           open ? styles.nodeRingNow : styles.nodeRing,
-          { width: ring, height: ring, borderRadius: ring / 2 },
+          { width: ring, height: ring, borderRadius: ring / 2, backgroundColor: locked ? '#E9E9EC' : tint.edge },
           pressed && !locked && styles.pressed,
         ]}
       >
-        <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: C.art, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: locked ? C.art : tint.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Image
             source={art ?? fallback}
             style={art ? { width: size, height: size, opacity: locked ? 0.45 : 1 } : { width: size * 0.7, height: size * 0.7, opacity: locked ? 0.4 : 1 }}
@@ -542,6 +571,7 @@ function StepCard({
   locked,
   proLock,
   onOpen,
+  mivo,
   onGuide,
   onSkip,
 }: {
@@ -551,6 +581,8 @@ function StepCard({
   locked: boolean;
   proLock: boolean;
   onOpen: () => void;
+  /** Mivo's report on this step. */
+  mivo: string;
   onGuide: () => void;
   onSkip: () => void;
 }) {
@@ -630,6 +662,23 @@ function StepCard({
         </View>
       ) : null}
 
+      {!locked && !soon ? (
+        // Mivo's report: the story so far or today's state, and the way into the guide.
+        <Pressable onPress={onGuide} style={({ pressed }) => [styles.mivoRow, pressed && styles.pressed]} accessibilityRole="button" accessibilityHint={s.kind === 'reading' ? t("Bölüm rehberini aç") : t("Ünite rehberini aç")}>
+          <Image source={mivoHomeImages.fab} style={styles.mivoFace} resizeMode="cover" />
+          <View style={[styles.mivoBubble, { backgroundColor: TINT[type].bg }]}>
+            <View style={[styles.mivoTail, { backgroundColor: TINT[type].bg }]} />
+            <Text style={styles.mivoText} numberOfLines={3}>
+              {mivo}
+            </Text>
+            <View style={styles.mivoLink}>
+              <Text style={styles.mivoLinkText}>{s.kind === 'reading' ? t("Bölüm rehberini aç") : t("Ünite rehberini aç")}</Text>
+              <Ionicons name="arrow-forward" size={13} color={C.ink} />
+            </View>
+          </View>
+        </Pressable>
+      ) : null}
+
       <Pressable
         onPress={onOpen}
         disabled={locked || soon}
@@ -643,13 +692,8 @@ function StepCard({
         </Text>
       </Pressable>
 
+      {type === 'scene' && !locked && !passed ? (
       <View style={styles.cardLinks}>
-        {!locked && !soon ? (
-          <Pressable onPress={onGuide} hitSlop={8} style={styles.linkBtn} accessibilityRole="button">
-            <Ionicons name="book-outline" size={14} color={C.muted} />
-            <Text style={styles.linkText}>{s.kind === 'reading' ? t("Bölüm rehberini aç") : t("Ünite rehberini aç")}</Text>
-          </Pressable>
-        ) : null}
         {type === 'scene' && !locked && !passed ? (
           // The rehearsal is optional: the learner can go on reading without speaking.
           <Pressable onPress={onSkip} hitSlop={8} style={styles.linkBtn} accessibilityRole="button" accessibilityLabel={t("Şimdilik geç, okumaya devam et")}>
@@ -658,6 +702,7 @@ function StepCard({
           </Pressable>
         ) : null}
       </View>
+      ) : null}
     </View>
   );
 }
@@ -693,8 +738,9 @@ const styles = StyleSheet.create({
   unitSepLine: { flex: 1, height: 1, backgroundColor: C.line },
   unitSepText: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.4, color: C.muted, maxWidth: '70%' },
 
-  nodeRing: { padding: 4, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  nodeRingNow: { padding: 4, backgroundColor: C.card, borderWidth: 3, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', ...shadow, shadowOpacity: 0.14 },
+  glow: { position: 'absolute', top: -24 },
+  nodeRing: { alignItems: 'center', justifyContent: 'center' },
+  nodeRingNow: { borderWidth: 3, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', ...shadow, shadowOpacity: 0.14 },
   lock: { position: 'absolute', width: 28, height: 28, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   nodeTitle: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 18, color: C.ink, textAlign: 'center' },
 
@@ -714,6 +760,13 @@ const styles = StyleSheet.create({
   ctaReplay: { backgroundColor: C.card, borderWidth: 1.5, borderColor: C.line },
   ctaOff: { backgroundColor: C.floor },
   ctaText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
+  mivoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  mivoFace: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.goldTint },
+  mivoBubble: { flex: 1, borderRadius: 16, borderTopLeftRadius: 6, paddingHorizontal: 12, paddingVertical: 10, gap: 6 },
+  mivoTail: { position: 'absolute', left: -5, top: 12, width: 10, height: 10, transform: [{ rotate: '45deg' }] },
+  mivoText: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: C.ink },
+  mivoLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  mivoLinkText: { fontFamily: fonts.headingBold, fontSize: 13, color: C.ink },
   cardLinks: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: -4 },
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32 },
   linkText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: C.muted },
