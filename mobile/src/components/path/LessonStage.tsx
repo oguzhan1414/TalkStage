@@ -6,6 +6,7 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
 import { subscribeMivo } from '../../lib/mivoBus';
 import { fonts } from '../../theme/tokens';
+import { LT } from './lessonTheme';
 
 /**
  * Small reward effects drawn over the lesson screen:
@@ -112,14 +113,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderColor: '#FDE68A',
-    shadowColor: '#1E1B4B',
+    shadowColor: LT.ink,
     shadowOpacity: 0.12,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
-  plusText: { fontFamily: fonts.headingBold, fontSize: 17, color: '#B45309' },
+  plusText: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: '#B45309' },
   combo: { position: 'absolute', top: 58, alignSelf: 'center', zIndex: 15 },
   comboFill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
-  comboText: { fontFamily: fonts.headingBold, fontSize: 15.5, color: '#FFFFFF' },
+  comboText: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: '#FFFFFF' },
 });

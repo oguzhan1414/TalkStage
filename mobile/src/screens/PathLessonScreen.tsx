@@ -63,6 +63,7 @@ import type { PathLessonScreenProps } from '../navigation/types';
 import { colors, fonts, shadow, spacing } from '../theme/tokens';
 import type { ProfileOut, TranscribeResponse, VocabCardOut } from '../types/api';
 import { KeyboardScroll } from '../components/KeyboardSafe';
+import { LT } from '../components/path/lessonTheme';
 
 /**
  * A reading lesson of the new path, in three parts with one star each (like chapters you can stop between):
@@ -107,7 +108,7 @@ const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 const partMinutes = (e: PathEpisode) => [2, 2, Math.max(2, e.minutes - 4)];
 /** The warm floor the lesson sits on (the same family as the home's cream ground). */
 /** Lesson floor: a clean white with a hint of lilac (indigo is the lesson colour; gold is kept for rewards). */
-const FLOOR = '#F6F5FD';
+const FLOOR = LT.floor;
 
 export function PathLessonScreen({ navigation, route }: PathLessonScreenProps) {
   const found = findStep(route.params.stepId);
@@ -239,7 +240,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
                 accessibilityRole="button"
                 accessibilityLabel={muted ? t("Sesleri aç") : t("Sesleri kapat")}
               >
-                <Ionicons name={muted ? 'volume-mute' : 'volume-medium'} size={18} color={muted ? colors.textMuted : colors.brand} />
+                <Ionicons name={muted ? 'volume-mute' : 'volume-medium'} size={18} color={muted ? LT.muted : LT.accent} />
               </Pressable>
             </>
           ) : (
@@ -595,13 +596,13 @@ function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode;
               resizeMode="cover"
             />
           ) : (
-            <LinearGradient colors={['#6366F1', '#8B5CF6']} style={[StyleSheet.absoluteFill, styles.coverFallback]}>
+            <LinearGradient colors={LT.grad} style={[StyleSheet.absoluteFill, styles.coverFallback]}>
               <Image source={mivoHomeImages.lessonGuide} style={{ width: heroH * 0.7, height: heroH * 0.7 }} resizeMode="contain" />
             </LinearGradient>
           )}
         </Animated.View>
         {/* the picture melts into the floor */}
-        <LinearGradient colors={['rgba(246,245,253,0)', FLOOR]} style={[styles.heroFade, { height: heroH * 0.32 }]} />
+        <LinearGradient colors={['rgba(255,255,255,0)', FLOOR]} style={[styles.heroFade, { height: heroH * 0.32 }]} />
       </View>
 
       <FadeIn delay={260} style={styles.coverText}>
@@ -624,7 +625,7 @@ function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode;
                 <View style={[styles.stopBadge, now && styles.stopBadgeNow]}>
                   <Image source={done ? partBadgeImages.gold[i] : partBadgeImages.grey[i]} style={styles.stopImg} resizeMode="contain" />
                 </View>
-                <Text style={[styles.stopName, (done || now) && { color: colors.textHeading }]}>{names[i]}</Text>
+                <Text style={[styles.stopName, (done || now) && { color: LT.ink }]}>{names[i]}</Text>
                 <Text style={styles.stopMin}>{done ? t("Tamam") : t("{{n}} dk", { n: minutes[i] })}</Text>
               </View>
             );
@@ -676,7 +677,7 @@ export function LearnStep({ words, report, onDone }: { words: PathWord[]; report
         <View style={styles.learnRow}>
           <Text style={styles.learnWord}>{w.en}</Text>
           <Pressable onPress={() => pronounce(w.en, { rate: 0.7 }).catch(() => {})} style={styles.learnPlay} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
-            <Ionicons name="volume-high" size={22} color={colors.brand} />
+            <Ionicons name="volume-high" size={22} color={LT.accent} />
           </Pressable>
         </View>
         {gloss(w.native) ? <Text style={styles.learnMeaning}>{gloss(w.native)}</Text> : null}
@@ -702,7 +703,7 @@ function CardBack({ word }: { word: PathWord }) {
       </Text>
       {gloss(word.native) ? <Text style={styles.cardBackMeaning}>{gloss(word.native)}</Text> : null}
       <View style={styles.cardBackPlay}>
-        <Ionicons name="volume-high" size={18} color={colors.brand} />
+        <Ionicons name="volume-high" size={18} color={LT.accent} />
       </View>
     </View>
   );
@@ -889,8 +890,8 @@ function Slot({ letter, now, filled, solved, order, errTick }: { letter: string;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errTick]);
   const flash = {
-    backgroundColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? '#EEF2FF' : '#FFFFFF', '#FFE4E6'] }),
-    borderBottomColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? colors.brand : filled ? colors.brand : '#CBD5E1', colors.error] }),
+    backgroundColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? LT.accentTint : '#FFFFFF', '#FFE4E6'] }),
+    borderBottomColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? LT.accent : filled ? LT.accent : LT.lineStrong, colors.error] }),
   };
   return (
     <Animated.View style={{ transform: [{ translateY: hop }] }}>
@@ -1022,7 +1023,7 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
           ))}
         </View>
         <Pressable onPress={help} style={[styles.helpBtn, solved && { opacity: 0 }]} accessibilityRole="button">
-          <Ionicons name="bulb-outline" size={16} color={colors.brand} />
+          <Ionicons name="bulb-outline" size={16} color={LT.accent} />
           <Text style={styles.helpText}>{t("Yardım")}</Text>
         </Pressable>
       </View>
@@ -1096,7 +1097,7 @@ function SaveRow({
           </View>
           {have ? <Text style={styles.saveHave}>{t("Listende var")}</Text> : null}
           <Pressable onPress={onHear} hitSlop={8} style={styles.saveHear} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
-            <Ionicons name="volume-high" size={18} color={colors.brand} />
+            <Ionicons name="volume-high" size={18} color={LT.accent} />
           </Pressable>
         </Pressable>
       </Animated.View>
@@ -1180,7 +1181,7 @@ function SaveStep({ episode, level, onDone }: { episode: PathEpisode; level: str
       </View>
       <FadeIn delay={100 + episode.words.length * 60}>
         <View style={styles.saveWhy}>
-          <Ionicons name="time-outline" size={16} color={colors.textMuted} />
+          <Ionicons name="time-outline" size={16} color={LT.muted} />
           <Text style={styles.saveWhyText}>{t("Tekrar listendeki kelimeleri, unutmaya başlamadan önce Kelimeler sekmesinde karşına çıkarırız.")}</Text>
         </View>
       </FadeIn>
@@ -1230,7 +1231,7 @@ function TipStep({ episode, onNext }: { episode: PathEpisode; onNext: () => void
       </FadeIn>
       <FadeIn delay={150} style={[styles.tipCard, shadow.card]}>
         <BoldText text={tip.highlight} style={styles.tipHighlight} boldStyle={styles.tipMark} />
-        <BoldText text={loc(tip.rule)} style={styles.tipRule} boldStyle={{ color: colors.brand }} />
+        <BoldText text={loc(tip.rule)} style={styles.tipRule} boldStyle={{ color: LT.accent }} />
         <View style={styles.examples}>
           {tip.examples.map((ex, i) => (
             <FadeIn key={ex.en} delay={280 + i * 90} style={styles.example}>
@@ -1264,7 +1265,7 @@ function TipStep({ episode, onNext }: { episode: PathEpisode; onNext: () => void
   );
 }
 
-const COL_COLORS = ['#4F46E5', '#16A34A', colors.textHeading];
+const COL_COLORS = [LT.accent, '#16A34A', LT.ink];
 
 /** The pattern table: example rows column by column, then a row with a gap to fill. */
 function TableStep({ table, tally, onAnswered, onDone }: { table: PathTable; tally: (ok: boolean) => void; onAnswered: () => void; onDone: () => void }) {
@@ -1374,7 +1375,7 @@ function Formula({ sentence, roles }: { sentence: string; roles: WordRole[] }) {
                 p.role !== 'rest' ? { backgroundColor: ROLE_COLORS[p.role].bg } : styles.formulaChipRest,
               ]}
             >
-              <Text style={[styles.formulaText, p.role === 'rest' && { color: colors.textBody }]}>{p.label}</Text>
+              <Text style={[styles.formulaText, p.role === 'rest' && { color: LT.body }]}>{p.label}</Text>
             </View>
           </PopIn>
         </View>
@@ -1429,7 +1430,7 @@ function PracticeStep({
       <FadeIn delay={30} style={styles.ruleCard}>
         <Image source={mivoHomeImages.fab} style={styles.ruleFace} />
         <View style={{ flex: 1, gap: 8 }}>
-          <BoldText text={loc(episode.tip.rule)} style={[styles.ruleText, { flex: 0 }]} boldStyle={{ color: colors.brand }} />
+          <BoldText text={loc(episode.tip.rule)} style={[styles.ruleText, { flex: 0 }]} boldStyle={{ color: LT.accent }} />
           {item.kind === 'order' && roles ? <Formula key={`fx${idx}`} sentence={item.sentence} roles={roles} /> : null}
         </View>
       </FadeIn>
@@ -1440,7 +1441,7 @@ function PracticeStep({
               {picked !== null ? (
                 <>
                   {item.prompt.split('___')[0]}
-                  <Text style={{ color: picked === item.answer ? '#16A34A' : colors.brand, textDecorationLine: 'underline' }}>{item.options[item.answer]}</Text>
+                  <Text style={{ color: picked === item.answer ? '#16A34A' : LT.accent, textDecorationLine: 'underline' }}>{item.options[item.answer]}</Text>
                   {item.prompt.split('___').slice(1).join('___')}
                 </>
               ) : (
@@ -1615,7 +1616,7 @@ function ReadItem({ lines, question, art, words, tally, onAnswered, onNext }: It
             </View>
           ) : null}
           <Pressable onPress={readAll} style={styles.readPlay} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
-            <Ionicons name="volume-high" size={18} color={colors.brand} />
+            <Ionicons name="volume-high" size={18} color={LT.accent} />
             <Text style={styles.readPlayText}>{t("Dinle")}</Text>
           </Pressable>
         </View>
@@ -1920,7 +1921,7 @@ function MivoSayStep({ sentence, report, onNext }: { sentence: string; report: (
           style={[styles.listen, (recorder.isRecording || checking) && { opacity: 0.4 }]}
           accessibilityRole="button"
         >
-          <Ionicons name="volume-high" size={18} color={colors.brand} />
+          <Ionicons name="volume-high" size={18} color={LT.accent} />
           <Text style={styles.listenText}>{t("Dinle")}</Text>
         </Pressable>
       </FadeIn>
@@ -2204,10 +2205,10 @@ function DoneStep({ stepId, episode, celebration, right, total, onExit }: { step
         </FadeIn>
         <View style={{ flex: 1 }} />
         <Pressable onPress={share} style={styles.doneTopBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Paylaş")}>
-          <Ionicons name="share-social" size={19} color={colors.textHeading} />
+          <Ionicons name="share-social" size={19} color={LT.ink} />
         </Pressable>
         <Pressable onPress={finish} style={styles.doneTopBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Yola dön")}>
-          <Ionicons name="close" size={22} color={colors.textHeading} />
+          <Ionicons name="close" size={22} color={LT.ink} />
         </Pressable>
       </View>
 
@@ -2271,89 +2272,89 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
     borderRadius: 20,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: LT.accentTint,
     borderWidth: 1.5,
-    borderColor: '#C7D2FE',
+    borderColor: LT.accentLine,
   },
   talkFace: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#FFFFFF' },
-  talkTitle: { fontFamily: fonts.headingBold, fontSize: 15.5, color: '#1E1B4B' },
-  talkSub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 17, color: '#4338CA', marginTop: 1 },
-  talkMic: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
+  talkTitle: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: LT.ink },
+  talkSub: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: LT.accentDeep, marginTop: 1 },
+  talkMic: { width: 42, height: 42, borderRadius: 21, backgroundColor: LT.accent, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: FLOOR },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: spacing.md, paddingTop: 6, paddingBottom: 10, minHeight: 50 },
-  bar: { flex: 1, height: 12, borderRadius: 6, backgroundColor: '#E2E8F0', overflow: 'hidden' },
+  bar: { flex: 1, height: 12, borderRadius: 6, backgroundColor: LT.line, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 6, backgroundColor: '#FBBF24' },
-  muteBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E7E4F6' },
+  muteBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: LT.lineSoft },
   sheetHost: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
 
   page: { gap: 16 },
   formula: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 6 },
   formulaItem: { flexDirection: 'row', alignItems: 'center' },
-  formulaPlus: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.textHeading, marginHorizontal: 6 },
+  formulaPlus: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: LT.ink, marginHorizontal: 6 },
   formulaChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  formulaChipRest: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E2E8F0' },
-  formulaText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
+  formulaChipRest: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: LT.line },
+  formulaText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#FFFFFF' },
   body: { paddingHorizontal: spacing.md, paddingTop: 6, gap: 16 },
-  note: { fontFamily: fonts.bodyMedium, fontSize: 13.5, lineHeight: 19, color: colors.textMuted, textAlign: 'center' },
+  note: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: LT.muted, textAlign: 'center' },
   noteOk: { color: '#15803D', fontFamily: fonts.headingBold },
   noteBad: { color: '#B45309' },
-  heardText: { fontFamily: fonts.bodyRegular, fontSize: 13, color: colors.textMuted, textAlign: 'center', fontStyle: 'italic' },
-  skip: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textMuted, textAlign: 'center', textDecorationLine: 'underline' },
+  heardText: { fontFamily: fonts.bodyRegular, fontSize: 14, color: LT.muted, textAlign: 'center', fontStyle: 'italic' },
+  skip: { fontFamily: fonts.bodyMedium, fontSize: 14, color: LT.muted, textAlign: 'center', textDecorationLine: 'underline' },
 
   hero: { marginHorizontal: -spacing.md, marginTop: -6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   heroClip: { width: '100%', height: '100%', overflow: 'hidden' },
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   coverFallback: { alignItems: 'center', justifyContent: 'flex-end' },
   coverText: { alignItems: 'center', marginTop: -28 },
-  coverKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.2, color: colors.brand, textTransform: 'uppercase' },
-  coverTitle: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: colors.textHeading, textAlign: 'center', marginTop: 4 },
-  coverLine: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
+  coverKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 1.2, color: LT.accent, textTransform: 'uppercase' },
+  coverTitle: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, lineHeight: 38, color: LT.ink, textAlign: 'center', marginTop: 4 },
+  coverLine: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 22, color: LT.muted, textAlign: 'center', marginTop: 4 },
   stops: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8 },
-  stopsLine: { position: 'absolute', top: 29, left: '16%', right: '16%', height: 3, borderRadius: 2, backgroundColor: '#E4E1F5' },
+  stopsLine: { position: 'absolute', top: 29, left: '16%', right: '16%', height: 3, borderRadius: 2, backgroundColor: LT.lineSoft },
   stop: { flex: 1, alignItems: 'center', gap: 2 },
-  stopBadge: { width: 60, height: 60, borderRadius: 30, backgroundColor: FLOOR, alignItems: 'center', justifyContent: 'center' },
-  stopBadgeNow: { backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#A5B4FC' },
+  stopBadge: { width: 60, height: 60, borderRadius: 30, backgroundColor: LT.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  stopBadgeNow: { backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: LT.accentLine },
   stopImg: { width: 50, height: 50 },
-  stopName: { fontFamily: fonts.headingBold, fontSize: 13.5, color: colors.textMuted, marginTop: 2 },
-  stopMin: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.textMuted },
+  stopName: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.muted, marginTop: 2 },
+  stopMin: { fontFamily: fonts.bodyMedium, fontSize: 12, color: LT.muted },
   intro: { alignItems: 'center', justifyContent: 'center', gap: 18 },
   introBadge: { width: 96, height: 96 },
-  introKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.1, color: colors.brand, textTransform: 'uppercase' },
-  introTitle: { fontFamily: fonts.headingBold, fontSize: 30, color: colors.textHeading, textAlign: 'center', marginTop: 6 },
-  introLine: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 23, color: colors.textMuted, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 },
+  introKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 1.1, color: LT.accent, textTransform: 'uppercase' },
+  introTitle: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, color: LT.ink, textAlign: 'center', marginTop: 6 },
+  introLine: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 23, color: LT.muted, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 },
 
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
+  stepIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
   stepMivo: { width: 56, height: 56, marginVertical: -6 },
-  stepTitle: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.textHeading },
-  stepSub: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 18, color: colors.textMuted, marginTop: 1 },
+  stepTitle: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: LT.ink },
+  stepSub: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 19, color: LT.muted, marginTop: 1 },
 
   next: {
-    backgroundColor: colors.brand,
+    backgroundColor: LT.accent,
     borderRadius: 18,
     paddingVertical: 16,
     alignItems: 'center',
     borderBottomWidth: 4,
-    borderBottomColor: '#3730A3',
+    borderBottomColor: LT.accentDeep,
     marginTop: 4,
     overflow: 'hidden',
   },
   nextOk: { backgroundColor: '#16A34A', borderBottomColor: '#15803D' },
   nextBad: { backgroundColor: '#E11D48', borderBottomColor: '#9F1239' },
   nextOff: { opacity: 0.5 },
-  nextText: { fontFamily: fonts.headingBold, fontSize: 17, color: '#FFFFFF' },
+  nextText: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: '#FFFFFF' },
 
   feedback: { borderRadius: 22, padding: 14, gap: 10, borderWidth: 2 },
   // The answer panel risen over the bottom of the screen: a card with a soft shadow above it.
-  feedbackFloating: { borderRadius: 26, padding: 16, gap: 12, shadowColor: '#1E1B4B', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 10 },
+  feedbackFloating: { borderRadius: 26, padding: 16, gap: 12, shadowColor: LT.ink, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 10 },
   feedbackOk: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
   feedbackBad: { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' },
   feedbackHelp: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   feedbackRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   feedbackIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   feedbackIconOk: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.success, overflow: 'hidden' },
-  feedbackTitle: { fontFamily: fonts.headingBold, fontSize: 18 },
-  feedbackSub: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.textBody, marginTop: 1 },
+  feedbackTitle: { fontFamily: fonts.headingSemiBold, fontSize: 18 },
+  feedbackSub: { fontFamily: fonts.bodyMedium, fontSize: 16, color: LT.body, marginTop: 1 },
 
   pickPic: {
     alignSelf: 'center',
@@ -2361,123 +2362,123 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderBottomWidth: 5,
-    borderColor: '#E2E8F0',
+    borderColor: LT.line,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  pickMeaning: { fontFamily: fonts.headingBold, fontSize: 26, color: colors.textHeading, textAlign: 'center', padding: 16 },
+  pickMeaning: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: LT.ink, textAlign: 'center', padding: 16 },
   deckImg: { width: '100%', height: '100%' },
   cardBack: { alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%' },
   cardBackImg: { width: 92, height: 92, borderRadius: 22, marginBottom: 4 },
-  cardBackWord: { fontFamily: fonts.headingBold, fontSize: 36, color: colors.textHeading, textAlign: 'center' },
-  cardBackMeaning: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.textBody, textAlign: 'center' },
-  cardBackPlay: { marginTop: 6, width: 38, height: 38, borderRadius: 19, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
+  cardBackWord: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, color: LT.ink, textAlign: 'center' },
+  cardBackMeaning: { fontFamily: fonts.bodyMedium, fontSize: 18, color: LT.body, textAlign: 'center' },
+  cardBackPlay: { marginTop: 6, width: 38, height: 38, borderRadius: 19, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
 
-  headArtWrap: { width: 48, height: 48, borderRadius: 24, padding: 2, backgroundColor: '#EEF2FF' },
+  headArtWrap: { width: 48, height: 48, borderRadius: 24, padding: 2, backgroundColor: LT.accentTint },
   headArt: { width: 44, height: 44, borderRadius: 22 },
   picStrip: { alignItems: 'center', gap: 6 },
-  picStripLabel: { fontFamily: fonts.headingBold, fontSize: 12, color: colors.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' },
+  picStripLabel: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: LT.muted, letterSpacing: 0.6, textTransform: 'uppercase' },
   picStripRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  picStripItem: { width: 84, height: 84, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#EEF2FF', overflow: 'hidden' },
+  picStripItem: { width: 84, height: 84, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: LT.accentTint, overflow: 'hidden' },
   picStripImg: { width: '100%', height: '100%' },
 
-  learnWord: { fontFamily: fonts.headingBold, fontSize: 34, color: colors.textHeading, textAlign: 'center' },
-  learnMeaning: { fontFamily: fonts.bodyMedium, fontSize: 17, color: colors.textMuted, textAlign: 'center', marginTop: 2 },
+  learnWord: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, color: LT.ink, textAlign: 'center' },
+  learnMeaning: { fontFamily: fonts.bodyMedium, fontSize: 18, color: LT.muted, textAlign: 'center', marginTop: 2 },
   learnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
-  learnPlay: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
+  learnPlay: { width: 44, height: 44, borderRadius: 22, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
   learnDots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  learnDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E2E8F0' },
-  learnDotOn: { width: 22, backgroundColor: colors.brand },
-  learnDotDone: { backgroundColor: '#A5B4FC' },
+  learnDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: LT.line },
+  learnDotOn: { width: 22, backgroundColor: LT.accent },
+  learnDotDone: { backgroundColor: LT.accentLine },
 
   typePrompt: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 4 },
-  typeCard: { width: 132, height: 132, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 2, borderBottomWidth: 5, borderColor: '#E2E8F0' },
-  typeMeaning: { fontFamily: fonts.headingBold, fontSize: 26, color: colors.textHeading },
+  typeCard: { width: 132, height: 132, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 2, borderBottomWidth: 5, borderColor: LT.line },
+  typeMeaning: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: LT.ink },
   slots: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, paddingVertical: 10 },
-  slot: { width: 34, height: 44, borderRadius: 10, borderBottomWidth: 3, borderBottomColor: '#CBD5E1', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  slotFilled: { borderBottomColor: colors.brand },
+  slot: { width: 34, height: 44, borderRadius: 10, borderBottomWidth: 3, borderBottomColor: LT.lineStrong, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  slotFilled: { borderBottomColor: LT.accent },
   slotSolved: { borderBottomColor: '#22C55E', backgroundColor: '#F0FDF4' },
   slotGap: { width: 14, height: 44, alignItems: 'center', justifyContent: 'center' },
-  slotText: { fontFamily: fonts.headingBold, fontSize: 24, color: colors.textHeading },
-  helpBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EEF2FF', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
-  helpText: { fontFamily: fonts.headingBold, fontSize: 14.5, color: colors.brand },
+  slotText: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: LT.ink },
+  helpBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: LT.accentTint, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  helpText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.accent },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, paddingVertical: 6 },
   tile: {
     borderRadius: 18,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderBottomWidth: 5,
-    borderColor: '#C7D2FE',
+    borderColor: LT.accentLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileText: { fontFamily: fonts.headingBold, color: colors.textHeading },
-  slotNow: { borderBottomColor: colors.brand, backgroundColor: '#EEF2FF' },
+  tileText: { fontFamily: fonts.headingBold, color: LT.ink },
+  slotNow: { borderBottomColor: LT.accent, backgroundColor: LT.accentTint },
 
-  saveRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, borderWidth: 2, borderColor: '#E2E8F0' },
-  saveRowOn: { borderColor: '#C7D2FE', backgroundColor: '#F5F7FF' },
-  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: colors.brand, borderColor: colors.brand },
+  saveRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, borderWidth: 2, borderColor: LT.line },
+  saveRowOn: { borderColor: LT.accentLine, backgroundColor: '#F5F7FF' },
+  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: LT.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: LT.accent, borderColor: LT.accent },
   saveImg: { width: 38, height: 38 },
-  saveEn: { fontFamily: fonts.headingBold, fontSize: 17, color: colors.textHeading },
-  saveNative: { fontFamily: fonts.bodyRegular, fontSize: 13.5, color: colors.textMuted },
-  saveHave: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.textMuted },
-  saveHear: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
+  saveEn: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: LT.ink },
+  saveNative: { fontFamily: fonts.bodyRegular, fontSize: 14, color: LT.muted },
+  saveHave: { fontFamily: fonts.bodyMedium, fontSize: 12, color: LT.muted },
+  saveHear: { width: 34, height: 34, borderRadius: 17, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
   saveWhy: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 6 },
-  saveWhyText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 19, color: colors.textMuted },
+  saveWhyText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: LT.muted },
   savedBadge: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.success, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, marginTop: 4 },
-  savedBadgeText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
+  savedBadgeText: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: '#FFFFFF' },
 
   mivoRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   mivoImg: { width: 90, height: 90 },
-  bubble: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 20, borderBottomLeftRadius: 4, padding: 14, borderWidth: 1, borderColor: '#EEF2FF' },
-  bubbleKicker: { fontFamily: fonts.headingBold, fontSize: 11.5, letterSpacing: 0.5, color: colors.brand, textTransform: 'uppercase' },
-  bubbleTitle: { fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 23, color: colors.textHeading, marginTop: 2 },
-  tipCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 12, borderWidth: 1, borderColor: '#EEF2FF' },
-  tipHighlight: { fontFamily: fonts.bodyMedium, fontSize: 18, lineHeight: 26, color: colors.textHeading, backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12 },
-  tipMark: { color: colors.brand, backgroundColor: '#E0E7FF' },
-  tipRule: { fontFamily: fonts.bodyRegular, fontSize: 15, lineHeight: 22, color: colors.textBody },
+  bubble: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 20, borderBottomLeftRadius: 4, padding: 14, borderWidth: 1, borderColor: LT.accentTint },
+  bubbleKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.5, color: LT.accent, textTransform: 'uppercase' },
+  bubbleTitle: { fontFamily: fonts.headingSemiBold, fontSize: 18, lineHeight: 24, color: LT.ink, marginTop: 2 },
+  tipCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 12, borderWidth: 1, borderColor: LT.accentTint },
+  tipHighlight: { fontFamily: fonts.bodyMedium, fontSize: 18, lineHeight: 26, color: LT.ink, backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12 },
+  tipMark: { color: LT.accent, backgroundColor: LT.accentTint },
+  tipRule: { fontFamily: fonts.bodyRegular, fontSize: 16, lineHeight: 23, color: LT.body },
   examples: { gap: 8 },
-  example: { borderLeftWidth: 3, borderLeftColor: '#C7D2FE', paddingLeft: 10 },
-  exampleEn: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: colors.textHeading },
-  exampleNative: { fontFamily: fonts.bodyRegular, fontSize: 13, color: colors.textMuted },
+  example: { borderLeftWidth: 3, borderLeftColor: LT.accentLine, paddingLeft: 10 },
+  exampleEn: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: LT.ink },
+  exampleNative: { fontFamily: fonts.bodyRegular, fontSize: 14, color: LT.muted },
   mistake: { backgroundColor: '#FFF7ED', borderRadius: 14, padding: 12, gap: 8 },
   mistakeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   mistakeTag: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  mistakeLine: { flex: 1, fontFamily: fonts.headingBold, fontSize: 15 },
+  mistakeLine: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 16 },
   mistakeWrong: { color: '#DC2626', textDecorationLine: 'line-through' },
   mistakeRight: { color: '#16A34A' },
-  mistakeWhy: { fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 19, color: '#9A3412' },
+  mistakeWhy: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: '#9A3412' },
 
-  tableCard: { backgroundColor: '#FFFFFF', borderRadius: 22, paddingHorizontal: 18, paddingVertical: 6, borderWidth: 2, borderColor: '#E2E8F0' },
-  tableRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  tableCard: { backgroundColor: '#FFFFFF', borderRadius: 22, paddingHorizontal: 18, paddingVertical: 6, borderWidth: 2, borderColor: LT.line },
+  tableRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: LT.surfaceAlt },
   tableCell: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 18 },
   tableAsk: { fontFamily: fonts.headingBold },
-  tableAnswer: { fontFamily: fonts.headingBold, fontSize: 19 },
-  tableGap: { minWidth: 64, height: 34, borderRadius: 10, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  tableGapText: { fontFamily: fonts.headingBold, fontSize: 18, color: '#FFFFFF', marginTop: -6 },
-  tableNative: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textMuted, textAlign: 'center' },
+  tableAnswer: { fontFamily: fonts.headingSemiBold, fontSize: 18 },
+  tableGap: { minWidth: 64, height: 34, borderRadius: 10, backgroundColor: LT.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  tableGapText: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: '#FFFFFF', marginTop: -6 },
+  tableNative: { fontFamily: fonts.bodyMedium, fontSize: 14, color: LT.muted, textAlign: 'center' },
 
-  ruleCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, borderWidth: 2, borderColor: '#EEF2FF' },
+  ruleCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, borderWidth: 2, borderColor: LT.accentTint },
   ruleFace: { width: 34, height: 34, borderRadius: 17 },
-  ruleText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: colors.textBody },
+  ruleText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: LT.body },
 
-  storyCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 16, gap: 4, borderWidth: 1, borderColor: '#EEF2FF' },
-  sentence: { paddingVertical: 8, paddingRight: 30, paddingLeft: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', borderLeftWidth: 3, borderLeftColor: 'transparent' },
-  sentenceNow: { borderLeftColor: colors.brand, backgroundColor: '#F8FAFF' },
+  storyCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 16, gap: 4, borderWidth: 1, borderColor: LT.accentTint },
+  sentence: { paddingVertical: 8, paddingRight: 30, paddingLeft: 10, borderBottomWidth: 1, borderBottomColor: LT.surfaceAlt, borderLeftWidth: 3, borderLeftColor: 'transparent' },
+  sentenceNow: { borderLeftColor: LT.accent, backgroundColor: '#F8FAFF' },
   readLineSpoken: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  speaker: { fontFamily: fonts.headingBold, fontSize: 11.5, color: colors.brand, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 },
-  sentenceText: { fontFamily: fonts.bodyMedium, fontSize: 17, lineHeight: 26, color: colors.textHeading },
-  newWord: { color: colors.brand, textDecorationLine: 'underline', fontFamily: fonts.headingBold },
-  sentenceNative: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 4 },
+  speaker: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: LT.accent, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 },
+  sentenceText: { fontFamily: fonts.bodyMedium, fontSize: 18, lineHeight: 28, color: LT.ink },
+  newWord: { color: LT.accent, textDecorationLine: 'underline', fontFamily: fonts.headingBold },
+  sentenceNative: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: LT.muted, marginTop: 4 },
   replay: { position: 'absolute', right: 0, top: 10 },
-  wordTip: { backgroundColor: colors.textHeading, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
-  wordTipText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
+  wordTip: { backgroundColor: LT.ink, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
+  wordTipText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#FFFFFF' },
 
-  qCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 6, borderWidth: 1.5, borderColor: '#E7E4F6' },
-  qText: { fontFamily: fonts.headingBold, fontSize: 20, lineHeight: 27, color: colors.textHeading },
-  qNative: { fontFamily: fonts.bodyRegular, fontSize: 14, color: colors.textMuted },
+  qCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 6, borderWidth: 1.5, borderColor: LT.lineSoft },
+  qText: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, lineHeight: 30, color: LT.ink },
+  qNative: { fontFamily: fonts.bodyRegular, fontSize: 14, color: LT.muted },
   options: { gap: 10 },
   option: {
     flexDirection: 'row',
@@ -2490,65 +2491,65 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderWidth: 2,
     borderBottomWidth: 5,
-    borderColor: '#E7E4F6',
-    borderBottomColor: '#D4D0EC',
+    borderColor: LT.lineSoft,
+    borderBottomColor: LT.line,
   },
   optionOk: { backgroundColor: '#22C55E', borderColor: '#16A34A', borderBottomColor: '#15803D' },
   optionBad: { backgroundColor: '#F43F5E', borderColor: '#E11D48', borderBottomColor: '#BE123C' },
   optionDim: { opacity: 0.45 },
-  optionText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 16, color: colors.textHeading },
+  optionText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 16, color: LT.ink },
   optionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  pill: { minWidth: 100, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, paddingHorizontal: 20, borderWidth: 2, borderBottomWidth: 5, borderColor: '#E7E4F6', borderBottomColor: '#D4D0EC' },
-  pillText: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.textHeading },
+  pill: { minWidth: 100, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, paddingHorizontal: 20, borderWidth: 2, borderBottomWidth: 5, borderColor: LT.lineSoft, borderBottomColor: LT.line },
+  pillText: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: LT.ink },
 
-  sayCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, gap: 14, alignItems: 'center', borderWidth: 1.5, borderColor: '#E7E4F6' },
-  sayCount: { fontFamily: fonts.headingBold, fontSize: 11.5, letterSpacing: 0.5, color: colors.textMuted, textTransform: 'uppercase' },
-  sayText: { fontFamily: fonts.headingBold, fontSize: 22, lineHeight: 30, color: colors.textHeading, textAlign: 'center' },
+  sayCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, gap: 14, alignItems: 'center', borderWidth: 1.5, borderColor: LT.lineSoft },
+  sayCount: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.5, color: LT.muted, textTransform: 'uppercase' },
+  sayText: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, lineHeight: 30, color: LT.ink, textAlign: 'center' },
   sayHit: { color: '#16A34A' },
   sayMiss: { color: '#DC2626' },
-  listen: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EEF2FF', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
-  listenText: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.brand },
+  listen: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: LT.accentTint, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
+  listenText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.accent },
   micWrap: { width: 130, height: 130, alignItems: 'center', justifyContent: 'center' },
   micRing: { position: 'absolute', width: 84, height: 84, borderRadius: 42, backgroundColor: colors.error },
   mic: {
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: colors.brand,
+    backgroundColor: LT.accent,
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 6,
-    borderBottomColor: '#3730A3',
+    borderBottomColor: LT.accentDeep,
   },
   micRec: { backgroundColor: colors.error, borderBottomColor: '#9F1239' },
 
   done: { alignItems: 'center', gap: 11, paddingTop: 4 },
-  doneTitle: { fontFamily: fonts.headingBold, fontSize: 28, color: colors.textHeading, textAlign: 'center' },
-  doneSub: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
+  doneTitle: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: LT.ink, textAlign: 'center' },
+  doneSub: { fontFamily: fonts.bodyMedium, fontSize: 14, color: LT.muted, textAlign: 'center', marginTop: 4 },
   doneTop: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 8 },
   doneTopChips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   doneTopBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#EDE7DD' },
   bigCard: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1.5, borderColor: '#EDE7DD' },
-  bigKicker: { fontFamily: fonts.headingBold, fontSize: 11.5, letterSpacing: 1.2, color: '#C9533A' },
-  bigTitle: { fontFamily: fonts.headingBold, fontSize: 20, color: colors.textHeading, marginTop: 1 },
+  bigKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 1.2, color: '#C9533A' },
+  bigTitle: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, color: LT.ink, marginTop: 1 },
   bigTrack: { height: 10, borderRadius: 5, backgroundColor: '#F1EDE6', overflow: 'hidden', marginTop: 8 },
   bigFill: { height: '100%', borderRadius: 5, backgroundColor: '#F4C152' },
   streakCard: { backgroundColor: '#FFF7ED', borderColor: '#FED7AA' },
-  streakNum: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: '#C2410C' },
-  streakUnit: { fontFamily: fonts.headingBold, fontSize: 17, color: '#C2410C' },
-  streakSub: { fontFamily: fonts.bodyMedium, fontSize: 13, color: '#9A3412', marginTop: 1 },
+  streakNum: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, lineHeight: 38, color: '#C2410C' },
+  streakUnit: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: '#C2410C' },
+  streakSub: { fontFamily: fonts.bodyMedium, fontSize: 14, color: '#9A3412', marginTop: 1 },
   doneChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  doneChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E2E8F0' },
-  doneChipText: { fontFamily: fonts.headingBold, fontSize: 13, color: colors.textHeading },
+  doneChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: LT.line },
+  doneChipText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.ink },
   badgeSmall: { width: 66, height: 66 },
   badgeMid: { width: 84, height: 84 },
   badgeBig: { width: 104, height: 104 },
   doneStats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  doneStat: { minWidth: 100, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 2, borderColor: '#E2E8F0' },
-  doneStatNum: { fontFamily: fonts.headingBold, fontSize: 22, color: colors.textHeading },
+  doneStat: { minWidth: 100, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 2, borderColor: LT.line },
+  doneStatNum: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, color: LT.ink },
   shareBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 6 },
-  shareText: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.brand },
-  doneStatLabel: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
+  shareText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.accent },
+  doneStatLabel: { fontFamily: fonts.bodyMedium, fontSize: 12, color: LT.muted, marginTop: 2 },
   celebrationSafeArea: { flex: 1 },
   celebrationContent: {
     flexGrow: 1,
@@ -2561,46 +2562,46 @@ const styles = StyleSheet.create({
   celebrationHalo: { position: 'absolute', alignSelf: 'center', borderWidth: 1, borderColor: '#EDBB984D', padding: 14 },
   celebrationHaloFill: { flex: 1, borderRadius: 999, backgroundColor: '#FFDABF80' },
   celebrationCopy: { alignItems: 'center', gap: 8 },
-  celebrationTitle: { fontFamily: fonts.headingBold, fontSize: 34, color: '#22163B', textAlign: 'center' },
+  celebrationTitle: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, color: LT.ink, textAlign: 'center' },
   celebrationSub: { fontFamily: fonts.bodyMedium, fontSize: 16, color: '#664B52', textAlign: 'center' },
   celebrationNote: {
     flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8,
   },
-  celebrationNoteText: { flexShrink: 1, fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: '#15803D' },
+  celebrationNoteText: { flexShrink: 1, fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#15803D' },
   celebrationActions: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 4 },
   celebrationLater: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  celebrationLaterText: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: '#664B52', textAlign: 'center' },
-  audioCard: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, borderWidth: 1, borderColor: '#EEF2FF' },
-  audioIcon: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 4, borderBottomColor: '#3730A3' },
+  celebrationLaterText: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: '#664B52', textAlign: 'center' },
+  audioCard: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, borderWidth: 1, borderColor: LT.accentTint },
+  audioIcon: { width: 58, height: 58, borderRadius: 29, backgroundColor: LT.accent, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 4, borderBottomColor: LT.accentDeep },
   wave: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 40 },
-  waveBar: { width: 3, borderRadius: 2, backgroundColor: '#C7D2FE' },
-  audioHint: { fontFamily: fonts.bodyRegular, fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
+  waveBar: { width: 3, borderRadius: 2, backgroundColor: LT.accentLine },
+  audioHint: { fontFamily: fonts.bodyRegular, fontSize: 12, color: LT.muted, textAlign: 'center', marginTop: 6 },
   readHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
-  readArtWrap: { width: 72, height: 72, borderRadius: 36, padding: 3, backgroundColor: '#EEF2FF' },
+  readArtWrap: { width: 72, height: 72, borderRadius: 36, padding: 3, backgroundColor: LT.accentTint },
   readArt: { width: 66, height: 66, borderRadius: 33 },
-  readPlay: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EEF2FF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  readPlayText: { fontFamily: fonts.headingBold, fontSize: 13, color: colors.brand },
+  readPlay: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: LT.accentTint, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  readPlayText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.accent },
   readLine: { paddingVertical: 6, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 12 },
-  dictCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, borderWidth: 1, borderColor: '#EEF2FF' },
-  dictWord: { fontFamily: fonts.bodyMedium, fontSize: 20, color: colors.textHeading },
+  dictCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, borderWidth: 1, borderColor: LT.accentTint },
+  dictWord: { fontFamily: fonts.bodyMedium, fontSize: 22, letterSpacing: -0.4, color: LT.ink },
   dictAnswer: { fontFamily: fonts.headingBold, textDecorationLine: 'underline' },
-  dictInput: { fontFamily: fonts.headingBold, fontSize: 20, color: colors.brand, borderBottomWidth: 2, borderBottomColor: colors.brand, paddingVertical: 2, paddingHorizontal: 4 },
+  dictInput: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, color: LT.accent, borderBottomWidth: 2, borderBottomColor: LT.accent, paddingVertical: 2, paddingHorizontal: 4 },
   translateInput: {
     minHeight: 120,
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: '#E2E8F0',
+    borderColor: LT.line,
     padding: 16,
     fontFamily: fonts.bodyMedium,
     fontSize: 18,
-    color: colors.textHeading,
+    color: LT.ink,
     textAlignVertical: 'top',
   },
   sayDots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  sayDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#E2E8F0' },
+  sayDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: LT.line },
   sayDotDone: { backgroundColor: '#22C55E' },
-  sayDotNow: { backgroundColor: colors.brand, transform: [{ scale: 1.3 }] },
+  sayDotNow: { backgroundColor: LT.accent, transform: [{ scale: 1.3 }] },
   sayWordBig: { fontSize: 38, lineHeight: 46 },
 });
 

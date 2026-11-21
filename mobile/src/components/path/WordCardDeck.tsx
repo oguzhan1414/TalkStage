@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { LT } from './lessonTheme';
 
 /**
  * A deck of word cards for the lesson's word steps ("Yeni kelime", "Bu ne?").
@@ -15,7 +16,7 @@ type Tone = 'ok' | 'bad' | 'none';
 type Face = { front: ReactNode; back?: ReactNode; flipped: boolean; tone: Tone };
 
 const RADIUS = 28;
-const BACK_COLORS = ['#FDE7C8', '#E0E7FF'];
+const BACK_COLORS = ['#FDE7C8', LT.accentTint];
 // Rest poses of the cards behind: [rotate (deg), translateX, translateY, scale].
 const POSE_1 = [-5, -8, 12, 0.95] as const;
 const POSE_2 = [6, 10, 22, 0.9] as const;
@@ -23,7 +24,7 @@ const POSE_2 = [6, 10, 22, 0.9] as const;
 const TONE_FACE: Record<Tone, { bg: string; border: string }> = {
   ok: { bg: '#ECFDF5', border: '#34D399' },
   bad: { bg: '#FFF7ED', border: '#FBBF24' },
-  none: { bg: '#FFFFFF', border: '#E2E8F0' },
+  none: { bg: '#FFFFFF', border: LT.line },
 };
 
 export function WordCardDeck({
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
     left: 0,
     borderWidth: 3,
     borderColor: '#FFFFFF',
-    shadowColor: '#0F172A',
+    shadowColor: LT.ink,
     shadowOpacity: 0.08,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -233,11 +234,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderBottomWidth: 5,
-    borderColor: '#E2E8F0',
+    borderColor: LT.line,
     alignItems: 'center',
     justifyContent: 'center',
     backfaceVisibility: 'hidden',
-    shadowColor: '#0F172A',
+    shadowColor: LT.ink,
     shadowOpacity: 0.12,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },

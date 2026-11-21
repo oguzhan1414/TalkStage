@@ -10,8 +10,9 @@ import { mivoReact } from '../../lib/mivoBus';
 import { playSfx } from '../../lib/sfx';
 import { colors, fonts } from '../../theme/tokens';
 import { FadeIn } from './anim';
+import { LT } from './lessonTheme';
 
-const PURPLE = '#7C3AED';
+const ACCENT = LT.accent;
 
 function shuffle<T>(list: T[]): T[] {
   const a = [...list];
@@ -124,11 +125,11 @@ type Look = 'idle' | 'picked' | 'ok' | 'bad' | 'done';
 
 /** Colours of each state: fill, frame, the thick bottom edge (the "key" depth) and the text. */
 const LOOKS: Record<Look, { bg: string; border: string; edge: string; text: string }> = {
-  idle: { bg: '#FFFFFF', border: '#E5E7EB', edge: '#D1D5DB', text: colors.textHeading },
-  picked: { bg: '#F3EEFF', border: '#A78BFA', edge: PURPLE, text: '#6D28D9' },
+  idle: { bg: '#FFFFFF', border: '#E5E7EB', edge: '#D1D5DB', text: LT.ink },
+  picked: { bg: LT.accentTint, border: LT.accentLine, edge: ACCENT, text: LT.accentDeep },
   ok: { bg: '#DCFCE7', border: '#4ADE80', edge: '#16A34A', text: '#15803D' },
   bad: { bg: '#FFE4E6', border: '#FB7185', edge: '#E11D48', text: '#BE123C' },
-  done: { bg: '#FFFFFF', border: '#EEF0F3', edge: '#EEF0F3', text: '#CBD5E1' },
+  done: { bg: '#FFFFFF', border: LT.lineSoft, edge: LT.lineSoft, text: LT.lineStrong },
 };
 const EDGE = 5;
 

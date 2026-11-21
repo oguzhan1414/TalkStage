@@ -8,6 +8,7 @@ import { t } from '../../i18n';
 import { haptics } from '../../lib/haptics';
 import { colors, fonts } from '../../theme/tokens';
 import { PopIn } from './anim';
+import { LT } from './lessonTheme';
 
 /** Room the floating exit button takes at the bottom of a lesson page (add it to the scroll padding). */
 export const EXIT_SPACE = 92;
@@ -38,7 +39,7 @@ export function ExitButton({ onExit, confirm, inline }: { onExit: () => void; co
         {inline ? (
           <Ionicons name="close" size={24} color="#6B6890" />
         ) : (
-          <Ionicons name="exit-outline" size={28} color={colors.textHeading} style={{ transform: [{ scaleX: -1 }] }} />
+          <Ionicons name="exit-outline" size={28} color={LT.ink} style={{ transform: [{ scaleX: -1 }] }} />
         )}
       </Pressable>
 
@@ -86,22 +87,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: 5,
     borderColor: '#E6EAF2',
   },
-  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  overlay: { flex: 1, backgroundColor: 'rgba(34,34,34,0.5)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 360, backgroundColor: '#FFFFFF', borderRadius: 28, padding: 22, alignItems: 'center' },
   mivo: { width: 96, height: 96, marginTop: -4 },
-  title: { fontFamily: fonts.headingBold, fontSize: 22, color: colors.textHeading, marginTop: 6 },
-  text: { fontFamily: fonts.bodyMedium, fontSize: 14.5, lineHeight: 21, color: colors.textBody, textAlign: 'center', marginTop: 6 },
+  title: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, color: LT.ink, marginTop: 6 },
+  text: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: LT.body, textAlign: 'center', marginTop: 6 },
   stay: {
     alignSelf: 'stretch',
-    backgroundColor: colors.brand,
+    backgroundColor: LT.accent,
     borderRadius: 18,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 18,
     borderBottomWidth: 4,
-    borderBottomColor: '#3730A3',
+    borderBottomColor: LT.accentDeep,
   },
-  stayText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
+  stayText: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: '#FFFFFF' },
   leave: { paddingVertical: 12, marginTop: 4 },
-  leaveText: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.error },
+  leaveText: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: colors.error },
 });

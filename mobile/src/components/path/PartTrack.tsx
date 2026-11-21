@@ -5,6 +5,7 @@ import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 
 import { partBadgeImages } from '../../assets/images';
 import { fonts } from '../../theme/tokens';
+import { LT } from './lessonTheme';
 
 /**
  * The lesson's one progress strip, shown from the first part to the last: three indigo segments (words, grammar, practice),
@@ -55,7 +56,7 @@ export function Segment({ fill }: { fill: number }) {
   return (
     <View style={styles.segment}>
       <Animated.View style={[styles.segmentFill, { width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}>
-        <LinearGradient colors={['#6366F1', '#8B5CF6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={LT.grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         <View style={styles.segmentGloss} />
       </Animated.View>
     </View>
@@ -67,10 +68,10 @@ const styles = StyleSheet.create({
   badge: { width: 26, height: 26 },
   track: { flex: 1, flexDirection: 'row', gap: 5 },
   // Indigo-to-violet bars on a soft lilac track; gold is kept for rewards (stars, XP, the streak flame).
-  segment: { flex: 1, height: 12, borderRadius: 6, backgroundColor: '#E4E1F5', overflow: 'hidden' },
+  segment: { flex: 1, height: 12, borderRadius: 6, backgroundColor: LT.lineSoft, overflow: 'hidden' },
   segmentFill: { height: '100%', borderRadius: 6, overflow: 'hidden' },
   segmentGloss: { position: 'absolute', left: 4, right: 4, top: 2.5, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)' },
-  shine: { position: 'absolute', left: -4, right: -4, top: -5, bottom: -5, borderRadius: 10, backgroundColor: 'rgba(196,181,253,0.55)' },
+  shine: { position: 'absolute', left: -4, right: -4, top: -5, bottom: -5, borderRadius: 10, backgroundColor: 'rgba(255,194,205,0.55)' },
   flame: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -82,5 +83,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FED7AA',
   },
-  flameText: { fontFamily: fonts.headingBold, fontSize: 13.5, color: '#C2410C' },
+  flameText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#C2410C' },
 });
