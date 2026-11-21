@@ -8,7 +8,9 @@ import { haptics } from '../../lib/haptics';
 import { usePathVoice } from '../../lib/pathVoice';
 import { playSfx } from '../../lib/sfx';
 import { colors, fonts } from '../../theme/tokens';
-import { FadeIn, usePop, useShake } from './anim';
+import { FadeIn } from './anim';
+
+const PURPLE = '#7C3AED';
 
 function shuffle<T>(list: T[]): T[] {
   const a = [...list];
@@ -42,8 +44,8 @@ function waveOf(text: string): number[] {
 
 /**
  * Two columns to match: English words (or, with `audio`, their sound) on the left and their meanings on the right.
- * Tap one on each side. A right pair flashes green, springs and fades with a pop; a wrong one shakes red with a soft
- * bump. The cards grow with the screen so the game fills it. `onDone(mistakes)` fires when every pair is matched.
+ * Tap one on each side. A picked card gets a purple frame; a right pair hops together and fades to a quiet, passive
+ * card in the same place; a wrong pair flushes red for a moment and goes back to normal. The cards grow with the screen so the game fills it. `onDone(mistakes)` fires when every pair is matched.
  */
 export function WordMatch({ words, onDone, audio }: { words: PathWord[]; onDone: (mistakes: number) => void; audio?: boolean }) {
   const { height } = useWindowDimensions();
@@ -138,63 +140,70 @@ function Cell({
   locked: boolean;
   onPress: () => void;
 }) {
-  const shake = useShake();
-  const pop = usePop(1.08);
-  // 0 → plain, 1 → green flash; after the flash the card settles to a faded green.
-  const glow = useRef(new Animated.Value(0)).current;
-  const fade = useRef(new Animated.Value(1)).current;
+  // Right pair: both cards hop at the same moment, then fade to a quiet, passive card in the same place.
+  const hop = useRef(new Animated.Value(0)).current;
+  const fade = useRef(new Animated.Value(0)).current;
+  // Wrong pair: a short red flush that eases back to normal.
+  const red = useRef(new Animated.Value(0)).current;
+  const [flushing, setFlushing] = useState(false);
   useEffect(() => {
-    if (wrong) shake.shake();
+    if (wrong) {
+      setFlushing(true);
+      Animated.timing(red, { toValue: 1, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+    } else if (flushing) {
+      Animated.timing(red, { toValue: 0, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => setFlushing(false));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wrong]);
   useEffect(() => {
     if (!done) return;
-    pop.pop();
     Animated.sequence([
-      Animated.timing(glow, { toValue: 1, duration: 140, useNativeDriver: false }),
-      Animated.delay(260),
-      Animated.parallel([
-        Animated.timing(glow, { toValue: 0.35, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: false }),
-        Animated.timing(fade, { toValue: 0.45, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: false }),
-      ]),
+      Animated.timing(hop, { toValue: -12, duration: 130, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.spring(hop, { toValue: 0, friction: 5, tension: 180, useNativeDriver: true }),
     ]).start();
+    Animated.timing(fade, { toValue: 1, duration: 360, delay: 280, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
   const doneStyle = {
-    backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ['#FFFFFF', '#DCFCE7'] }),
-    borderColor: glow.interpolate({ inputRange: [0, 1], outputRange: ['#E6EAF2', '#4ADE80'] }),
-    opacity: fade,
+    backgroundColor: fade.interpolate({ inputRange: [0, 1], outputRange: ['#F5F3FF', '#F1F5F9'] }),
+    borderColor: fade.interpolate({ inputRange: [0, 1], outputRange: ['#A78BFA', '#E2E8F0'] }),
+    opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0.45] }),
   };
-  const tint = wrong ? colors.error : picked ? colors.brand : '#3B82F6';
+  const redStyle = {
+    backgroundColor: red.interpolate({ inputRange: [0, 1], outputRange: ['#FFFFFF', '#FFE4E6'] }),
+    borderColor: red.interpolate({ inputRange: [0, 1], outputRange: ['#E6EAF2', '#FB7185'] }),
+    borderBottomColor: red.interpolate({ inputRange: [0, 1], outputRange: ['#E6EAF2', colors.error] }),
+  };
+  const tint = wrong ? colors.error : picked ? PURPLE : '#3B82F6';
 
   return (
     <FadeIn delay={60 + index * 60}>
-      <Animated.View style={shake.style}>
-        <Animated.View style={pop.style}>
+      <Animated.View style={{ transform: [{ translateY: hop }] }}>
+        <View>
           <Pressable disabled={done || locked} onPress={onPress} accessibilityRole="button" accessibilityLabel={wave ? undefined : label}>
             <Animated.View
               style={[
                 styles.cell,
                 { height },
                 picked && styles.cellPicked,
-                wrong && styles.cellWrong,
+                (wrong || flushing) && redStyle,
                 done && doneStyle,
               ]}
             >
               {wave && done ? (
                 <View style={styles.audioRow}>
-                  <Ionicons name="volume-high" size={22} color="#16A34A" />
+                  <Ionicons name="volume-high" size={22} color="#94A3B8" />
                   <Text style={[styles.cellText, styles.cellEn, styles.cellTextDone]} numberOfLines={1} adjustsFontSizeToFit>
                     {label}
                   </Text>
                 </View>
               ) : wave ? (
                 <View style={styles.audioRow}>
-                  <Ionicons name="volume-high" size={26} color={done ? '#16A34A' : tint} />
+                  <Ionicons name="volume-high" size={26} color={tint} />
                   <View style={styles.wave}>
                     {wave.map((v, i) => (
-                      <View key={i} style={[styles.waveBar, { height: 6 + v * 30, backgroundColor: done ? '#4ADE80' : tint }]} />
+                      <View key={i} style={[styles.waveBar, { height: 6 + v * 30, backgroundColor: tint }]} />
                     ))}
                   </View>
                 </View>
@@ -205,7 +214,7 @@ function Cell({
               )}
             </Animated.View>
           </Pressable>
-        </Animated.View>
+        </View>
       </Animated.View>
     </FadeIn>
   );
@@ -225,11 +234,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 10,
   },
-  cellPicked: { borderColor: '#60A5FA', borderBottomColor: '#3B82F6', backgroundColor: '#EFF6FF' },
-  cellWrong: { borderColor: '#FB7185', borderBottomColor: colors.error, backgroundColor: '#FFF1F2' },
+  // Selected: a purple frame.
+  cellPicked: { borderColor: '#A78BFA', borderBottomColor: PURPLE, backgroundColor: '#F5F3FF' },
   cellText: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.textHeading, textAlign: 'center' },
   cellEn: { fontFamily: fonts.headingBold },
-  cellTextDone: { color: '#15803D' },
+  cellTextDone: { color: '#64748B' },
   audioRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   wave: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 40 },
   waveBar: { width: 4, borderRadius: 2 },
