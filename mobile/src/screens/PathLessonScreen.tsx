@@ -37,6 +37,8 @@ import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
 import { WordCardDeck } from '../components/path/WordCardDeck';
+import { WelcomeMivo } from '../components/onboarding/WelcomeMivo';
+import { Confetti } from '../components/path/Confetti';
 import { ComboToast, MapMoment, MivoCheer, RewardLayer } from '../components/path/LessonStage';
 import { StarBuddy, type BuddyStage } from '../components/path/StarBuddy';
 import { MivoFace } from '../components/MivoFace';
@@ -595,71 +597,44 @@ function PartIntro({ part, minutes, onGo }: { part: number; minutes: number; onG
 
 function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode; art?: number; partsDone: number; onStart: (part: number) => void }) {
   const { width, height } = useWindowDimensions();
-  const heroH = Math.round(Math.min(height * 0.44, width * 1.02));
-  // The home's round medallion opens into the full-width picture.
-  const open = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(open, { toValue: 1, duration: 620, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [open]);
-  const drift = useLoop(true, 12000, true);
+  const cardSize = Math.round(Math.min(width - 120, height * 0.34, 320));
   const nextPart = Math.min(partsDone, 2);
   const allDone = partsDone >= 3;
   const names = PART_NAMES();
   const minutes = partMinutes(episode);
+  // Mivo greets on his card (wave, "Hey!", a wink, arms open); the start button rises when he says "Get Started!".
+  const cta = useRef(new Animated.Value(0)).current;
+  const [celebrate, setCelebrate] = useState(0);
+  const starting = useRef(false);
+  const showButton = () => Animated.spring(cta, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
+  const start = () => {
+    if (starting.current) return;
+    starting.current = true;
+    setCelebrate(Date.now());
+    setTimeout(() => onStart(allDone ? 0 : nextPart), 650);
+  };
 
   return (
     <>
-      <View style={[styles.hero, { height: heroH }]}>
-        <Animated.View
-          style={[
-            styles.heroClip,
-            {
-              borderRadius: open.interpolate({ inputRange: [0, 1], outputRange: [heroH / 2, 0] }),
-              transform: [{ scale: open.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
-            },
-          ]}
-        >
-          {art ? (
-            <Animated.Image
-              source={art}
-              style={{ width, height: heroH, transform: [{ scale: drift.interpolate({ inputRange: [0, 1], outputRange: [1.02, 1.08] }) }] }}
-              resizeMode="cover"
-            />
-          ) : (
-            <LinearGradient colors={['#6366F1', '#8B5CF6']} style={[StyleSheet.absoluteFill, styles.coverFallback]}>
-              <Image source={mivoHomeImages.lessonGuide} style={{ width: heroH * 0.7, height: heroH * 0.7 }} resizeMode="contain" />
-            </LinearGradient>
-          )}
-        </Animated.View>
-        {/* the picture melts into the floor */}
-        <LinearGradient colors={['rgba(246,245,253,0)', FLOOR]} style={[styles.heroFade, { height: heroH * 0.32 }]} />
-      </View>
-
-      <FadeIn delay={260} style={styles.coverText}>
-        <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
-        <Text style={styles.coverTitle}>{loc(episode.title)}</Text>
-        <Text style={styles.coverLine} numberOfLines={2}>
-          {loc(episode.grammar)} · {t("~{{n}} dk", { n: episode.minutes })}
-        </Text>
-      </FadeIn>
-
-      {/* Mivo greets and says what the lesson is for */}
-      <FadeIn delay={340} style={styles.greet}>
-        <Image source={MIVO_FACE} style={styles.greetFace} resizeMode="contain" />
-        <View style={styles.greetBubble}>
-          <View style={styles.greetTail} />
-          <Text style={styles.greetText}>
-            {allDone
-              ? t("Bu bölümü bitirdin! İstersen bir tur daha atalım.")
-              : partsDone > 0
-                ? t("Kaldığın yerden devam! {{n}} kısım kaldı.", { n: 3 - partsDone })
-                : t("Hazır mısın? {{m}} dakikada bu bölümü birlikte bitiriyoruz.", { m: episode.minutes })}
+      <FadeIn delay={80} style={styles.coverHead}>
+        {art ? <Image source={art} style={styles.coverThumb} resizeMode="cover" /> : null}
+        <View style={{ flexShrink: 1 }}>
+          <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
+          <Text style={styles.coverTitle} numberOfLines={2}>
+            {loc(episode.title)}
+          </Text>
+          <Text style={styles.coverLine} numberOfLines={1}>
+            {loc(episode.grammar)} · {t("~{{n}} dk", { n: episode.minutes })}
           </Text>
         </View>
       </FadeIn>
 
+      <View style={{ alignItems: 'center' }}>
+        <WelcomeMivo size={cardSize} pace={0.4} celebrate={celebrate} onReady={showButton} />
+      </View>
+
       {/* the three parts as stops on a line */}
-      <FadeIn delay={420}>
+      <FadeIn delay={500}>
         <View style={styles.stops}>
           <View style={styles.stopsLine} />
           {[0, 1, 2].map((i) => {
@@ -678,9 +653,15 @@ function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode;
         </View>
       </FadeIn>
 
-      <FadeIn delay={560}>
-        <NextButton label={allDone ? t("Baştan başla") : partsDone > 0 ? t("Devam et") : t("Hadi başlayalım!")} onPress={() => onStart(allDone ? 0 : nextPart)} />
-      </FadeIn>
+      <Animated.View
+        style={{
+          opacity: cta,
+          transform: [{ translateY: cta.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }, { scale: cta.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
+        }}
+      >
+        <NextButton label={allDone ? t("Baştan başla") : partsDone > 0 ? t("Devam et") : t("Hadi başlayalım!")} onPress={start} />
+      </Animated.View>
+      {celebrate ? <Confetti key={celebrate} count={36} /> : null}
     </>
   );
 }
@@ -2351,6 +2332,8 @@ const styles = StyleSheet.create({
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   coverFallback: { alignItems: 'center', justifyContent: 'flex-end' },
   coverText: { alignItems: 'center', marginTop: -28 },
+  coverHead: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 4 },
+  coverThumb: { width: 64, height: 64, borderRadius: 18, borderWidth: 3, borderColor: '#FFFFFF' },
   coverKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.2, color: colors.brand, textTransform: 'uppercase' },
   coverTitle: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: colors.textHeading, textAlign: 'center', marginTop: 4 },
   greet: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },

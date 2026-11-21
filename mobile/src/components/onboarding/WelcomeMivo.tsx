@@ -35,8 +35,11 @@ export function WelcomeMivo({
   size,
   celebrate,
   onReady,
+  pace = 1,
 }: {
   size: number;
+  /** Speeds the opening up (0.4 = 2.5× faster), for places seen every day such as a lesson cover. */
+  pace?: number;
   /** Change it to play the fist pump again (the start button was pressed). */
   celebrate: number;
   /** The "Get Started!" pose has come: the real start button can appear. */
@@ -94,7 +97,7 @@ export function WelcomeMivo({
     preloadSfx();
     Animated.spring(enter, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }).start();
     Animated.loop(Animated.timing(twinkle, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true })).start();
-    INTRO.forEach((b) => timers.current.push(setTimeout(() => show(b.frame, b.move), b.at)));
+    INTRO.forEach((b) => timers.current.push(setTimeout(() => show(b.frame, b.move), b.at * pace)));
     // After the opening he keeps waving every few seconds.
     const wave = setInterval(() => {
       show(1, 'squash');
