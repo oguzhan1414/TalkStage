@@ -37,7 +37,7 @@ import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
 import { WordCardDeck } from '../components/path/WordCardDeck';
-import { ComboToast, PartStage, RewardLayer } from '../components/path/LessonStage';
+import { ComboToast, MapMoment, MivoCheer, RewardLayer } from '../components/path/LessonStage';
 import { StarBuddy, type BuddyStage } from '../components/path/StarBuddy';
 import { MivoFace } from '../components/MivoFace';
 import { mivoReact } from '../lib/mivoBus';
@@ -104,6 +104,15 @@ function partPhases(e: PathEpisode): Phase[][] {
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const MIVO_FACE = require('../../assets/images/companion/mivo/mivo_face.webp');
+/** What each part gives the learner, said on the map moment before it. */
+function partGain(e: PathEpisode, part: number): string {
+  if (part === 0) {
+    const sample = e.words.slice(0, 3).map((w) => w.en).join(', ');
+    return t("{{n}} yeni kelime: {{w}}…", { n: e.words.length, w: sample });
+  }
+  if (part === 1) return t("Bu kalıbı kuracaksın: {{g}}", { g: loc(e.grammar) });
+  return t("“{{title}}” hikâyesini okuyup Mivo'yla konuşacaksın.", { title: loc(e.title) });
+}
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 /** Rough minutes of each part, from the episode's total. */
 const partMinutes = (e: PathEpisode) => [2, 2, Math.max(2, e.minutes - 4)];
@@ -158,12 +167,20 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   const [run, setRun] = useState(0);
   const [shineKey, setShineKey] = useState(0);
   const [combo, setCombo] = useState<{ n: number; key: number } | null>(null);
+  const [cheer, setCheer] = useState<{ text: string; key: number } | null>(null);
+  const wrongRun = useRef(0);
   const tally = (firstTry: boolean) => {
     score.current.total += 1;
     if (firstTry) score.current.right += 1;
     const n = firstTry ? run + 1 : 0;
     setRun(n);
     if (n === 3 || n === 5 || n === 8 || (n > 8 && n % 5 === 0)) setCombo({ n, key: Date.now() });
+    // Mivo pops up now and then: the first right answer, a long run, or two misses in a row.
+    wrongRun.current = firstTry ? 0 : wrongRun.current + 1;
+    const pick = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)];
+    if (firstTry && score.current.right === 1) setCheer({ text: t("İlk doğru! Harika başlangıç."), key: Date.now() });
+    else if (n === 5 || n === 10) setCheer({ text: pick([t("Durdurulamıyorsun!"), t("Bu iş sende!"), t("Müthiş gidiyorsun!")]), key: Date.now() });
+    else if (wrongRun.current === 2) setCheer({ text: pick([t("Olsun, birlikte çözeriz."), t("Yavaş yavaş, acele yok."), t("Hata yapmak öğrenmenin parçası!")]), key: Date.now() });
     if (n === 5 || n === 8 || (n > 8 && n % 5 === 0)) {
       setShineKey(Date.now());
       setTimeout(() => playSfx('combo'), 450);
@@ -315,7 +332,17 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
       <SheetHost api={sheetApi} bottomInset={insets.bottom} />
       {inLesson ? <RewardLayer /> : null}
       <ComboToast combo={combo} />
-      {screen === 'intro' ? <PartStage key={part} part={part} minutes={partMinutes(episode)[part]} onGo={() => setScreen(phases[part][0])} /> : null}
+      <MivoCheer cheer={cheer} />
+      {screen === 'intro' ? (
+        <MapMoment
+          key={part}
+          part={part}
+          names={PART_NAMES()}
+          minutes={partMinutes(episode)[part]}
+          gain={partGain(episode, part)}
+          onGo={() => setScreen(phases[part][0])}
+        />
+      ) : null}
     </SafeAreaView>
     </SheetCtx.Provider>
   );

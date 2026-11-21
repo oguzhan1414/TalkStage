@@ -3910,5 +3910,15 @@
   "+{{n}} kelime tekrar listende": "+{{n}} palabras en tu lista de repaso",
   "Bu bölümü bitirdin! İstersen bir tur daha atalım.": "¡Terminaste esta lección! ¿Otra ronda?",
   "Kaldığın yerden devam! {{n}} kısım kaldı.": "¡Sigue donde lo dejaste! Quedan {{n}} partes.",
-  "Hazır mısın? {{m}} dakikada bu bölümü birlikte bitiriyoruz.": "¿Listo? Terminamos esta lección juntos en {{m}} minutos."
+  "Hazır mısın? {{m}} dakikada bu bölümü birlikte bitiriyoruz.": "¿Listo? Terminamos esta lección juntos en {{m}} minutos.",
+  "İlk doğru! Harika başlangıç.": "¡Primera correcta! Gran comienzo.",
+  "Durdurulamıyorsun!": "¡Eres imparable!",
+  "Bu iş sende!": "¡Lo tienes!",
+  "Müthiş gidiyorsun!": "¡Lo estás haciendo genial!",
+  "Olsun, birlikte çözeriz.": "Tranquilo, lo resolvemos juntos.",
+  "Yavaş yavaş, acele yok.": "Paso a paso, sin prisa.",
+  "Hata yapmak öğrenmenin parçası!": "¡Equivocarse es parte de aprender!",
+  "{{n}} yeni kelime: {{w}}…": "{{n}} palabras nuevas: {{w}}…",
+  "Bu kalıbı kuracaksın: {{g}}": "Vas a construir esta estructura: {{g}}",
+  "“{{title}}” hikâyesini okuyup Mivo'yla konuşacaksın.": "Vas a leer «{{title}}» y hablar con Mivo."
 }
