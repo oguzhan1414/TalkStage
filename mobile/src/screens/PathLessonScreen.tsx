@@ -29,7 +29,6 @@ import { LottieMoment } from '../components/LottieMoment';
 import { lottieAnims } from '../assets/lottie';
 import { useNavigation } from '@react-navigation/native';
 import { FadeIn, PageIn, PopIn, useLoop, usePop, useShake } from '../components/path/anim';
-import { Confetti } from '../components/path/Confetti';
 import { SpeakerAvatar } from '../components/path/SpeakerAvatar';
 import { castOf } from '../assets/cast';
 import { EXIT_SPACE, ExitButton } from '../components/path/ExitButton';
@@ -37,6 +36,7 @@ import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
 import { WordCardDeck } from '../components/path/WordCardDeck';
+import { StarBuddy, type BuddyStage } from '../components/path/StarBuddy';
 import { MivoFace } from '../components/MivoFace';
 import { mivoReact } from '../lib/mivoBus';
 import { ROLE_COLORS, TapSentenceOrder } from '../components/reading/TapSentenceOrder';
@@ -74,6 +74,13 @@ import { KeyboardScroll } from '../components/KeyboardSafe';
  */
 type Phase = 'pick' | 'match' | 'listen' | 'type' | 'save' | 'tip' | 'table' | 'practice' | 'drills' | 'mivo';
 type Screen = 'cover' | 'intro' | 'done' | Phase;
+type Celebration = { before: BuddyStage; after: BuddyStage };
+
+function buddyStage(stars: number): BuddyStage {
+  if (stars >= 3) return 3;
+  if (stars >= 2) return 2;
+  return stars >= 1 ? 1 : 0;
+}
 
 const shuffle = <T,>(list: T[]): T[] => {
   const a = [...list];
@@ -113,7 +120,7 @@ export function PathLessonScreen({ navigation, route }: PathLessonScreenProps) {
       </SafeAreaView>
     );
   }
-  return <Lesson stepId={found.step.id} episode={found.step.episode} art={stepArt(found)} onExit={() => navigation.goBack()} />;
+  return <Lesson key={found.step.id} stepId={found.step.id} episode={found.step.episode} art={stepArt(found)} onExit={() => navigation.goBack()} />;
 }
 
 function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: PathEpisode; art?: number; onExit: () => void }) {
@@ -134,7 +141,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   }, []);
 
   useEffect(() => {
-    loadPathProgress().then((p) => setPartsDone(Math.min(3, starsOf(p, stepId))));
+    loadPathProgress().then((p) => setPartsDone((done) => Math.max(done, buddyStage(starsOf(p, stepId)))));
   }, [stepId]);
 
   useEffect(() => {
@@ -160,14 +167,16 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
     mivoReact(firstTry);
     tally(firstTry);
   };
-  /** The part just finished (1 or 2): its card rises over the last screen. */
-  const [partCard, setPartCard] = useState<number | null>(null);
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const finishingPart = useRef(false);
+  const partCard = celebration && part < 2 ? part + 1 : null;
   const report = (i: number, n: number) => setSub(n ? i / n : 0);
   /** New content was added at the bottom (a sentence, the answer panel): bring it into view. */
   const toEnd = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
 
   const startPart = (p: number) => {
-    setPartCard(null);
+    setCelebration(null);
+    finishingPart.current = false;
     setPart(p);
     setScreen('intro');
   };
@@ -175,10 +184,18 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
     const list = phases[part];
     const i = list.indexOf(screen as Phase);
     if (i >= 0 && i + 1 < list.length) setScreen(list[i + 1]);
-    else {
-      setPartsDone((d) => Math.max(d, part + 1));
-      if (part === 2) setScreen('done');
-      else setPartCard(part + 1);
+    else if (!finishingPart.current) {
+      finishingPart.current = true;
+      void recordPart(stepId, part + 1).then(({ before, after }) => {
+        const result = {
+          before: buddyStage(Math.max(partsDone, before)),
+          after: buddyStage(Math.max(partsDone, after)),
+        };
+        setPartsDone((done) => Math.max(done, result.after));
+        setCelebration(result);
+        if (result.after > result.before) haptics.success();
+        if (part === 2) setScreen('done');
+      });
     }
   };
 
@@ -259,15 +276,15 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
             <DrillsStep episode={episode} art={art} tally={tallyReact} report={report} onAnswered={toEnd} onDone={next} />
           ) : screen === 'mivo' ? (
             <MivoSayStep sentence={mivoSentence(episode)} report={report} onNext={next} />
-          ) : (
-            <DoneStep stepId={stepId} episode={episode} art={art} right={score.current.right} total={score.current.total} onExit={onExit} />
-          )}
+          ) : screen === 'done' && celebration ? (
+            <DoneStep stepId={stepId} episode={episode} celebration={celebration} right={score.current.right} total={score.current.total} onExit={onExit} />
+          ) : null}
         </PageIn>
       </KeyboardScroll>
       {partCard || screen === 'done' ? null : <ExitButton onExit={onExit} confirm={inPart >= 0 || screen === 'intro'} />}
-      {partCard ? (
+      {partCard && celebration ? (
         <PartCard
-          stepId={stepId}
+          celebration={celebration}
           part={partCard}
           nextMinutes={partMinutes(episode)[partCard]}
           onNext={() => startPart(partCard)}
@@ -1894,20 +1911,17 @@ function MivoSayStep({ sentence, report, onNext }: { sentence: string; report: (
 
 /* ---------------- Between parts / results ---------------- */
 
-/** A part is finished: its star pops, the next part is one tap away (or come back later). */
-/** The end of part 1 or 2: a card rises from the bottom over the last screen, its badge lands, and the strip above
- * is full. One line says what comes next. */
-function PartCard({ stepId, part, nextMinutes, onNext, onLater }: { stepId: string; part: number; nextMinutes: number; onNext: () => void; onLater: () => void }) {
+/** The end of part 1 or 2: celebrate the progress and show what comes next. */
+function PartCard({ celebration, part, nextMinutes, onNext, onLater }: { celebration: Celebration; part: number; nextMinutes: number; onNext: () => void; onLater: () => void }) {
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const names = PART_NAMES();
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    void recordPart(stepId, part);
-    playSfx('complete');
-    haptics.success();
-    Animated.spring(rise, { toValue: 1, friction: 9, tension: 70, useNativeDriver: true }).start();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const entrance = Animated.spring(rise, { toValue: 1, friction: 9, tension: 70, useNativeDriver: true });
+    entrance.start();
+    return () => entrance.stop();
+  }, [rise]);
   const titles = [t("Kelimeler cebinde!"), t("Dil bilgisi tamam!")];
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -1916,17 +1930,13 @@ function PartCard({ stepId, part, nextMinutes, onNext, onLater }: { stepId: stri
         style={[
           styles.partCard,
           { paddingBottom: Math.max(insets.bottom, 16) + 8 },
-          { transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [360, 0] }) }] },
+          { transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] },
         ]}
       >
-        <View style={styles.partCardHead}>
-          <PopIn delay={260} onShow={() => playSfx('star')}>
-            <Image source={partBadgeImages.gold[part - 1]} style={styles.partCardBadge} resizeMode="contain" />
-          </PopIn>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.partCardTitle}>{titles[part - 1]}</Text>
-            <Text style={styles.partCardSub}>{t("Sırada: {{name}} · ~{{n}} dk", { name: names[part], n: nextMinutes })}</Text>
-          </View>
+        <StarBuddy stars={celebration.after} animateFrom={celebration.before} size={Math.min(192, width - 48, height * 0.32)} />
+        <View>
+          <Text style={styles.partCardTitle}>{titles[part - 1]}</Text>
+          <Text style={styles.partCardSub}>{t("Sırada: {{name}} · ~{{n}} dk", { name: names[part], n: nextMinutes })}</Text>
         </View>
         {part === 2 ? (
           <View style={styles.partCardNote}>
@@ -1965,7 +1975,7 @@ export function CountUp({ to, delay = 0, style }: { to: number; delay?: number; 
   return <Text style={style}>+{n}</Text>;
 }
 
-function DoneStep({ stepId, episode, art, right, total, onExit }: { stepId: string; episode: PathEpisode; art?: number; right: number; total: number; onExit: () => void }) {
+function DoneStep({ stepId, episode, celebration, right, total, onExit }: { stepId: string; episode: PathEpisode; celebration: Celebration; right: number; total: number; onExit: () => void }) {
   const queryClient = useQueryClient();
   const saved = useRef(false);
   const { data: profile } = useQuery({ queryKey: ['me'], queryFn: () => api.get<ProfileOut>('/me') });
@@ -2022,9 +2032,6 @@ function DoneStep({ stepId, episode, art, right, total, onExit }: { stepId: stri
   useEffect(() => {
     if (saved.current) return;
     saved.current = true;
-    haptics.success();
-    void recordPart(stepId, 3);
-    playSfx('complete');
     setTimeout(() => preloadStep(nextStepOf(stepId)), 2500);
     postQueued('/progress/log-practice')
       .then(() => queryClient.invalidateQueries({ queryKey: ['me'] }))
@@ -2048,7 +2055,6 @@ function DoneStep({ stepId, episode, art, right, total, onExit }: { stepId: stri
 
   return (
     <View style={styles.done}>
-      <Confetti count={18} />
       {/* Top: what was earned on the left, share and close on the right (no scrolling, no big button) */}
       <View style={styles.doneTop}>
         <FadeIn delay={1700} style={styles.doneTopChips}>
@@ -2075,31 +2081,11 @@ function DoneStep({ stepId, episode, art, right, total, onExit }: { stepId: stri
         </Pressable>
       </View>
 
-      {/* The episode picture as a medallion; the three badges land under it */}
-      <PopIn>
-        <View style={styles.doneMedal}>
-          {art ? <Image source={art} style={styles.doneMedalImg} resizeMode="cover" /> : <Image source={mivoHomeImages.lessonGuide} style={styles.doneMedalImg} resizeMode="contain" />}
-        </View>
-      </PopIn>
+      <StarBuddy stars={celebration.after} animateFrom={celebration.before} />
       <FadeIn delay={250} style={{ alignItems: 'center' }}>
         <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
         <Text style={styles.doneTitle}>{t("Tamamlandı!")}</Text>
       </FadeIn>
-      <View style={styles.doneStars}>
-        {[1, 2, 3].map((n) => (
-          <PopIn
-            key={n}
-            delay={500 + n * 260}
-            onShow={() => {
-              haptics.selection();
-              playSfx('star');
-            }}
-            style={n === 2 ? { marginTop: -8 } : undefined}
-          >
-            <Image source={partBadgeImages.gold[n - 1]} style={n === 2 ? styles.badgeMidDone : styles.badgeSmallDone} resizeMode="contain" />
-          </PopIn>
-        ))}
-      </View>
 
       {/* Progress in the unit: bars rise and the unit bar fills to where this episode brought you */}
       {unitInfo && unitDone ? (
@@ -2403,13 +2389,8 @@ const styles = StyleSheet.create({
   micRec: { backgroundColor: colors.error, borderBottomColor: '#9F1239' },
 
   done: { alignItems: 'center', gap: 11, paddingTop: 4 },
-  doneMedal: { width: 116, height: 116, borderRadius: 58, padding: 6, backgroundColor: '#FDE68A' },
-  doneMedalImg: { width: 104, height: 104, borderRadius: 52, borderWidth: 3, borderColor: '#FFFFFF' },
   doneTitle: { fontFamily: fonts.headingBold, fontSize: 28, color: colors.textHeading, textAlign: 'center' },
   doneSub: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
-  doneStars: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 76 },
-  badgeSmallDone: { width: 54, height: 54 },
-  badgeMidDone: { width: 68, height: 68 },
   doneTop: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 8 },
   doneTopChips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   doneTopBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#EDE7DD' },
@@ -2452,10 +2433,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -6 },
     elevation: 20,
   },
-  partCardHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  partCardBadge: { width: 64, height: 64 },
-  partCardTitle: { fontFamily: fonts.headingBold, fontSize: 22, color: colors.textHeading },
-  partCardSub: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: colors.textMuted, marginTop: 2 },
+  partCardTitle: { fontFamily: fonts.headingBold, fontSize: 22, color: colors.textHeading, textAlign: 'center' },
+  partCardSub: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
   partCardNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   partCardNoteText: { fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: '#15803D' },
   audioCard: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, borderWidth: 1, borderColor: '#EEF2FF' },

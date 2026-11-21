@@ -59,13 +59,15 @@ export async function recordStep(stepId: string, stars: number): Promise<void> {
 }
 
 /** One part of a reading lesson finished (1–3, in order); the third one finishes the step. */
-export async function recordPart(stepId: string, part: number): Promise<void> {
+export async function recordPart(stepId: string, part: number): Promise<{ before: number; after: number }> {
   trackEvent(part >= 3 ? 'lesson_completed' : 'lesson_part_completed', { step_id: stepId, level: stepId.split('-')[0], part });
   if (part >= 3) logLearningEvent('episode', stepId);
   const p = await loadPathProgress();
+  const before = starsOf(p, stepId);
   p.parts = { ...p.parts, [stepId]: Math.max(part, p.parts[stepId] ?? 0) };
   if (part >= 3) p.stars = { ...p.stars, [stepId]: 3 };
   await save(p);
+  return { before, after: starsOf(p, stepId) };
 }
 
 /** Stars to show on a step: its result, or the parts of an unfinished reading lesson. */
