@@ -16,7 +16,7 @@ export const EXIT_SPACE = 92;
  * The big round "leave" button at the bottom left of a lesson. While a part is in progress (`confirm`), it asks
  * first, because the part's answers are not saved until the part is finished.
  */
-export function ExitButton({ onExit, confirm }: { onExit: () => void; confirm: boolean }) {
+export function ExitButton({ onExit, confirm, inline }: { onExit: () => void; confirm: boolean; /** A small X in a header row instead of the floating round button. */ inline?: boolean }) {
   const insets = useSafeAreaInsets();
   const [asking, setAsking] = useState(false);
   return (
@@ -28,11 +28,18 @@ export function ExitButton({ onExit, confirm }: { onExit: () => void; confirm: b
           else onExit();
         }}
         hitSlop={8}
-        style={({ pressed }) => [styles.btn, { bottom: Math.max(insets.bottom, 12) + 14 }, pressed && { transform: [{ scale: 0.94 }] }]}
+        style={({ pressed }) => [
+          inline ? styles.inlineBtn : [styles.btn, { bottom: Math.max(insets.bottom, 12) + 14 }],
+          pressed && { transform: [{ scale: 0.92 }] },
+        ]}
         accessibilityRole="button"
         accessibilityLabel={t("Dersten çık")}
       >
-        <Ionicons name="exit-outline" size={28} color={colors.textHeading} style={{ transform: [{ scaleX: -1 }] }} />
+        {inline ? (
+          <Ionicons name="close" size={24} color="#6B6890" />
+        ) : (
+          <Ionicons name="exit-outline" size={28} color={colors.textHeading} style={{ transform: [{ scaleX: -1 }] }} />
+        )}
       </Pressable>
 
       <Modal visible={asking} transparent animationType="fade" onRequestClose={() => setAsking(false)}>
@@ -65,6 +72,7 @@ export function ExitButton({ onExit, confirm }: { onExit: () => void; confirm: b
 }
 
 const styles = StyleSheet.create({
+  inlineBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   btn: {
     position: 'absolute',
     left: 18,

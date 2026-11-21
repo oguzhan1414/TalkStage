@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { File } from 'expo-file-system';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -19,6 +19,7 @@ import {
   View,
   type StyleProp,
   type TextStyle,
+  type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,7 +32,7 @@ import { useNavigation } from '@react-navigation/native';
 import { FadeIn, PageIn, PopIn, useLoop, usePop, useShake } from '../components/path/anim';
 import { SpeakerAvatar } from '../components/path/SpeakerAvatar';
 import { castOf } from '../assets/cast';
-import { EXIT_SPACE, ExitButton } from '../components/path/ExitButton';
+import { ExitButton } from '../components/path/ExitButton';
 import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
@@ -104,7 +105,8 @@ const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 /** Rough minutes of each part, from the episode's total. */
 const partMinutes = (e: PathEpisode) => [2, 2, Math.max(2, e.minutes - 4)];
 /** The warm floor the lesson sits on (the same family as the home's cream ground). */
-const FLOOR = '#FBF7F1';
+/** Lesson floor: a clean white with a hint of lilac (indigo is the lesson colour; gold is kept for rewards). */
+const FLOOR = '#F6F5FD';
 
 export function PathLessonScreen({ navigation, route }: PathLessonScreenProps) {
   const found = findStep(route.params.stepId);
@@ -171,8 +173,10 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   const finishingPart = useRef(false);
   const partCard = celebration && part < 2 ? part + 1 : null;
   const report = (i: number, n: number) => setSub(n ? i / n : 0);
-  /** New content was added at the bottom (a sentence, the answer panel): bring it into view. */
-  const toEnd = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
+  /** The answer panel now rises over the bottom of the screen (SheetHost), so the page itself never scrolls away. */
+  const toEnd = () => {};
+  const sheetApi = useRef<SheetApi>({ set: () => {} });
+  const sheetCtx = useMemo<SheetApi>(() => ({ set: (node) => sheetApi.current.set(node) }), []);
 
   const startPart = (p: number) => {
     setCelebration(null);
@@ -216,27 +220,36 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   }
 
   return (
+    <SheetCtx.Provider value={sheetCtx}>
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      {inLesson ? (
+      {/* One header for the whole lesson: leave on the left, the part strip in the middle, sound on the right. */}
+      {screen === 'done' ? null : (
         <View style={styles.header}>
-          <PartTrack part={part} value={barValue} partsDone={partsDone} run={run} shineKey={shineKey} />
-          <Pressable
-              onPress={() => setMuted(!muted)}
-              hitSlop={8}
-              style={styles.muteBtn}
-              accessibilityRole="button"
-              accessibilityLabel={muted ? t("Sesleri aç") : t("Sesleri kapat")}
-            >
-              <Ionicons name={muted ? 'volume-mute' : 'volume-medium'} size={18} color={muted ? colors.textMuted : colors.brand} />
-          </Pressable>
+          <ExitButton inline onExit={onExit} confirm={inPart >= 0 || screen === 'intro'} />
+          {inLesson ? (
+            <>
+              <PartTrack part={part} value={barValue} partsDone={partsDone} run={run} shineKey={shineKey} />
+              <Pressable
+                onPress={() => setMuted(!muted)}
+                hitSlop={8}
+                style={styles.muteBtn}
+                accessibilityRole="button"
+                accessibilityLabel={muted ? t("Sesleri aç") : t("Sesleri kapat")}
+              >
+                <Ionicons name={muted ? 'volume-mute' : 'volume-medium'} size={18} color={muted ? colors.textMuted : colors.brand} />
+              </Pressable>
+            </>
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
         </View>
-      ) : null}
+      )}
 
       <KeyboardScroll
         ref={scrollRef}
         bottomOffset={110}
         style={{ flex: 1 }}
-        contentContainerStyle={[styles.body, { paddingBottom: Math.max(insets.bottom, 16) + (screen === 'done' ? 0 : EXIT_SPACE) }]}
+        contentContainerStyle={[styles.body, { paddingBottom: Math.max(insets.bottom, 16) + (screen === 'done' ? 0 : 24) }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -293,8 +306,9 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           ) : null}
         </PageIn>
       </KeyboardScroll>
-      {screen === 'done' ? null : <ExitButton onExit={onExit} confirm={inPart >= 0 || screen === 'intro'} />}
+      <SheetHost api={sheetApi} bottomInset={insets.bottom} />
     </SafeAreaView>
+    </SheetCtx.Provider>
   );
 }
 
@@ -412,7 +426,55 @@ function Choice({
 }
 
 /** The panel that slides in after an answer: right / not quite, a line under it, and the way on. */
-function Feedback({ ok, helped, sub, label, onNext }: { ok: boolean; helped?: boolean; sub?: string; label: string; onNext: () => void }) {
+type SheetApi = { set: (node: React.ReactNode | null) => void };
+/** Lets an answer panel deep inside a step rise over the bottom of the lesson screen instead of the scroll content. */
+const SheetCtx = createContext<SheetApi | null>(null);
+
+/** Shows the current answer panel fixed at the bottom of the screen, above the home indicator. */
+function SheetHost({ api, bottomInset }: { api: React.MutableRefObject<SheetApi>; bottomInset: number }) {
+  const [node, setNode] = useState<React.ReactNode | null>(null);
+  api.current.set = setNode;
+  if (!node) return null;
+  return (
+    <View pointerEvents="box-none" style={[styles.sheetHost, { paddingBottom: Math.max(bottomInset, 12) }]}>
+      {node}
+    </View>
+  );
+}
+
+/** Rises from below with a soft spring. */
+function SheetIn({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(v, { toValue: 1, friction: 9, tension: 80, useNativeDriver: true }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <Animated.View style={[style, { opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [140, 0] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * The answer panel: right / not quite, a line under it, and the way on. In a lesson it rises over the bottom of the
+ * screen (SheetCtx) and leaves a gap of its height in the page, so the page never jumps; elsewhere it sits inline.
+ */
+function Feedback(props: { ok: boolean; helped?: boolean; sub?: string; label: string; onNext: () => void }) {
+  const sheet = useContext(SheetCtx);
+  const panel = <FeedbackPanel {...props} floating={!!sheet} />;
+  useEffect(() => {
+    sheet?.set(panel);
+  });
+  useEffect(
+    () => () => sheet?.set(null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  return sheet ? <View style={{ height: 150 }} /> : panel;
+}
+
+function FeedbackPanel({ ok, helped, sub, label, onNext, floating }: { ok: boolean; helped?: boolean; sub?: string; label: string; onNext: () => void; floating: boolean }) {
   // `helped`: finished, but with hints or several slips. Not a mistake: a warm amber note instead of a red cross.
   const tone = ok ? 'ok' : helped ? 'help' : 'bad';
   const praise = useMemo(() => {
@@ -429,8 +491,9 @@ function Feedback({ ok, helped, sub, label, onNext }: { ok: boolean; helped?: bo
     playSfx(tone === 'bad' ? 'wrong' : 'correct');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const Wrap = floating ? SheetIn : FadeIn;
   return (
-    <FadeIn from={24} style={[styles.feedback, tone === 'ok' ? styles.feedbackOk : tone === 'help' ? styles.feedbackHelp : styles.feedbackBad]}>
+    <Wrap style={[styles.feedback, floating && styles.feedbackFloating, tone === 'ok' ? styles.feedbackOk : tone === 'help' ? styles.feedbackHelp : styles.feedbackBad]}>
       <View style={styles.feedbackRow}>
         {tone === 'ok' ? (
           // A right answer: a white tick draws itself on the green disc
@@ -448,7 +511,7 @@ function Feedback({ ok, helped, sub, label, onNext }: { ok: boolean; helped?: bo
         </View>
       </View>
       <NextButton label={label} onPress={onNext} tone={tone === 'ok' ? 'ok' : tone === 'help' ? 'brand' : 'bad'} />
-    </FadeIn>
+    </Wrap>
   );
 }
 
@@ -533,7 +596,7 @@ function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode;
           )}
         </Animated.View>
         {/* the picture melts into the floor */}
-        <LinearGradient colors={['rgba(251,247,241,0)', FLOOR]} style={[styles.heroFade, { height: heroH * 0.32 }]} />
+        <LinearGradient colors={['rgba(246,245,253,0)', FLOOR]} style={[styles.heroFade, { height: heroH * 0.32 }]} />
       </View>
 
       <FadeIn delay={260} style={styles.coverText}>
@@ -2212,10 +2275,11 @@ const styles = StyleSheet.create({
   talkSub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 17, color: '#4338CA', marginTop: 1 },
   talkMic: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: FLOOR },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md, paddingTop: 8, paddingBottom: 10, minHeight: 50 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: spacing.md, paddingTop: 6, paddingBottom: 10, minHeight: 50 },
   bar: { flex: 1, height: 12, borderRadius: 6, backgroundColor: '#E2E8F0', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 6, backgroundColor: '#FBBF24' },
-  muteBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  muteBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E7E4F6' },
+  sheetHost: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
 
   page: { gap: 16 },
   formula: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 6 },
@@ -2240,16 +2304,16 @@ const styles = StyleSheet.create({
   coverTitle: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: colors.textHeading, textAlign: 'center', marginTop: 4 },
   coverLine: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
   stops: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8 },
-  stopsLine: { position: 'absolute', top: 29, left: '16%', right: '16%', height: 3, borderRadius: 2, backgroundColor: '#ECE5D8' },
+  stopsLine: { position: 'absolute', top: 29, left: '16%', right: '16%', height: 3, borderRadius: 2, backgroundColor: '#E4E1F5' },
   stop: { flex: 1, alignItems: 'center', gap: 2 },
   stopBadge: { width: 60, height: 60, borderRadius: 30, backgroundColor: FLOOR, alignItems: 'center', justifyContent: 'center' },
-  stopBadgeNow: { backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#FCD34D' },
+  stopBadgeNow: { backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#A5B4FC' },
   stopImg: { width: 50, height: 50 },
   stopName: { fontFamily: fonts.headingBold, fontSize: 13.5, color: colors.textMuted, marginTop: 2 },
   stopMin: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.textMuted },
   intro: { alignItems: 'center', justifyContent: 'center', gap: 18 },
   introBadge: { width: 96, height: 96 },
-  introKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.1, color: '#B45309', textTransform: 'uppercase' },
+  introKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.1, color: colors.brand, textTransform: 'uppercase' },
   introTitle: { fontFamily: fonts.headingBold, fontSize: 30, color: colors.textHeading, textAlign: 'center', marginTop: 6 },
   introLine: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 23, color: colors.textMuted, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 },
 
@@ -2275,6 +2339,8 @@ const styles = StyleSheet.create({
   nextText: { fontFamily: fonts.headingBold, fontSize: 17, color: '#FFFFFF' },
 
   feedback: { borderRadius: 22, padding: 14, gap: 10, borderWidth: 2 },
+  // The answer panel risen over the bottom of the screen: a card with a soft shadow above it.
+  feedbackFloating: { borderRadius: 26, padding: 16, gap: 12, shadowColor: '#1E1B4B', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 10 },
   feedbackOk: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
   feedbackBad: { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' },
   feedbackHelp: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
@@ -2404,7 +2470,7 @@ const styles = StyleSheet.create({
   wordTip: { backgroundColor: colors.textHeading, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
   wordTipText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
 
-  qCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 18, gap: 6, borderWidth: 1, borderColor: '#EEF2FF' },
+  qCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 6, borderWidth: 1.5, borderColor: '#E7E4F6' },
   qText: { fontFamily: fonts.headingBold, fontSize: 20, lineHeight: 27, color: colors.textHeading },
   qNative: { fontFamily: fonts.bodyRegular, fontSize: 14, color: colors.textMuted },
   options: { gap: 10 },
@@ -2418,18 +2484,19 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     paddingHorizontal: 16,
     borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: '#E2E8F0',
+    borderBottomWidth: 5,
+    borderColor: '#E7E4F6',
+    borderBottomColor: '#D4D0EC',
   },
-  optionOk: { backgroundColor: colors.success, borderColor: '#047857' },
-  optionBad: { backgroundColor: colors.error, borderColor: '#9F1239' },
+  optionOk: { backgroundColor: '#22C55E', borderColor: '#16A34A', borderBottomColor: '#15803D' },
+  optionBad: { backgroundColor: '#F43F5E', borderColor: '#E11D48', borderBottomColor: '#BE123C' },
   optionDim: { opacity: 0.45 },
   optionText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 16, color: colors.textHeading },
   optionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  pill: { minWidth: 100, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, paddingHorizontal: 20, borderWidth: 2, borderBottomWidth: 4, borderColor: '#E2E8F0' },
+  pill: { minWidth: 100, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, paddingHorizontal: 20, borderWidth: 2, borderBottomWidth: 5, borderColor: '#E7E4F6', borderBottomColor: '#D4D0EC' },
   pillText: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.textHeading },
 
-  sayCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, gap: 14, alignItems: 'center', borderWidth: 1, borderColor: '#EEF2FF' },
+  sayCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, gap: 14, alignItems: 'center', borderWidth: 1.5, borderColor: '#E7E4F6' },
   sayCount: { fontFamily: fonts.headingBold, fontSize: 11.5, letterSpacing: 0.5, color: colors.textMuted, textTransform: 'uppercase' },
   sayText: { fontFamily: fonts.headingBold, fontSize: 22, lineHeight: 30, color: colors.textHeading, textAlign: 'center' },
   sayHit: { color: '#16A34A' },

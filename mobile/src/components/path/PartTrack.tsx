@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 
 import { partBadgeImages } from '../../assets/images';
 import { fonts } from '../../theme/tokens';
 
 /**
- * The lesson's one progress strip, shown from the first part to the last: three segments (words, grammar, practice),
+ * The lesson's one progress strip, shown from the first part to the last: three indigo segments (words, grammar, practice),
  * the badge of the part being played in front, and a small flame counter once the learner has 3 right answers in a
  * row. At a milestone (5, 8, every 5) the strip shines once; a wrong answer quietly puts the flame out.
  */
@@ -53,7 +54,10 @@ export function Segment({ fill }: { fill: number }) {
   }, [fill, v]);
   return (
     <View style={styles.segment}>
-      <Animated.View style={[styles.segmentFill, { width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+      <Animated.View style={[styles.segmentFill, { width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}>
+        <LinearGradient colors={['#6366F1', '#8B5CF6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+        <View style={styles.segmentGloss} />
+      </Animated.View>
     </View>
   );
 }
@@ -62,9 +66,11 @@ const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   badge: { width: 26, height: 26 },
   track: { flex: 1, flexDirection: 'row', gap: 5 },
-  segment: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#ECE5D8', overflow: 'hidden' },
-  segmentFill: { height: '100%', borderRadius: 5, backgroundColor: '#F5B82E' },
-  shine: { position: 'absolute', left: -4, right: -4, top: -5, bottom: -5, borderRadius: 10, backgroundColor: 'rgba(253,230,138,0.75)' },
+  // Indigo-to-violet bars on a soft lilac track; gold is kept for rewards (stars, XP, the streak flame).
+  segment: { flex: 1, height: 12, borderRadius: 6, backgroundColor: '#E4E1F5', overflow: 'hidden' },
+  segmentFill: { height: '100%', borderRadius: 6, overflow: 'hidden' },
+  segmentGloss: { position: 'absolute', left: 4, right: 4, top: 2.5, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)' },
+  shine: { position: 'absolute', left: -4, right: -4, top: -5, bottom: -5, borderRadius: 10, backgroundColor: 'rgba(196,181,253,0.55)' },
   flame: {
     flexDirection: 'row',
     alignItems: 'center',
