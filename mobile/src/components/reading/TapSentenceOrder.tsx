@@ -26,10 +26,11 @@ type Props = {
 };
 
 /** Renkli cümle kurma: özne mavi, öğretilen yapı turuncu, ana kelime yeşil, kalanı beyaz. */
-export const ROLE_COLORS: Record<Exclude<WordRole, 'rest'>, { bg: string; edge: string }> = {
-  subject: { bg: '#3B82F6', edge: '#2563EB' },
-  core: { bg: '#FB923C', edge: '#EA580C' },
-  main: { bg: '#22C55E', edge: '#16A34A' },
+/** The lesson's soft grammar colour code: peach subject, lavender structure word, mint main word. */
+export const ROLE_COLORS: Record<Exclude<WordRole, 'rest'>, { bg: string; edge: string; ink: string }> = {
+  subject: { bg: '#FFF0EA', edge: '#FFD3C4', ink: '#A2462A' },
+  core: { bg: '#F2EFFF', edge: '#E4DDFF', ink: '#5B3FD0' },
+  main: { bg: '#EAF9F2', edge: '#BDEBD5', ink: '#1F7A52' },
 };
 
 function shuffled<T>(items: T[]): T[] {
@@ -53,7 +54,7 @@ export function TapSentenceOrder({ sentence, translation, resetKey, onWrongAttem
     const role = roles?.[id];
     if (!role || role === 'rest') return null;
     const c = ROLE_COLORS[role];
-    return { box: { backgroundColor: c.bg, borderColor: c.bg, borderBottomColor: c.edge }, text: { color: '#FFFFFF' } };
+    return { box: { backgroundColor: c.bg, borderColor: c.edge, borderBottomColor: c.edge }, text: { color: c.ink } };
   };
   const words = useMemo(() => sentence.split(' '), [sentence]);
   const [bank, setBank] = useState<Tile[]>([]);
@@ -298,29 +299,29 @@ export function TapSentenceOrder({ sentence, translation, resetKey, onWrongAttem
 
 const styles = StyleSheet.create({
   wrap: { gap: 9 },
-  prompt: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: colors.textHeading, textAlign: 'center' },
-  slotsCard: { minHeight: 74, backgroundColor: '#FFFFFF', borderRadius: radii.lg, borderWidth: 1.5, borderColor: '#E2E8F0', padding: 10, justifyContent: 'center', gap: 6 },
+  prompt: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#6B6B6B', textAlign: 'center' },
+  slotsCard: { minHeight: 118, paddingVertical: 12, justifyContent: 'flex-start', gap: 8, borderTopWidth: 2, borderBottomWidth: 2, borderColor: '#EFEFF1' },
   slotsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  slotEmpty: { height: 42, borderRadius: 12, borderWidth: 2, borderColor: '#CBD5E1', borderStyle: 'dashed', backgroundColor: '#F8FAFC' },
-  bankRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', minHeight: 48 },
-  chip: { minHeight: 42, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#E2E8F0', borderBottomWidth: 4, alignItems: 'center', justifyContent: 'center' },
-  bankChip: { borderColor: '#C7D2FE' },
+  slotEmpty: { height: 48, borderRadius: 14, backgroundColor: '#F5F5F7' },
+  bankRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', minHeight: 52, paddingTop: 8 },
+  chip: { minHeight: 48, paddingHorizontal: 16, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E2E2E6', borderBottomWidth: 4, alignItems: 'center', justifyContent: 'center' },
+  bankChip: { borderColor: '#E2E2E6' },
   chipPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
-  chipLocked: { backgroundColor: '#ECFDF5', borderColor: '#6EE7B7' },
+  chipLocked: { backgroundColor: '#F0FDF4', borderColor: '#16A34A' },
   chipHinted: { backgroundColor: '#FEF3C7', borderColor: '#FCD34D' },
-  chipWrong: { backgroundColor: '#FEF2F2', borderColor: colors.error },
-  chipText: { fontFamily: fonts.headingSemiBold, fontSize: 17, color: colors.textHeading },
+  chipWrong: { backgroundColor: '#FFF1F2', borderColor: '#E11D48' },
+  chipText: { fontFamily: fonts.headingBold, fontSize: 18, color: '#111111' },
   chipTextHinted: { color: '#92400E' },
   chipTextWrong: { color: '#BE123C' },
   wrongText: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: colors.error },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  toolBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: '#F1F5F9' },
-  toolBtnOn: { backgroundColor: '#E0E7FF' },
+  toolBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 17, backgroundColor: '#F5F5F7' },
+  toolBtnOn: { backgroundColor: '#FFF0EA' },
   toolBtnHint: { backgroundColor: '#FFFBEB' },
   toolFlag: { fontSize: 16 },
-  toolText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.textBody },
-  trCard: { backgroundColor: '#EEF2FF', borderRadius: radii.md, padding: 12 },
-  trText: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 22, color: colors.textHeading },
+  toolText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#111111' },
+  trCard: { backgroundColor: '#FFF0EA', borderRadius: 16, padding: 12 },
+  trText: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 22, color: '#111111' },
   solvedCard: {
     backgroundColor: '#ECFDF5',
     borderWidth: 2,

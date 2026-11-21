@@ -125,13 +125,13 @@ type Look = 'idle' | 'picked' | 'ok' | 'bad' | 'done';
 
 /** Colours of each state: fill, frame, the thick bottom edge (the "key" depth) and the text. */
 const LOOKS: Record<Look, { bg: string; border: string; edge: string; text: string }> = {
-  idle: { bg: '#FFFFFF', border: '#E5E7EB', edge: '#D1D5DB', text: LT.ink },
-  picked: { bg: LT.accentTint, border: LT.accentLine, edge: ACCENT, text: LT.accentDeep },
-  ok: { bg: '#DCFCE7', border: '#4ADE80', edge: '#16A34A', text: '#15803D' },
-  bad: { bg: '#FFE4E6', border: '#FB7185', edge: '#E11D48', text: '#BE123C' },
-  done: { bg: '#FFFFFF', border: LT.lineSoft, edge: LT.lineSoft, text: LT.lineStrong },
+  idle: { bg: '#FFFFFF', border: LT.line, edge: LT.line, text: LT.ink },
+  picked: { bg: '#FFFFFF', border: ACCENT, edge: ACCENT, text: LT.ink },
+  ok: { bg: LT.okTint, border: LT.ok, edge: LT.ok, text: LT.okInk },
+  bad: { bg: LT.badTint, border: LT.bad, edge: LT.bad, text: LT.badInk },
+  done: { bg: LT.surfaceAlt, border: LT.surfaceAlt, edge: LT.surfaceAlt, text: LT.lineStrong },
 };
-const EDGE = 5;
+const EDGE = 4;
 
 /**
  * One card of the matching game, built like a key: a thick bottom edge it sinks into while pressed.

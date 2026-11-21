@@ -225,6 +225,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
 
   return (
     <SheetCtx.Provider value={sheetCtx}>
+    <PartCtx.Provider value={part}>
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       {/* One header for the whole lesson: leave on the left, the part strip in the middle, sound on the right. */}
       {screen === 'done' ? null : (
@@ -240,7 +241,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
                 accessibilityRole="button"
                 accessibilityLabel={muted ? t("Sesleri aç") : t("Sesleri kapat")}
               >
-                <Ionicons name={muted ? 'volume-mute' : 'volume-medium'} size={18} color={muted ? LT.muted : LT.accent} />
+                <Ionicons name={muted ? 'volume-mute-outline' : 'volume-medium-outline'} size={22} color={muted ? LT.muted : LT.ink} />
               </Pressable>
             </>
           ) : (
@@ -267,7 +268,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           ) : screen === 'listen' ? (
             <>
               <FadeIn>
-                <StepHead icon="ear" title={t("Dinle ve eşleştir")} sub={t("Sese dokun, dinle ve anlamını bul.")} />
+                <StepHead tag={t("Dinle")} title={t("Dinle ve eşleştir")} sub={t("Sese dokun, dinle ve anlamını bul.")} />
               </FadeIn>
               <WordMatch
                 audio
@@ -281,7 +282,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           ) : screen === 'match' ? (
             <>
               <FadeIn>
-                <StepHead icon="git-compare" title={t("Eşleştir")} sub={t("Kelimeyi anlamıyla eşleştir.")} />
+                <StepHead tag={t("Eşleştir")} title={t("Çiftleri bul")} />
               </FadeIn>
               <WordMatch
                 words={episode.words}
@@ -314,6 +315,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
       {inLesson ? <RewardLayer /> : null}
       <ComboToast combo={combo} />
     </SafeAreaView>
+    </PartCtx.Provider>
     </SheetCtx.Provider>
   );
 }
@@ -334,22 +336,35 @@ export function Bar({ value }: { value: number }) {
 }
 
 /** Title row of a step; `art` adds the episode picture as a small circle on the right. */
-export function StepHead({ icon, title, sub, art }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub?: string; art?: number }) {
+/**
+ * Title of a step: the part's name (and the step's tag) in small caps, then the title; `art` puts the episode picture
+ * on the left, `right` adds a button on the right.
+ */
+export function StepHead({
+  title,
+  sub,
+  art,
+  tag,
+  right,
+}: {
+  icon?: React.ComponentProps<typeof Ionicons>['name'];
+  title: string;
+  sub?: string;
+  art?: number;
+  tag?: string;
+  right?: React.ReactNode;
+}) {
+  const part = useContext(PartCtx);
+  const kicker = [PART_NAMES()[part], tag].filter(Boolean).join(' · ');
   return (
     <View style={styles.stepHead}>
-      {/* Mivo's face guides every step and reacts to the answers (the step icon is only an accessibility hint). */}
-      <View style={styles.stepMivo} accessibilityLabel={icon}>
-        <MivoFace size={56} />
-      </View>
-      <View style={{ flex: 1 }}>
+      {art ? <Image source={art} style={styles.headArt} resizeMode="cover" /> : null}
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={styles.stepKicker}>{kicker}</Text>
         <Text style={styles.stepTitle}>{title}</Text>
         {sub ? <Text style={styles.stepSub}>{sub}</Text> : null}
       </View>
-      {art ? (
-        <View style={styles.headArtWrap}>
-          <Image source={art} style={styles.headArt} resizeMode="cover" />
-        </View>
-      ) : null}
+      {right}
     </View>
   );
 }
@@ -382,7 +397,7 @@ export function NextButton({ label, onPress, disabled, tone = 'brand' }: { label
         tone === 'ok' && styles.nextOk,
         tone === 'bad' && styles.nextBad,
         disabled && styles.nextOff,
-        pressed && { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
+        pressed && { transform: [{ scale: 0.98 }] },
       ]}
       accessibilityRole="button"
     >
@@ -392,17 +407,21 @@ export function NextButton({ label, onPress, disabled, tone = 'brand' }: { label
 }
 
 /** One answer button: it springs when it is the right one and shakes when it was a wrong pick. */
+/** One answer button, built like a key: it springs when it is the right one and shakes when it was a wrong pick. */
 function Choice({
   label,
   state,
   index,
   pill,
+  grid,
   onPress,
 }: {
   label: string;
   state: 'idle' | 'ok' | 'bad' | 'dim';
   index: number;
   pill?: boolean;
+  /** Half the row wide (two answers side by side). */
+  grid?: boolean;
   onPress: () => void;
 }) {
   const shake = useShake();
@@ -413,17 +432,24 @@ function Choice({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   const marked = state === 'ok' || state === 'bad';
+  const ink = state === 'ok' ? LT.okInk : state === 'bad' ? LT.badInk : LT.ink;
   return (
-    <FadeIn delay={80 + index * 60}>
+    <FadeIn delay={80 + index * 60} style={grid ? styles.gridCell : undefined}>
       <Animated.View style={shake.style}>
         <Animated.View style={pop.style}>
           <Pressable
             onPress={onPress}
-            style={[pill ? styles.pill : styles.option, state === 'ok' && styles.optionOk, state === 'bad' && styles.optionBad, state === 'dim' && styles.optionDim]}
+            style={({ pressed }) => [
+              pill ? styles.pill : grid ? styles.keyTile : styles.option,
+              state === 'ok' && styles.optionOk,
+              state === 'bad' && styles.optionBad,
+              state === 'dim' && styles.optionDim,
+              pressed && !marked && { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
+            ]}
             accessibilityRole="button"
           >
-            <Text style={[pill ? styles.pillText : styles.optionText, marked && { color: '#FFFFFF' }]}>{label}</Text>
-            {marked && !pill ? <Ionicons name={state === 'ok' ? 'checkmark-circle' : 'close-circle'} size={22} color="#FFFFFF" /> : null}
+            <Text style={[pill || grid ? styles.pillText : styles.optionText, { color: ink }]}>{label}</Text>
+            {marked && !pill && !grid ? <Ionicons name={state === 'ok' ? 'checkmark-circle' : 'close-circle'} size={22} color={ink} /> : null}
           </Pressable>
         </Animated.View>
       </Animated.View>
@@ -435,6 +461,8 @@ function Choice({
 type SheetApi = { set: (node: React.ReactNode | null) => void };
 /** Lets an answer panel deep inside a step rise over the bottom of the lesson screen instead of the scroll content. */
 const SheetCtx = createContext<SheetApi | null>(null);
+/** The part being played (0 words, 1 grammar, 2 practice): step heads name it above their title. */
+const PartCtx = createContext(0);
 
 /** Shows the current answer panel fixed at the bottom of the screen, above the home indicator. */
 function SheetHost({ api, bottomInset }: { api: React.MutableRefObject<SheetApi>; bottomInset: number }) {
@@ -442,7 +470,7 @@ function SheetHost({ api, bottomInset }: { api: React.MutableRefObject<SheetApi>
   api.current.set = setNode;
   if (!node) return null;
   return (
-    <View pointerEvents="box-none" style={[styles.sheetHost, { paddingBottom: Math.max(bottomInset, 12) }]}>
+    <View pointerEvents="box-none" style={styles.sheetHost}>
       {node}
     </View>
   );
@@ -477,10 +505,11 @@ function Feedback(props: { ok: boolean; helped?: boolean; sub?: string; label: s
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
-  return sheet ? <View style={{ height: 150 }} /> : panel;
+  return sheet ? <View style={{ height: 190 }} /> : panel;
 }
 
 function FeedbackPanel({ ok, helped, sub, label, onNext, floating }: { ok: boolean; helped?: boolean; sub?: string; label: string; onNext: () => void; floating: boolean }) {
+  const insets = useSafeAreaInsets();
   // `helped`: finished, but with hints or several slips. Not a mistake: a warm amber note instead of a red cross.
   const tone = ok ? 'ok' : helped ? 'help' : 'bad';
   const praise = useMemo(() => {
@@ -499,7 +528,7 @@ function FeedbackPanel({ ok, helped, sub, label, onNext, floating }: { ok: boole
   }, []);
   const Wrap = floating ? SheetIn : FadeIn;
   return (
-    <Wrap style={[styles.feedback, floating && styles.feedbackFloating, tone === 'ok' ? styles.feedbackOk : tone === 'help' ? styles.feedbackHelp : styles.feedbackBad]}>
+    <Wrap style={[styles.feedback, floating && [styles.feedbackFloating, { paddingBottom: Math.max(insets.bottom, 16) + 14 }], tone === 'ok' ? styles.feedbackOk : tone === 'help' ? styles.feedbackHelp : styles.feedbackBad]}>
       <View style={styles.feedbackRow}>
         {tone === 'ok' ? (
           // A right answer: a white tick draws itself on the green disc
@@ -512,7 +541,7 @@ function FeedbackPanel({ ok, helped, sub, label, onNext, floating }: { ok: boole
           </PopIn>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={[styles.feedbackTitle, { color: tone === 'ok' ? '#047857' : tone === 'help' ? '#B45309' : '#BE123C' }]}>{praise}</Text>
+          <Text style={[styles.feedbackTitle, { color: tone === 'ok' ? '#14532D' : tone === 'help' ? '#B45309' : '#9F1239' }]}>{praise}</Text>
           {sub ? <Text style={styles.feedbackSub}>{sub}</Text> : null}
         </View>
       </View>
@@ -738,9 +767,8 @@ export function PickStep({
   // The word is heard after the answer: load it now so it plays the moment they choose.
   useEffect(() => warmTexts([w.en]), [w.en]);
   const options = useMemo(() => {
-    const others = words.filter((o) => o.en !== w.en);
-    const other = others[Math.floor(Math.random() * others.length)];
-    return shuffle(other ? [w.en, other.en] : [w.en]);
+    const others = shuffle(words.filter((o) => o.en !== w.en)).slice(0, 3);
+    return shuffle([w.en, ...others.map((o) => o.en)]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
   const size = Math.round(Math.min(width - spacing.md * 2, height * 0.36, 320));
@@ -782,7 +810,7 @@ export function PickStep({
   return (
     <>
       <FadeIn>
-        <StepHead icon="images" title={t("Bu ne?")} sub={t("Resme bak ve doğru kelimeyi seç.")} />
+        <StepHead tag={`${idx + 1}/${words.length}`} title={t("Bu ne?")} />
       </FadeIn>
       <WordCardDeck
         cardKey={idx}
@@ -801,10 +829,11 @@ export function PickStep({
         }
         back={<CardBack word={w} />}
       />
-      <View style={styles.options}>
+      <View style={styles.optionsGrid}>
         {options.map((o, i) => (
           <Choice
             key={`${idx}-${o}`}
+            grid
             label={o}
             index={i}
             state={wrong.includes(o) ? 'bad' : solved ? (o === w.en ? 'ok' : 'dim') : 'idle'}
@@ -890,8 +919,8 @@ function Slot({ letter, now, filled, solved, order, errTick }: { letter: string;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errTick]);
   const flash = {
-    backgroundColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? LT.accentTint : '#FFFFFF', '#FFE4E6'] }),
-    borderBottomColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? LT.accent : filled ? LT.accent : LT.lineStrong, colors.error] }),
+    backgroundColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? '#FFF7F3' : filled ? '#FFFFFF' : LT.surfaceAlt, LT.badTint] }),
+    borderColor: red.interpolate({ inputRange: [0, 1], outputRange: [now || filled ? LT.ink : LT.surfaceAlt, LT.bad] }),
   };
   return (
     <Animated.View style={{ transform: [{ translateY: hop }] }}>
@@ -992,7 +1021,7 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
   return (
     <>
       <FadeIn>
-        <StepHead icon="create" title={t("Kelimeyi yaz")} sub={t("Harflere sırayla dokun.")} />
+        <StepHead tag={t("Yaz")} title={t("Kelimeyi yaz")} />
       </FadeIn>
       <FadeIn key={`t${idx}`} delay={40} from={16} style={styles.typePrompt}>
         {img ? (
@@ -1000,7 +1029,12 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
             <Image source={img} style={styles.deckImg} resizeMode="cover" />
           </View>
         ) : null}
-        <Text style={styles.typeMeaning}>{meaning || w.en}</Text>
+        <View style={styles.typeMeaningRow}>
+          <Text style={styles.typeMeaning}>{meaning || w.en}</Text>
+          <Pressable onPress={() => pronounce(w.en).catch(() => {})} hitSlop={8} style={styles.typePlay} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
+            <Ionicons name="volume-medium" size={18} color={LT.ink} />
+          </Pressable>
+        </View>
       </FadeIn>
 
       <View style={styles.slots}>
@@ -1023,7 +1057,7 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
           ))}
         </View>
         <Pressable onPress={help} style={[styles.helpBtn, solved && { opacity: 0 }]} accessibilityRole="button">
-          <Ionicons name="bulb-outline" size={16} color={LT.accent} />
+          <Ionicons name="bulb-outline" size={16} color={LT.ink} />
           <Text style={styles.helpText}>{t("Yardım")}</Text>
         </Pressable>
       </View>
@@ -1087,18 +1121,21 @@ function SaveRow({
           accessibilityRole="checkbox"
           accessibilityState={{ checked: on }}
         >
-          <Animated.View style={[styles.check, on && styles.checkOn, { transform: [{ scale: tick }] }]}>
-            {on ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
-          </Animated.View>
-          {img ? <Image source={img} style={styles.saveImg} resizeMode="contain" /> : null}
+          {img ? <Image source={img} style={styles.saveImg} resizeMode="cover" /> : null}
           <View style={{ flex: 1 }}>
             <Text style={styles.saveEn}>{word.en}</Text>
             {gloss(word.native) ? <Text style={styles.saveNative}>{gloss(word.native)}</Text> : null}
           </View>
-          {have ? <Text style={styles.saveHave}>{t("Listende var")}</Text> : null}
           <Pressable onPress={onHear} hitSlop={8} style={styles.saveHear} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
-            <Ionicons name="volume-high" size={18} color={LT.accent} />
+            <Ionicons name="volume-medium" size={18} color={LT.ink} />
           </Pressable>
+          {have ? (
+            <Text style={styles.saveHave}>{t("Listende var")}</Text>
+          ) : (
+            <Animated.View style={[styles.check, on && styles.checkOn, { transform: [{ scale: tick }] }]}>
+              <Ionicons name={on ? 'checkmark' : 'add'} size={18} color={on ? '#FFFFFF' : LT.ink} />
+            </Animated.View>
+          )}
         </Pressable>
       </Animated.View>
     </FadeIn>
@@ -1158,9 +1195,9 @@ function SaveStep({ episode, level, onDone }: { episode: PathEpisode; level: str
   return (
     <>
       <FadeIn>
-        <StepHead icon="bookmark" title={t("Tekrar için kaydet")} sub={t("Bu kelimeler tekrar listene eklensin mi? Bildiklerinin işaretini kaldır.")} />
+        <StepHead tag={t("Son")} title={t("Zor gelenleri tekrar listene ekle")} sub={t("Bildiklerinin işaretini kaldır.")} />
       </FadeIn>
-      <View style={{ gap: 10 }}>
+      <View style={styles.saveList}>
         {episode.words.map((w, i) => {
           const have = owned.has(w.en.toLowerCase());
           const on = !have && !off.has(w.en);
@@ -1213,75 +1250,131 @@ function SaveStep({ episode, level, onDone }: { episode: PathEpisode; level: str
 
 /* ---------------- ⭐2 Grammar ---------------- */
 
+/**
+ * The grammar tip as one calm card: the episode's sentence with the structure marked in peach, the rule in two lines,
+ * the examples as two speakers' bubbles (peach / lavender, tap to hear) and the usual mistake as a one-line warning.
+ */
 function TipStep({ episode, onNext }: { episode: PathEpisode; onNext: () => void }) {
+  const { say: pronounce } = usePathVoice();
   const tip = episode.tip;
-  const bob = useLoop(true, 1400, true);
+  const plain = tip.highlight.replace(/\*\*/g, '');
+  useEffect(() => warmTexts([plain, ...tip.examples.map((e) => e.en)]), [plain, tip]);
   return (
     <>
-      <FadeIn style={styles.mivoRow}>
-        <Animated.Image
-          source={mivoVoiceImages.note}
-          style={[styles.mivoImg, { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }] }]}
-          resizeMode="contain"
-        />
-        <View style={[styles.bubble, shadow.card]}>
-          <Text style={styles.bubbleKicker}>{t("Mivo'nun notu")}</Text>
-          <Text style={styles.bubbleTitle}>{loc(tip.title)}</Text>
-        </View>
+      <FadeIn>
+        <StepHead tag={t("İpucu")} title={loc(tip.title)} />
       </FadeIn>
-      <FadeIn delay={150} style={[styles.tipCard, shadow.card]}>
+      <FadeIn delay={80} style={styles.tipHero}>
         <BoldText text={tip.highlight} style={styles.tipHighlight} boldStyle={styles.tipMark} />
-        <BoldText text={loc(tip.rule)} style={styles.tipRule} boldStyle={{ color: LT.accent }} />
-        <View style={styles.examples}>
-          {tip.examples.map((ex, i) => (
-            <FadeIn key={ex.en} delay={280 + i * 90} style={styles.example}>
-              <Text style={styles.exampleEn}>{ex.en}</Text>
-              {gloss(ex.native) ? <Text style={styles.exampleNative}>{gloss(ex.native)}</Text> : null}
-            </FadeIn>
-          ))}
-        </View>
-        {tip.mistake ? (
-          <FadeIn delay={300 + tip.examples.length * 90} style={styles.mistake}>
-            <View style={styles.mistakeRow}>
-              <View style={[styles.mistakeTag, { backgroundColor: '#FEE2E2' }]}>
-                <Ionicons name="close" size={14} color="#DC2626" />
-              </View>
-              <Text style={[styles.mistakeLine, styles.mistakeWrong]}>{tip.mistake.wrong}</Text>
-            </View>
-            <View style={styles.mistakeRow}>
-              <View style={[styles.mistakeTag, { backgroundColor: '#DCFCE7' }]}>
-                <Ionicons name="checkmark" size={14} color="#16A34A" />
-              </View>
-              <Text style={[styles.mistakeLine, styles.mistakeRight]}>{tip.mistake.right}</Text>
-            </View>
-            <BoldText text={loc(tip.mistake.why)} style={styles.mistakeWhy} />
-          </FadeIn>
-        ) : null}
+        <Pressable onPress={() => pronounce(plain).catch(() => {})} hitSlop={6} style={styles.tipPlay} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
+          <Ionicons name="volume-medium" size={18} color={LT.ink} />
+        </Pressable>
       </FadeIn>
-      <FadeIn delay={420 + tip.examples.length * 90}>
+      <FadeIn delay={160}>
+        <BoldText text={loc(tip.rule)} style={styles.tipRule} boldStyle={styles.tipRuleBold} />
+      </FadeIn>
+      <View style={{ gap: 10 }}>
+        {tip.examples.map((ex, i) => {
+          const right = i % 2 === 1;
+          return (
+            <FadeIn key={ex.en} delay={240 + i * 90} style={{ alignItems: right ? 'flex-end' : 'flex-start' }}>
+              <Pressable
+                onPress={() => pronounce(ex.en).catch(() => {})}
+                style={({ pressed }) => [styles.exBubble, right ? styles.exBubbleR : styles.exBubbleL, pressed && { opacity: 0.8 }]}
+                accessibilityRole="button"
+              >
+                <View style={{ flexShrink: 1, gap: 2 }}>
+                  <Text style={[styles.exEn, { color: right ? LT.lavInk : LT.peachInk }]}>{ex.en}</Text>
+                  {gloss(ex.native) ? <Text style={styles.exNative}>{gloss(ex.native)}</Text> : null}
+                </View>
+                <Ionicons name="volume-medium" size={17} color={right ? LT.lavInk : LT.peachInk} />
+              </Pressable>
+            </FadeIn>
+          );
+        })}
+      </View>
+      {tip.mistake ? (
+        <FadeIn delay={300 + tip.examples.length * 90} style={styles.warn}>
+          <Ionicons name="warning-outline" size={20} color="#C2410C" />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.warnLine}>
+              <Text style={styles.warnWrong}>{tip.mistake.wrong}</Text>
+              {'  →  '}
+              <Text style={styles.warnRight}>{tip.mistake.right}</Text>
+            </Text>
+            <BoldText text={loc(tip.mistake.why)} style={styles.warnWhy} />
+          </View>
+        </FadeIn>
+      ) : null}
+      <FadeIn delay={380 + tip.examples.length * 90}>
         <NextButton label={t("Anladım")} onPress={onNext} />
       </FadeIn>
     </>
   );
 }
 
-const COL_COLORS = [LT.accent, '#16A34A', LT.ink];
+/** The pattern machine's row height. */
+const ROW_H = 60;
+/** The grammar colour code: one colour per form in the gap column (am · are · …), the row's subject follows it. */
+const CODE = [
+  { bg: LT.accentLine, ink: LT.peachInk },
+  { bg: LT.lavLine, ink: LT.lavInk },
+  { bg: '#CFF2E1', ink: '#1F7A52' },
+  { bg: '#D6E9FF', ink: '#1F5FA8' },
+];
 
 /** The pattern table: example rows column by column, then a row with a gap to fill. */
+/**
+ * The pattern machine: the table's columns turn like a slot machine, each example row stopping on the white band in
+ * the middle (one colour per form, so "I → am, You → are" is seen before it is read). It stops on the row with the gap;
+ * then the answers open and the right one drops into the gap. "Tekrar izle" plays it again.
+ */
 function TableStep({ table, tally, onAnswered, onDone }: { table: PathTable; tally: (ok: boolean) => void; onAnswered: () => void; onDone: () => void }) {
   const { say: pronounce } = usePathVoice();
-  const [picked, setPicked] = useState<string | null>(null);
+  const rows = useMemo(() => [...table.rows, table.ask.cells], [table]);
+  const col = table.ask.col;
+  const n = table.ask.cells.length;
+  const answer = table.ask.cells[col];
+  const forms = useMemo(() => [...new Set([...table.rows.map((r) => r[col]), answer])], [table, col, answer]);
+  const codeOf = (v: string) => CODE[Math.max(0, forms.indexOf(v)) % CODE.length];
   const options = useMemo(() => shuffle(table.ask.options), [table]);
-  const answer = table.ask.cells[table.ask.col];
-  const ok = picked === answer;
-  useEffect(() => warmTexts([table.ask.cells.join(' ')]), [table]);
+  const flexes = n === 3 ? [1, 1.1, 1.4] : Array.from({ length: n }, () => 1);
+  const [step, setStep] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const reel = useRef(new Animated.Value(0)).current;
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const pop = usePop(1.15);
   const shake = useShake();
-  const align = (c: number, n: number) => (c === 0 ? 'left' : c === n - 1 ? 'right' : 'center') as 'left' | 'center' | 'right';
-  const n = table.ask.cells.length;
+  const ok = picked === answer;
+
+  const spin = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setAsking(false);
+    setStep(0);
+    reel.setValue(0);
+    rows.forEach((_, i) => {
+      if (i === 0) return;
+      timers.current.push(
+        setTimeout(() => {
+          setStep(i);
+          playSfx('tap');
+          Animated.timing(reel, { toValue: i, duration: 460, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+        }, 450 + i * 850)
+      );
+    });
+    timers.current.push(setTimeout(() => setAsking(true), 450 + (rows.length - 1) * 850 + 500));
+  };
+  useEffect(() => {
+    warmTexts([table.ask.cells.join(' ')]);
+    spin();
+    return () => timers.current.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table]);
 
   const choose = (o: string) => {
-    if (picked) return;
+    if (!asking || picked) return;
     setPicked(o);
     const right = o === answer;
     tally(right);
@@ -1299,50 +1392,63 @@ function TableStep({ table, tally, onAnswered, onDone }: { table: PathTable; tal
   return (
     <>
       <FadeIn>
-        <StepHead icon="grid" title={t("Kalıbı tamamla")} sub={t("Satırlara bak, boşluğa hangisi gelir?")} />
+        <StepHead tag={t("Kalıp")} title={t("Kim kimle gider?")} sub={asking ? t("Sıra sende: boşluğu doldur.") : t("Önce izle: kalıp kendini gösteriyor.")} />
       </FadeIn>
-      <FadeIn delay={60} style={[styles.tableCard, shadow.card]}>
-        {table.rows.map((row, r) => (
-          <FadeIn key={r} delay={120 + r * 70} style={styles.tableRow}>
-            {row.map((cell, c) => (
-              <Text key={c} style={[styles.tableCell, { color: COL_COLORS[Math.min(c, 2)], textAlign: align(c, n) }]}>
-                {cell}
-              </Text>
-            ))}
-          </FadeIn>
-        ))}
-        <FadeIn delay={120 + table.rows.length * 70} style={[styles.tableRow, { borderBottomWidth: 0 }]}>
-          {table.ask.cells.map((cell, c) =>
-            c === table.ask.col ? (
-              <View key={c} style={{ flex: 1, alignItems: c === 0 ? 'flex-start' : c === n - 1 ? 'flex-end' : 'center' }}>
-                <Animated.View style={[picked ? (ok ? pop.style : shake.style) : null]}>
-                  {picked ? (
-                    <Text style={[styles.tableCell, styles.tableAnswer, { color: ok ? '#16A34A' : colors.error, flex: 0 }]}>{answer}</Text>
-                  ) : (
-                    <View style={styles.tableGap}>
-                      <Text style={styles.tableGapText}>…</Text>
+      <FadeIn delay={60} style={styles.reelCard}>
+        <View pointerEvents="none" style={styles.reelBand} />
+        <View style={{ height: ROW_H * 3, overflow: 'hidden' }}>
+          <Animated.View
+            style={{ transform: [{ translateY: reel.interpolate({ inputRange: [0, rows.length], outputRange: [ROW_H, ROW_H - rows.length * ROW_H] }) }] }}
+          >
+            {rows.map((r, i) => {
+              const isAsk = i === rows.length - 1;
+              const code = codeOf(isAsk ? answer : r[col]);
+              const d = Math.abs(i - step);
+              return (
+                <View key={i} style={[styles.reelRow, { opacity: d === 0 ? 1 : d === 1 ? 0.35 : 0.12 }]}>
+                  {r.map((cell, c) => (
+                    <View key={c} style={{ flex: flexes[c], alignItems: 'flex-start' }}>
+                      {c === col ? (
+                        isAsk ? (
+                          <Animated.View style={picked ? (ok ? pop.style : shake.style) : null}>
+                            {picked ? (
+                              <View style={[styles.reelChip, ok ? { backgroundColor: LT.okTint, borderWidth: 2, borderColor: LT.ok } : { backgroundColor: LT.badTint, borderWidth: 2, borderColor: LT.bad }]}>
+                                <Text style={[styles.reelChipText, { color: ok ? LT.okInk : LT.badInk }]}>{ok ? answer : picked}</Text>
+                              </View>
+                            ) : (
+                              <View style={styles.reelGap} />
+                            )}
+                          </Animated.View>
+                        ) : (
+                          <View style={[styles.reelChip, { backgroundColor: code.bg }]}>
+                            <Text style={[styles.reelChipText, { color: code.ink }]}>{cell}</Text>
+                          </View>
+                        )
+                      ) : (
+                        <Text style={[styles.reelCell, c === 0 && { color: code.ink, fontFamily: fonts.headingBold }]} numberOfLines={1} adjustsFontSizeToFit>
+                          {cell}
+                        </Text>
+                      )}
                     </View>
-                  )}
-                </Animated.View>
-              </View>
-            ) : (
-              <Text key={c} style={[styles.tableCell, styles.tableAsk, { color: COL_COLORS[Math.min(c, 2)], textAlign: align(c, n) }]}>
-                {cell}
-              </Text>
-            )
-          )}
-        </FadeIn>
+                  ))}
+                </View>
+              );
+            })}
+          </Animated.View>
+        </View>
       </FadeIn>
-      {gloss(table.ask.native) ? (
-        <FadeIn delay={200 + table.rows.length * 70}>
-          <Text style={styles.tableNative}>{gloss(table.ask.native)}</Text>
-        </FadeIn>
-      ) : null}
-      <View style={styles.optionsRow}>
+      {gloss(table.ask.native) ? <Text style={[styles.tableNative, !asking && { opacity: 0 }]}>{gloss(table.ask.native)}</Text> : null}
+      <View style={[styles.optionsGrid, !asking && { opacity: 0.45 }]} pointerEvents={asking ? 'auto' : 'none'}>
         {options.map((o, i) => (
-          <Choice key={o} pill label={o} index={i + table.rows.length} state={!picked ? 'idle' : o === answer ? 'ok' : o === picked ? 'bad' : 'dim'} onPress={() => choose(o)} />
+          <Choice key={o} grid label={o} index={i} state={!picked ? 'idle' : o === answer ? 'ok' : o === picked ? 'bad' : 'dim'} onPress={() => choose(o)} />
         ))}
       </View>
+      {!picked ? (
+        <Pressable onPress={spin} hitSlop={8} style={styles.replayBtn} accessibilityRole="button">
+          <Ionicons name="refresh" size={15} color={LT.ink} />
+          <Text style={styles.replayText}>{t("Tekrar izle")}</Text>
+        </Pressable>
+      ) : null}
       {picked ? <Feedback ok={ok} sub={table.ask.cells.join(' ')} label={t("Devam")} onNext={onDone} /> : null}
     </>
   );
@@ -1400,6 +1506,8 @@ function PracticeStep({
   const items: PathPractice[] = episode.practice;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
+  /** The answer chosen before "Kontrol et". */
+  const [sel, setSel] = useState<number | null>(null);
   const [orderDone, setOrderDone] = useState(false);
   const wrongOnce = useRef(false);
   const item = items[idx];
@@ -1416,6 +1524,7 @@ function PracticeStep({
     else {
       setIdx(idx + 1);
       setPicked(null);
+      setSel(null);
       setOrderDone(false);
       wrongOnce.current = false;
     }
@@ -1424,53 +1533,89 @@ function PracticeStep({
   return (
     <>
       <FadeIn>
-        <StepHead icon="barbell" title={t("Cümle kur")} sub={t("Alıştırma {{n}}/{{total}}", { n: idx + 1, total: items.length })} />
-      </FadeIn>
-      {/* Mivo's rule stays in view while building sentences. */}
-      <FadeIn delay={30} style={styles.ruleCard}>
-        <Image source={mivoHomeImages.fab} style={styles.ruleFace} />
-        <View style={{ flex: 1, gap: 8 }}>
-          <BoldText text={loc(episode.tip.rule)} style={[styles.ruleText, { flex: 0 }]} boldStyle={{ color: LT.accent }} />
-          {item.kind === 'order' && roles ? <Formula key={`fx${idx}`} sentence={item.sentence} roles={roles} /> : null}
-        </View>
+        <StepHead
+          tag={t("Alıştırma {{n}}/{{total}}", { n: idx + 1, total: items.length })}
+          title={item.kind === 'choose' ? t("Boşluğu doldur") : t("Cümle kur")}
+        />
       </FadeIn>
       {item.kind === 'choose' ? (
         <>
-          <FadeIn key={`p${idx}`} delay={40} style={[styles.qCard, shadow.card]}>
-            <Text style={styles.qText}>
-              {picked !== null ? (
-                <>
-                  {item.prompt.split('___')[0]}
-                  <Text style={{ color: picked === item.answer ? '#16A34A' : LT.accent, textDecorationLine: 'underline' }}>{item.options[item.answer]}</Text>
-                  {item.prompt.split('___').slice(1).join('___')}
-                </>
-              ) : (
-                item.prompt
-              )}
-            </Text>
+          <FadeIn key={`p${idx}`} delay={40} style={styles.chooseHero}>
+            <View style={styles.chooseLine}>
+              {item.prompt.split('___')[0].split(' ').filter(Boolean).map((w, i) => (
+                <Text key={`a${i}`} style={styles.chooseWord}>
+                  {w}
+                </Text>
+              ))}
+              <View
+                style={[
+                  styles.chooseSlot,
+                  sel !== null && styles.chooseSlotOn,
+                  picked !== null && (picked === item.answer ? styles.chooseSlotOk : styles.chooseSlotBad),
+                ]}
+              >
+                <Text style={[styles.chooseWord, { fontSize: 26 }, picked !== null && { color: picked === item.answer ? LT.okInk : LT.badInk }]}>
+                  {sel !== null ? item.options[sel] : ' '}
+                </Text>
+              </View>
+              {item.prompt
+                .split('___')
+                .slice(1)
+                .join('___')
+                .split(' ')
+                .filter(Boolean)
+                .map((w, i) => (
+                  <Text key={`b${i}`} style={styles.chooseWord}>
+                    {w}
+                  </Text>
+                ))}
+            </View>
             {gloss(item.native) ? <Text style={styles.qNative}>{gloss(item.native)}</Text> : null}
           </FadeIn>
-          <View style={styles.optionsRow}>
-            {item.options.map((o, i) => (
-              <Choice
-                key={`${idx}-${o}`}
-                pill
-                label={o}
-                index={i}
-                state={picked === null ? 'idle' : i === item.answer ? 'ok' : i === picked ? 'bad' : 'dim'}
-                onPress={() => {
-                  if (picked !== null) return;
-                  setPicked(i);
-                  const ok = i === item.answer;
-                  tally(ok);
-                  if (ok) haptics.success();
-                  else haptics.warning();
-                  onAnswered();
-                }}
-              />
-            ))}
+          <View style={{ gap: 10 }}>
+            {item.options.map((o, i) => {
+              const on = sel === i;
+              const state = picked === null ? null : i === item.answer ? 'ok' : i === picked ? 'bad' : 'dim';
+              return (
+                <FadeIn key={`${idx}-${o}`} delay={80 + i * 60}>
+                  <Pressable
+                    onPress={() => {
+                      if (picked !== null) return;
+                      haptics.selection();
+                      setSel(i);
+                    }}
+                    style={[
+                      styles.radioRow,
+                      on && styles.radioRowOn,
+                      state === 'ok' && styles.optionOk,
+                      state === 'bad' && styles.optionBad,
+                      state === 'dim' && styles.optionDim,
+                    ]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                  >
+                    <View style={[styles.radio, on && styles.radioOn]} />
+                    <Text style={[styles.radioText, state === 'ok' && { color: LT.okInk }, state === 'bad' && { color: LT.badInk }]}>{o}</Text>
+                  </Pressable>
+                </FadeIn>
+              );
+            })}
           </View>
-          {picked !== null ? (
+          {picked === null ? (
+            <NextButton
+              label={t("Kontrol et")}
+              disabled={sel === null}
+              onPress={() => {
+                if (sel === null) return;
+                setPicked(sel);
+                const ok = sel === item.answer;
+                tally(ok);
+                if (ok) haptics.success();
+                else haptics.warning();
+                onAnswered();
+              }}
+            />
+          ) : (
             <Feedback
               key={`f${idx}`}
               ok={picked === item.answer}
@@ -1478,7 +1623,7 @@ function PracticeStep({
               label={last ? t("Devam") : t("Sıradaki")}
               onNext={next}
             />
-          ) : null}
+          )}
         </>
       ) : (
         <>
@@ -1552,43 +1697,65 @@ function DrillsStep({
 /** Every practice drill gets the episode picture and the lesson words (for picture hints). */
 type ItemProps = { tally: (ok: boolean) => void; onAnswered: () => void; onNext: () => void; art?: number; words: PathWord[] };
 
-const WAVE = [10, 18, 26, 14, 30, 22, 12, 28, 34, 20, 14, 24, 32, 18, 10, 26, 30, 16, 22, 12, 28, 20, 14, 24];
 
 /** Big play card for listening drills. It plays once by itself; tap again for a slower take. */
+/**
+ * The player of the listening drills: a black play button, a thin line that runs while the sentence plays, how many
+ * times it was heard and a 0.75× switch. It plays once by itself.
+ */
 function AudioCard({ text }: { text: string }) {
   const { say: pronounce } = usePathVoice();
-  const slow = useRef(false);
-  const pulse = useLoop(true, 900, true);
+  const [plays, setPlays] = useState(1);
+  const [slow, setSlow] = useState(false);
+  const run = useRef(new Animated.Value(0)).current;
+  const play = (isSlow: boolean) => {
+    run.setValue(0);
+    Animated.timing(run, { toValue: 1, duration: Math.max(1200, text.length * 65) * (isSlow ? 1.4 : 1), easing: Easing.linear, useNativeDriver: false }).start();
+    pronounce(text, { rate: isSlow ? 0.65 : 0.9 }).catch(() => {});
+  };
   useEffect(() => {
-    pronounce(text, { rate: 0.9 }).catch(() => {});
+    play(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
   return (
-    <FadeIn delay={40}>
+    <FadeIn delay={40} style={styles.player}>
       <Pressable
         onPress={() => {
-          slow.current = !slow.current;
-          pronounce(text, { rate: slow.current ? 0.6 : 0.9 }).catch(() => {});
+          setPlays((n) => n + 1);
+          play(slow);
         }}
-        style={[styles.audioCard, shadow.card]}
+        style={({ pressed }) => [styles.playerBtn, pressed && { transform: [{ scale: 0.95 }] }]}
         accessibilityRole="button"
         accessibilityLabel={t("Dinle")}
       >
-        <Animated.View style={[styles.audioIcon, { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }]}>
-          <Ionicons name="volume-high" size={28} color="#FFFFFF" />
-        </Animated.View>
-        <View style={styles.wave}>
-          {WAVE.map((h, i) => (
-            <View key={i} style={[styles.waveBar, { height: h }]} />
-          ))}
-        </View>
+        <Ionicons name="play" size={24} color="#FFFFFF" style={{ marginLeft: 3 }} />
       </Pressable>
-      <Text style={styles.audioHint}>{t("Tekrar dinlemek için dokun, ikinci dokunuş yavaş çalar.")}</Text>
+      <View style={{ flex: 1, gap: 8 }}>
+        <Text style={styles.playerTitle}>{t("Cümleyi dinle")}</Text>
+        <View style={styles.playerTrack}>
+          <Animated.View style={[styles.playerFill, { width: run.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+        </View>
+        <Text style={styles.playerSub}>{t("{{n}} kez dinledin", { n: plays })}</Text>
+      </View>
+      <Pressable
+        onPress={() => setSlow(!slow)}
+        style={[styles.slowBtn, slow && styles.slowBtnOn]}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: slow }}
+        accessibilityLabel={t("Yavaş")}
+      >
+        <Text style={[styles.slowText, slow && { color: '#FFFFFF' }]}>0.75×</Text>
+      </Pressable>
     </FadeIn>
   );
 }
 
 /** A piece of Maya's story with a question about it. */
+/**
+ * A piece of Maya's story as a chat: the first speaker on the left in peach, the second on the right in lavender, a
+ * narrator line in the middle. The line being read darkens; tap a line for its meaning. The question sits in a card
+ * under it with its answers as pills.
+ */
 function ReadItem({ lines, question, art, words, tally, onAnswered, onNext }: ItemProps & { lines: PathSentence[]; question: PathQuestion }) {
   const { sayAll } = usePathVoice();
   const [open, setOpen] = useState<Set<number>>(new Set());
@@ -1596,79 +1763,101 @@ function ReadItem({ lines, question, art, words, tally, onAnswered, onNext }: It
   /** The line being read aloud: its speaker's face talks and the line is lit. */
   const [reading, setReading] = useState<number | null>(null);
   const lessonWords = useMemo(() => new Set(words.map((w) => w.en.toLowerCase())), [words]);
+  const speakers = useMemo(() => [...new Set(lines.map((l) => l.speaker).filter((x): x is string => !!x))], [lines]);
   const readAll = () => sayAll(lines.map((l) => l.en), { onLine: setReading }).catch(() => {});
-  // The piece is read aloud as soon as it appears (after the card has faded in); "Dinle" replays it.
+  // The piece is read aloud as soon as it appears; "Hepsini dinle" replays it.
   useEffect(() => {
     const id = setTimeout(readAll, 450);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const toggle = (i: number) => setOpen((s) => (s.has(i) ? new Set([...s].filter((x) => x !== i)) : new Set(s).add(i)));
+  const marked = (en: string) =>
+    en.split(/(\s+)/).map((part, k) =>
+      lessonWords.has(bare(part)) ? (
+        <Text key={k} style={styles.newWord}>
+          {part}
+        </Text>
+      ) : (
+        part
+      )
+    );
   return (
     <>
       <FadeIn>
-        <StepHead icon="book" title={t("Oku ve yanıtla")} sub={t("Maya'nın hikâyesinden bir parça. Cümleye dokunursan Türkçesini görürsün.")} />
+        <StepHead
+          tag={t("Oku")}
+          title={t("Oku ve yanıtla")}
+          art={art}
+          right={
+            <Pressable onPress={readAll} style={({ pressed }) => [styles.playAll, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+              <Ionicons name="play" size={13} color="#FFFFFF" />
+              <Text style={styles.playAllText}>{t("Hepsini dinle")}</Text>
+            </Pressable>
+          }
+        />
       </FadeIn>
-      <FadeIn delay={60} style={[styles.storyCard, shadow.card]}>
-        <View style={styles.readHead}>
-          {art ? (
-            <View style={styles.readArtWrap}>
-              <Image source={art} style={styles.readArt} resizeMode="cover" />
+      <FadeIn delay={60} style={{ gap: 6 }}>
+        {lines.map((l, i) => {
+          const native = open.has(i) ? gloss(l.native) : '';
+          const now = reading === i;
+          if (!l.speaker) {
+            return (
+              <Pressable key={i} onPress={() => toggle(i)} style={[styles.narr, now && styles.narrNow]} accessibilityRole="button">
+                <Text style={styles.narrText}>{marked(l.en)}</Text>
+                {native ? <Text style={styles.chatNative}>{native}</Text> : null}
+              </Pressable>
+            );
+          }
+          const si = speakers.indexOf(l.speaker);
+          const right = si === 1;
+          const tint = si === 0 ? [LT.accentTint, LT.accentLine] : si === 1 ? [LT.lavTint, LT.lavLine] : [LT.surfaceAlt, LT.line];
+          const first = i === 0 || lines[i - 1].speaker !== l.speaker;
+          return (
+            <View key={i} style={{ alignItems: right ? 'flex-end' : 'flex-start', gap: 3 }}>
+              {first ? <Text style={[styles.chatName, right ? { marginRight: 46 } : { marginLeft: 46 }]}>{l.speaker}</Text> : null}
+              <View style={[styles.chatRow, right && { flexDirection: 'row-reverse' }]}>
+                <View style={{ width: 38 }}>{first ? <SpeakerAvatar speaker={l.speaker} talking={now} /> : null}</View>
+                <Pressable
+                  onPress={() => toggle(i)}
+                  style={[styles.chatBubble, right ? styles.chatR : styles.chatL, { backgroundColor: now ? tint[1] : tint[0] }]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.chatText}>{marked(l.en)}</Text>
+                  {native ? <Text style={styles.chatNative}>{native}</Text> : null}
+                </Pressable>
+              </View>
             </View>
-          ) : null}
-          <Pressable onPress={readAll} style={styles.readPlay} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
-            <Ionicons name="volume-high" size={18} color={LT.accent} />
-            <Text style={styles.readPlayText}>{t("Dinle")}</Text>
-          </Pressable>
+          );
+        })}
+      </FadeIn>
+      <FadeIn delay={140} style={styles.qSheet}>
+        <View style={styles.qSheetHandle} />
+        <View style={styles.qHead}>
+          <Text style={[styles.qText, { flex: 1 }]}>{question.q}</Text>
+          {gloss(question.native) ? <Text style={styles.qNative}>{gloss(question.native)}</Text> : null}
         </View>
-        {lines.map((l, i) => (
-          <Pressable
-            key={i}
-            onPress={() => setOpen((s) => (s.has(i) ? new Set([...s].filter((x) => x !== i)) : new Set(s).add(i)))}
-            style={[styles.readLine, l.speaker && styles.readLineSpoken, reading === i && { backgroundColor: `${castOf(l.speaker ?? '').color}14` }]}
-            accessibilityRole="button"
-          >
-            {l.speaker ? <SpeakerAvatar speaker={l.speaker} talking={reading === i} /> : null}
-            <View style={{ flex: 1 }}>
-            {l.speaker ? <Text style={[styles.speaker, { color: castOf(l.speaker).color }]}>{l.speaker}</Text> : null}
-            <Text style={styles.sentenceText}>
-              {l.en.split(/(\s+)/).map((part, k) =>
-                lessonWords.has(bare(part)) ? (
-                  <Text key={k} style={styles.newWord}>
-                    {part}
-                  </Text>
-                ) : (
-                  part
-                )
-              )}
-            </Text>
-            {open.has(i) && gloss(l.native) ? <Text style={styles.sentenceNative}>{gloss(l.native)}</Text> : null}
-            </View>
-          </Pressable>
-        ))}
+        <View style={styles.pillRow}>
+          {question.options.map((o, i) => (
+            <Choice
+              key={o}
+              pill
+              label={o}
+              index={i + 2}
+              state={picked === null ? 'idle' : i === question.answer ? 'ok' : i === picked ? 'bad' : 'dim'}
+              onPress={() => {
+                if (picked !== null) return;
+                setPicked(i);
+                const ok = i === question.answer;
+                tally(ok);
+                if (ok) haptics.success();
+                else haptics.warning();
+                onAnswered();
+              }}
+            />
+          ))}
+        </View>
       </FadeIn>
-      <FadeIn delay={140} style={[styles.qCard, shadow.card]}>
-        <Text style={styles.qText}>{question.q}</Text>
-        {gloss(question.native) ? <Text style={styles.qNative}>{gloss(question.native)}</Text> : null}
-      </FadeIn>
-      <View style={styles.options}>
-        {question.options.map((o, i) => (
-          <Choice
-            key={o}
-            label={o}
-            index={i + 2}
-            state={picked === null ? 'idle' : i === question.answer ? 'ok' : i === picked ? 'bad' : 'dim'}
-            onPress={() => {
-              if (picked !== null) return;
-              setPicked(i);
-              const ok = i === question.answer;
-              tally(ok);
-              if (ok) haptics.success();
-              else haptics.warning();
-              onAnswered();
-            }}
-          />
-        ))}
-      </View>
       {picked !== null ? (
         <Feedback
           ok={picked === question.answer}
@@ -1700,31 +1889,39 @@ function DictationItem({ sentence, hide, art, words: lessonWords, tally, onAnswe
   return (
     <>
       <FadeIn>
-        <StepHead icon="ear" title={t("Ne duydun?")} sub={t("Dinle ve eksik kelimeyi yaz.")} art={art} />
+        <StepHead tag={t("Dinle ve yaz")} title={t("Duy ve tamamla")} />
       </FadeIn>
       <AudioCard text={sentence} />
       <PicStrip words={hint} label={t("İpucu")} />
-      <FadeIn delay={100} style={[styles.dictCard, shadow.card]}>
+      <FadeIn delay={100} style={styles.dictCard}>
         {words.map((w, i) =>
           i !== hide ? (
             <Text key={i} style={styles.dictWord}>
               {w}
             </Text>
           ) : ok === null ? (
-            <TextInput
-              key={i}
-              value={value}
-              onChangeText={setValue}
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              onSubmitEditing={() => value.trim() && check()}
-              style={[styles.dictInput, { minWidth: Math.max(70, bare(target).length * 16) }]}
-              placeholder="…"
-              placeholderTextColor="#94A3B8"
-            />
+            <View key={i} style={styles.dictBlank}>
+              <TextInput
+                value={value}
+                onChangeText={setValue}
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                onSubmitEditing={() => value.trim() && check()}
+                style={[styles.dictInput, { width: Math.max(90, bare(target).length * 22) }]}
+                placeholder="?"
+                placeholderTextColor="#C8B4AB"
+              />
+              <View style={styles.dictDots}>
+                {bare(target)
+                  .split('')
+                  .map((_, k) => (
+                    <View key={k} style={[styles.dictDot, k < bare(value).length && { backgroundColor: LT.ink }]} />
+                  ))}
+              </View>
+            </View>
           ) : (
-            <Text key={i} style={[styles.dictWord, styles.dictAnswer, { color: ok ? '#16A34A' : colors.error }]}>
+            <Text key={i} style={[styles.dictWord, styles.dictAnswer, { color: ok ? LT.okInk : LT.badInk }]}>
               {target}
             </Text>
           )
@@ -1747,7 +1944,7 @@ function ListenOrderItem({ sentence, native, art, words, tally, onAnswered, onNe
   return (
     <>
       <FadeIn>
-        <StepHead icon="ear" title={t("Ne duydun?")} sub={t("Dinle ve kelimeleri duyduğun sırayla diz.")} art={art} />
+        <StepHead tag={t("Dinle ve diz")} title={t("Ne duydun?")} sub={t("Kelimeleri duyduğun sırayla diz.")} />
       </FadeIn>
       <AudioCard text={sentence} />
       <PicStrip words={pics} />
@@ -1771,9 +1968,18 @@ function ListenOrderItem({ sentence, native, art, words, tally, onAnswered, onNe
 }
 
 /** Write the Turkish sentence in English. */
+/**
+ * Write the Turkish sentence in English: the sentence in a card with Mivo, the lesson words in it as picture hints,
+ * a writing box, and quick-add chips for its words (one of them does not belong).
+ */
 function TranslateItem({ sentence, native, art, words, tally, onAnswered, onNext }: ItemProps & { sentence: string; native: Loc }) {
   const { say: pronounce } = usePathVoice();
   const pics = useMemo(() => lessonWordsIn(sentence, words), [sentence, words]);
+  const quick = useMemo(() => {
+    const inside = pics.map((w) => w.en);
+    const extra = words.find((w) => !inside.includes(w.en))?.en;
+    return shuffle(extra ? [...inside, extra] : inside);
+  }, [pics, words]);
   const [value, setValue] = useState('');
   const [ok, setOk] = useState<boolean | null>(null);
   useEffect(() => warmTexts([sentence]), [sentence]);
@@ -1790,13 +1996,23 @@ function TranslateItem({ sentence, native, art, words, tally, onAnswered, onNext
   return (
     <>
       <FadeIn>
-        <StepHead icon="language" title={t("Çevir")} sub={t("Bu cümleyi İngilizce yaz.")} art={art} />
+        <StepHead tag={t("Çevir")} title={t("İngilizcesini yaz")} />
       </FadeIn>
-      <FadeIn delay={40} style={[styles.qCard, shadow.card]}>
-        <Text style={styles.qText}>{gloss(native)}</Text>
+      <FadeIn delay={40} style={styles.trCard}>
+        <View style={styles.trTop}>
+          <Image source={mivoHomeImages.fab} style={styles.trFace} />
+          <Text style={styles.trLabel}>{t("Bu cümleyi İngilizce yaz.")}</Text>
+        </View>
+        <Text style={styles.trNative}>{gloss(native)}</Text>
+        {pics.length ? (
+          <View style={styles.trPics}>
+            {pics.map((w) =>
+              wordImage(w.en) ? <Image key={w.en} source={wordImage(w.en)} style={styles.trPic} resizeMode="cover" /> : null
+            )}
+          </View>
+        ) : null}
       </FadeIn>
-      <PicStrip words={pics} />
-      <FadeIn delay={90}>
+      <FadeIn delay={90} style={{ gap: 10 }}>
         <TextInput
           value={value}
           onChangeText={setValue}
@@ -1806,9 +2022,26 @@ function TranslateItem({ sentence, native, art, words, tally, onAnswered, onNext
           autoCorrect={false}
           spellCheck={false}
           placeholder={t("İngilizcesini yaz…")}
-          placeholderTextColor="#94A3B8"
-          style={[styles.translateInput, ok !== null && { borderColor: ok ? '#86EFAC' : '#FDA4AF' }]}
+          placeholderTextColor="#B0B0B5"
+          style={[styles.translateInput, ok !== null && { borderColor: ok ? LT.ok : LT.bad, backgroundColor: ok ? LT.okTint : LT.badTint }]}
         />
+        {ok === null && quick.length ? (
+          <View style={styles.quickRow}>
+            {quick.map((w) => (
+              <Pressable
+                key={w}
+                onPress={() => {
+                  haptics.selection();
+                  setValue((v) => `${`${v.trimEnd()} ${w}`.trimStart()} `);
+                }}
+                style={({ pressed }) => [styles.quickChip, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.quickText}>+ {w}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </FadeIn>
       {ok === null ? (
         <NextButton label={t("Kontrol et")} onPress={check} disabled={!value.trim()} />
@@ -1824,7 +2057,7 @@ function PairsItem({ pairs, art, tally, onNext }: ItemProps & { pairs: PathWord[
   return (
     <>
       <FadeIn>
-        <StepHead icon="git-compare" title={t("Eşleştir")} sub={t("Her cümleyi anlamıyla eşleştir.")} art={art} />
+        <StepHead tag={t("Eşleştir")} title={t("Çiftleri bul")} sub={t("Her cümleyi anlamıyla eşleştir.")} />
       </FadeIn>
       <WordMatch
         words={pairs}
@@ -1834,6 +2067,31 @@ function PairsItem({ pairs, art, tally, onNext }: ItemProps & { pairs: PathWord[
         }}
       />
     </>
+  );
+}
+
+/** Coral sound bars that move while the microphone records. */
+function RecBars() {
+  const bars = useRef(Array.from({ length: 14 }, () => new Animated.Value(0.3))).current;
+  useEffect(() => {
+    const loops = bars.map((v, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay((i * 70) % 420),
+          Animated.timing(v, { toValue: 1, duration: 320, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0.3, duration: 320, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        ])
+      )
+    );
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [bars]);
+  return (
+    <View style={styles.recBars} accessibilityElementsHidden>
+      {bars.map((v, i) => (
+        <Animated.View key={i} style={[styles.recBar, { transform: [{ scaleY: v }] }]} />
+      ))}
+    </View>
   );
 }
 
@@ -1851,6 +2109,7 @@ function MivoSayStep({ sentence, report, onNext }: { sentence: string; report: (
   const [error, setError] = useState<string | null>(null);
   const [heard, setHeard] = useState('');
   const ring = useLoop(recorder.isRecording, 1200);
+  const breathe = useLoop(true, 1500, true);
   const item = items[idx];
   const whole = idx === items.length - 1;
 
@@ -1901,30 +2160,45 @@ function MivoSayStep({ sentence, report, onNext }: { sentence: string; report: (
 
   return (
     <>
-      <FadeIn style={styles.mivoRow}>
-        <Image source={mivoVoiceImages.speak} style={styles.mivoImg} resizeMode="contain" />
-        <View style={[styles.bubble, shadow.card]}>
-          <Text style={styles.bubbleKicker}>{t("Mivo'ya söyle")}</Text>
-          <Text style={styles.bubbleTitle}>{whole ? t("Şimdi hepsini birden söyle!") : t("Benden sonra tekrar et.")}</Text>
-        </View>
-      </FadeIn>
-      <View style={styles.sayDots}>
-        {items.map((_, i) => (
-          <View key={i} style={[styles.sayDot, i < idx && styles.sayDotDone, i === idx && styles.sayDotNow]} />
+      <View style={styles.sayPills}>
+        {items.map((it, i) => (
+          <View key={i} style={[styles.sayPill, i < idx && styles.sayPillDone, i === idx && styles.sayPillNow]}>
+            {i < idx ? <Ionicons name="checkmark" size={12} color="#9A6200" /> : null}
+            <Text style={[styles.sayPillText, i < idx && { color: '#9A6200' }, i === idx && { color: '#FFFFFF' }]} numberOfLines={1}>
+              {i === items.length - 1 ? t("Bütün cümle") : it}
+            </Text>
+          </View>
         ))}
       </View>
-      <FadeIn key={`m${idx}`} from={10} style={[styles.sayCard, shadow.card]}>
-        <Text style={[styles.sayText, !whole && styles.sayWordBig, result === true && styles.sayHit, result === false && styles.sayMiss]}>{item}</Text>
-        <Pressable
-          onPress={() => pronounce(item, { rate: 0.7 }).catch(() => {})}
-          disabled={recorder.isRecording || checking}
-          style={[styles.listen, (recorder.isRecording || checking) && { opacity: 0.4 }]}
-          accessibilityRole="button"
-        >
-          <Ionicons name="volume-high" size={18} color={LT.accent} />
-          <Text style={styles.listenText}>{t("Dinle")}</Text>
-        </Pressable>
+      <FadeIn style={styles.sayMivo}>
+        <Animated.View style={[styles.sayHalo, { transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }]}>
+          <Image source={mivoHomeImages.fab} style={styles.sayFace} />
+        </Animated.View>
+        <Text style={styles.sayLine}>{whole ? t("Şimdi hepsini birden söyle!") : t("Benden sonra tekrar et.")}</Text>
       </FadeIn>
+      <FadeIn key={`m${idx}`} from={10} style={styles.sayCard}>
+        <Text style={[styles.sayText, !whole && styles.sayWordBig, result === true && styles.sayHit, result === false && styles.sayMiss]}>{item}</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            onPress={() => pronounce(item, { rate: whole ? 0.8 : 0.7 }).catch(() => {})}
+            disabled={recorder.isRecording || checking}
+            style={[styles.listen, (recorder.isRecording || checking) && { opacity: 0.4 }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="volume-medium" size={16} color={LT.ink} />
+            <Text style={styles.listenText}>{t("Dinle")}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => pronounce(item, { rate: 0.5 }).catch(() => {})}
+            disabled={recorder.isRecording || checking}
+            style={[styles.listenSlow, (recorder.isRecording || checking) && { opacity: 0.4 }]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.listenText}>{t("Yavaş")}</Text>
+          </Pressable>
+        </View>
+      </FadeIn>
+      {recorder.isRecording ? <RecBars /> : null}
       <View style={{ alignItems: 'center', gap: 12 }}>
         <View style={styles.micWrap}>
           {recorder.isRecording
@@ -2281,11 +2555,11 @@ const styles = StyleSheet.create({
   talkSub: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: LT.accentDeep, marginTop: 1 },
   talkMic: { width: 42, height: 42, borderRadius: 21, backgroundColor: LT.accent, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: FLOOR },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: spacing.md, paddingTop: 6, paddingBottom: 10, minHeight: 50 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 10, paddingTop: 6, paddingBottom: 10, minHeight: 50 },
   bar: { flex: 1, height: 12, borderRadius: 6, backgroundColor: LT.line, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 6, backgroundColor: '#FBBF24' },
-  muteBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: LT.lineSoft },
-  sheetHost: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
+  muteBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  sheetHost: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 
   page: { gap: 16 },
   formula: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 6 },
@@ -2294,7 +2568,7 @@ const styles = StyleSheet.create({
   formulaChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
   formulaChipRest: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: LT.line },
   formulaText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#FFFFFF' },
-  body: { paddingHorizontal: spacing.md, paddingTop: 6, gap: 16 },
+  body: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
   note: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: LT.muted, textAlign: 'center' },
   noteOk: { color: '#15803D', fontFamily: fonts.headingBold },
   noteBad: { color: '#B45309' },
@@ -2323,38 +2597,29 @@ const styles = StyleSheet.create({
   introTitle: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, color: LT.ink, textAlign: 'center', marginTop: 6 },
   introLine: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 23, color: LT.muted, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 },
 
-  stepHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stepHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stepIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
   stepMivo: { width: 56, height: 56, marginVertical: -6 },
-  stepTitle: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: LT.ink },
-  stepSub: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 19, color: LT.muted, marginTop: 1 },
+  stepTitle: { fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: LT.ink },
+  stepSub: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: LT.muted },
 
-  next: {
-    backgroundColor: LT.accent,
-    borderRadius: 18,
-    paddingVertical: 16,
-    alignItems: 'center',
-    borderBottomWidth: 4,
-    borderBottomColor: LT.accentDeep,
-    marginTop: 4,
-    overflow: 'hidden',
-  },
-  nextOk: { backgroundColor: '#16A34A', borderBottomColor: '#15803D' },
-  nextBad: { backgroundColor: '#E11D48', borderBottomColor: '#9F1239' },
-  nextOff: { opacity: 0.5 },
-  nextText: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: '#FFFFFF' },
+  next: { backgroundColor: LT.ink, borderRadius: 28, height: 56, alignItems: 'center', justifyContent: 'center', marginTop: 4, paddingHorizontal: 20 },
+  nextOk: { backgroundColor: LT.ok },
+  nextBad: { backgroundColor: LT.bad },
+  nextOff: { backgroundColor: LT.surfaceAlt },
+  nextText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
 
-  feedback: { borderRadius: 22, padding: 14, gap: 10, borderWidth: 2 },
+  feedback: { borderRadius: 22, padding: 16, gap: 14, borderWidth: 1.5 },
   // The answer panel risen over the bottom of the screen: a card with a soft shadow above it.
-  feedbackFloating: { borderRadius: 26, padding: 16, gap: 12, shadowColor: LT.ink, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 10 },
-  feedbackOk: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
-  feedbackBad: { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' },
+  feedbackFloating: { borderRadius: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 0, paddingHorizontal: 20, paddingTop: 22, gap: 16, shadowColor: '#000000', shadowOpacity: 0.1, shadowRadius: 22, shadowOffset: { width: 0, height: -6 }, elevation: 12 },
+  feedbackOk: { backgroundColor: LT.okTint, borderColor: '#BBF7D0' },
+  feedbackBad: { backgroundColor: LT.badTint, borderColor: '#FECDD3' },
   feedbackHelp: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   feedbackRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   feedbackIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   feedbackIconOk: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.success, overflow: 'hidden' },
-  feedbackTitle: { fontFamily: fonts.headingSemiBold, fontSize: 18 },
-  feedbackSub: { fontFamily: fonts.bodyMedium, fontSize: 16, color: LT.body, marginTop: 1 },
+  feedbackTitle: { fontFamily: fonts.headingBold, fontSize: 20 },
+  feedbackSub: { fontFamily: fonts.bodyMedium, fontSize: 15, color: LT.body, marginTop: 2 },
 
   pickPic: {
     alignSelf: 'center',
@@ -2373,10 +2638,10 @@ const styles = StyleSheet.create({
   cardBackImg: { width: 92, height: 92, borderRadius: 22, marginBottom: 4 },
   cardBackWord: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, color: LT.ink, textAlign: 'center' },
   cardBackMeaning: { fontFamily: fonts.bodyMedium, fontSize: 18, color: LT.body, textAlign: 'center' },
-  cardBackPlay: { marginTop: 6, width: 38, height: 38, borderRadius: 19, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
+  cardBackPlay: { marginTop: 6, width: 38, height: 38, borderRadius: 19, backgroundColor: LT.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
 
   headArtWrap: { width: 48, height: 48, borderRadius: 24, padding: 2, backgroundColor: LT.accentTint },
-  headArt: { width: 44, height: 44, borderRadius: 22 },
+  headArt: { width: 46, height: 46, borderRadius: 14, backgroundColor: LT.accentTint },
   picStrip: { alignItems: 'center', gap: 6 },
   picStripLabel: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: LT.muted, letterSpacing: 0.6, textTransform: 'uppercase' },
   picStripRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
@@ -2392,42 +2657,34 @@ const styles = StyleSheet.create({
   learnDotOn: { width: 22, backgroundColor: LT.accent },
   learnDotDone: { backgroundColor: LT.accentLine },
 
-  typePrompt: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 4 },
-  typeCard: { width: 132, height: 132, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 2, borderBottomWidth: 5, borderColor: LT.line },
-  typeMeaning: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: LT.ink },
-  slots: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, paddingVertical: 10 },
-  slot: { width: 34, height: 44, borderRadius: 10, borderBottomWidth: 3, borderBottomColor: LT.lineStrong, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  slotFilled: { borderBottomColor: LT.accent },
-  slotSolved: { borderBottomColor: '#22C55E', backgroundColor: '#F0FDF4' },
-  slotGap: { width: 14, height: 44, alignItems: 'center', justifyContent: 'center' },
+  typePrompt: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 4 },
+  typeCard: { width: 168, height: 168, borderRadius: 28, overflow: 'hidden', backgroundColor: '#F3E6D3' },
+  typeMeaning: { fontFamily: fonts.headingBold, fontSize: 24, letterSpacing: -0.5, color: LT.ink },
+  slots: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingVertical: 12 },
+  slot: { width: 46, height: 58, borderRadius: 14, borderWidth: 2, borderColor: LT.surfaceAlt, backgroundColor: LT.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  slotFilled: { borderColor: LT.ink, backgroundColor: '#FFFFFF' },
+  slotSolved: { borderColor: LT.ok, backgroundColor: LT.okTint, borderStyle: 'solid' },
+  slotGap: { width: 14, height: 58, alignItems: 'center', justifyContent: 'center' },
   slotText: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: LT.ink },
-  helpBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: LT.accentTint, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
-  helpText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.accent },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, paddingVertical: 6 },
-  tile: {
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderBottomWidth: 5,
-    borderColor: LT.accentLine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  helpBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: LT.surfaceAlt, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, marginTop: 4 },
+  helpText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.ink },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, paddingVertical: 6 },
+  tile: { borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderBottomWidth: 4, borderColor: LT.line, alignItems: 'center', justifyContent: 'center' },
   tileText: { fontFamily: fonts.headingBold, color: LT.ink },
-  slotNow: { borderBottomColor: LT.accent, backgroundColor: LT.accentTint },
+  slotNow: { borderStyle: 'dashed', borderColor: LT.ink, backgroundColor: '#FFF7F3' },
 
-  saveRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, borderWidth: 2, borderColor: LT.line },
-  saveRowOn: { borderColor: LT.accentLine, backgroundColor: '#F5F7FF' },
-  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: LT.lineStrong, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: LT.accent, borderColor: LT.accent },
-  saveImg: { width: 38, height: 38 },
-  saveEn: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: LT.ink },
-  saveNative: { fontFamily: fonts.bodyRegular, fontSize: 14, color: LT.muted },
+  saveRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: LT.lineSoft },
+  saveRowOn: {},
+  check: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: LT.line, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: LT.ink, borderColor: LT.ink },
+  saveImg: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#F3E6D3' },
+  saveEn: { fontFamily: fonts.headingBold, fontSize: 16, color: LT.ink },
+  saveNative: { fontFamily: fonts.bodyRegular, fontSize: 13, color: LT.muted },
   saveHave: { fontFamily: fonts.bodyMedium, fontSize: 12, color: LT.muted },
-  saveHear: { width: 34, height: 34, borderRadius: 17, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
+  saveHear: { width: 40, height: 40, borderRadius: 20, backgroundColor: LT.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
   saveWhy: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 6 },
   saveWhyText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: LT.muted },
-  savedBadge: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.success, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, marginTop: 4 },
+  savedBadge: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: LT.ink, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, marginTop: 4 },
   savedBadgeText: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: '#FFFFFF' },
 
   mivoRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
@@ -2436,9 +2693,9 @@ const styles = StyleSheet.create({
   bubbleKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.5, color: LT.accent, textTransform: 'uppercase' },
   bubbleTitle: { fontFamily: fonts.headingSemiBold, fontSize: 18, lineHeight: 24, color: LT.ink, marginTop: 2 },
   tipCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 12, borderWidth: 1, borderColor: LT.accentTint },
-  tipHighlight: { fontFamily: fonts.bodyMedium, fontSize: 18, lineHeight: 26, color: LT.ink, backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12 },
-  tipMark: { color: LT.accent, backgroundColor: LT.accentTint },
-  tipRule: { fontFamily: fonts.bodyRegular, fontSize: 16, lineHeight: 23, color: LT.body },
+  tipHighlight: { flex: 1, fontFamily: fonts.headingBold, fontSize: 20, lineHeight: 30, color: LT.ink },
+  tipMark: { color: LT.peachInk, backgroundColor: LT.accentLine },
+  tipRule: { fontFamily: fonts.bodyRegular, fontSize: 15, lineHeight: 23, color: LT.body },
   examples: { gap: 8 },
   example: { borderLeftWidth: 3, borderLeftColor: LT.accentLine, paddingLeft: 10 },
   exampleEn: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: LT.ink },
@@ -2458,7 +2715,7 @@ const styles = StyleSheet.create({
   tableAnswer: { fontFamily: fonts.headingSemiBold, fontSize: 18 },
   tableGap: { minWidth: 64, height: 34, borderRadius: 10, backgroundColor: LT.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   tableGapText: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: '#FFFFFF', marginTop: -6 },
-  tableNative: { fontFamily: fonts.bodyMedium, fontSize: 14, color: LT.muted, textAlign: 'center' },
+  tableNative: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: LT.body, textAlign: 'center' },
 
   ruleCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, borderWidth: 2, borderColor: LT.accentTint },
   ruleFace: { width: 34, height: 34, borderRadius: 17 },
@@ -2470,58 +2727,36 @@ const styles = StyleSheet.create({
   readLineSpoken: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   speaker: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: LT.accent, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 },
   sentenceText: { fontFamily: fonts.bodyMedium, fontSize: 18, lineHeight: 28, color: LT.ink },
-  newWord: { color: LT.accent, textDecorationLine: 'underline', fontFamily: fonts.headingBold },
+  newWord: { fontFamily: fonts.headingBold, textDecorationLine: 'underline' },
   sentenceNative: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: LT.muted, marginTop: 4 },
   replay: { position: 'absolute', right: 0, top: 10 },
   wordTip: { backgroundColor: LT.ink, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
   wordTipText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#FFFFFF' },
 
   qCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 6, borderWidth: 1.5, borderColor: LT.lineSoft },
-  qText: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, lineHeight: 30, color: LT.ink },
+  qText: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, lineHeight: 28, color: LT.ink },
   qNative: { fontFamily: fonts.bodyRegular, fontSize: 14, color: LT.muted },
   options: { gap: 10 },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 15,
-    paddingHorizontal: 16,
-    borderWidth: 2,
-    borderBottomWidth: 5,
-    borderColor: LT.lineSoft,
-    borderBottomColor: LT.line,
-  },
-  optionOk: { backgroundColor: '#22C55E', borderColor: '#16A34A', borderBottomColor: '#15803D' },
-  optionBad: { backgroundColor: '#F43F5E', borderColor: '#E11D48', borderBottomColor: '#BE123C' },
+  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 18, paddingVertical: 16, paddingHorizontal: 18, borderWidth: 1.5, borderBottomWidth: 4, borderColor: LT.line },
+  optionOk: { backgroundColor: LT.okTint, borderColor: LT.ok },
+  optionBad: { backgroundColor: LT.badTint, borderColor: LT.bad },
   optionDim: { opacity: 0.45 },
   optionText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 16, color: LT.ink },
   optionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  pill: { minWidth: 100, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 14, paddingHorizontal: 20, borderWidth: 2, borderBottomWidth: 5, borderColor: LT.lineSoft, borderBottomColor: LT.line },
-  pillText: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: LT.ink },
+  pill: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderRadius: 25, height: 50, paddingHorizontal: 18, borderWidth: 1.5, borderBottomWidth: 3, borderColor: LT.line },
+  pillText: { fontFamily: fonts.headingBold, fontSize: 17, color: LT.ink },
 
-  sayCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, gap: 14, alignItems: 'center', borderWidth: 1.5, borderColor: LT.lineSoft },
+  sayCard: { backgroundColor: '#FFFFFF', borderRadius: 28, paddingVertical: 24, paddingHorizontal: 20, gap: 16, alignItems: 'center', borderWidth: 1, borderColor: LT.lineSoft, shadowColor: '#000000', shadowOpacity: 0.07, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 3 },
   sayCount: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.5, color: LT.muted, textTransform: 'uppercase' },
-  sayText: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, lineHeight: 30, color: LT.ink, textAlign: 'center' },
-  sayHit: { color: '#16A34A' },
-  sayMiss: { color: '#DC2626' },
-  listen: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: LT.accentTint, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
-  listenText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.accent },
+  sayText: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, lineHeight: 33, color: LT.ink, textAlign: 'center' },
+  sayHit: { color: LT.okInk },
+  sayMiss: { color: LT.badInk },
+  listen: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: LT.accentTint, borderRadius: 18, height: 36, paddingHorizontal: 14 },
+  listenText: { fontFamily: fonts.headingBold, fontSize: 13, color: LT.ink },
   micWrap: { width: 130, height: 130, alignItems: 'center', justifyContent: 'center' },
-  micRing: { position: 'absolute', width: 84, height: 84, borderRadius: 42, backgroundColor: colors.error },
-  mic: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: LT.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 6,
-    borderBottomColor: LT.accentDeep,
-  },
-  micRec: { backgroundColor: colors.error, borderBottomColor: '#9F1239' },
+  micRing: { position: 'absolute', width: 88, height: 88, borderRadius: 44, backgroundColor: '#FF385C' },
+  mic: { width: 88, height: 88, borderRadius: 44, backgroundColor: LT.ink, alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  micRec: { backgroundColor: '#FF385C' },
 
   done: { alignItems: 'center', gap: 11, paddingTop: 4 },
   doneTitle: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: LT.ink, textAlign: 'center' },
@@ -2582,26 +2817,106 @@ const styles = StyleSheet.create({
   readPlay: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: LT.accentTint, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   readPlayText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.accent },
   readLine: { paddingVertical: 6, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: 12 },
-  dictCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, borderWidth: 1, borderColor: LT.accentTint },
-  dictWord: { fontFamily: fonts.bodyMedium, fontSize: 22, letterSpacing: -0.4, color: LT.ink },
-  dictAnswer: { fontFamily: fonts.headingBold, textDecorationLine: 'underline' },
-  dictInput: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, color: LT.accent, borderBottomWidth: 2, borderBottomColor: LT.accent, paddingVertical: 2, paddingHorizontal: 4 },
-  translateInput: {
-    minHeight: 120,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: LT.line,
-    padding: 16,
-    fontFamily: fonts.bodyMedium,
-    fontSize: 18,
-    color: LT.ink,
-    textAlignVertical: 'top',
-  },
+  dictCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 10, rowGap: 14, backgroundColor: '#FFF7F3', borderRadius: 26, paddingVertical: 24, paddingHorizontal: 20 },
+  dictWord: { fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 44, letterSpacing: -0.5, color: LT.ink },
+  dictAnswer: { textDecorationLine: 'underline' },
+  dictInput: { height: 44, fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: LT.ink, borderBottomWidth: 3, borderBottomColor: LT.ink, paddingVertical: 0, paddingHorizontal: 4, textAlign: 'center' },
+  translateInput: { minHeight: 104, backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 2, borderColor: LT.ink, paddingHorizontal: 16, paddingVertical: 14, fontFamily: fonts.headingBold, fontSize: 19, color: LT.ink, textAlignVertical: 'top' },
   sayDots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   sayDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: LT.line },
   sayDotDone: { backgroundColor: '#22C55E' },
   sayDotNow: { backgroundColor: LT.accent, transform: [{ scale: 1.3 }] },
-  sayWordBig: { fontSize: 38, lineHeight: 46 },
+  sayWordBig: { fontSize: 44, lineHeight: 52 },
+  stepKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 1, color: LT.muted, textTransform: 'uppercase' },
+  optionsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  gridCell: { width: '48.5%' },
+  keyTile: { height: 62, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1.5, borderBottomWidth: 4, borderColor: LT.line, paddingHorizontal: 10 },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  typeMeaningRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  typePlay: { width: 36, height: 36, borderRadius: 18, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
+  saveList: { borderRadius: 22, borderWidth: 1, borderColor: LT.lineSoft, paddingHorizontal: 14 },
+  tipHero: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: LT.accentTint, borderRadius: 22, paddingVertical: 16, paddingLeft: 18, paddingRight: 14 },
+  tipPlay: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  tipRuleBold: { fontFamily: fonts.headingBold, color: LT.ink },
+  exBubble: { maxWidth: '88%', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 },
+  exBubbleL: { backgroundColor: LT.accentTint, borderRadius: 20, borderBottomLeftRadius: 6 },
+  exBubbleR: { backgroundColor: LT.lavTint, borderRadius: 20, borderBottomRightRadius: 6 },
+  exEn: { fontFamily: fonts.headingBold, fontSize: 17 },
+  exNative: { fontFamily: fonts.bodyRegular, fontSize: 13, color: LT.muted },
+  warn: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#F2C9BC', paddingVertical: 12, paddingHorizontal: 14 },
+  warnLine: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: LT.ink },
+  warnWrong: { color: LT.badInk, textDecorationLine: 'line-through' },
+  warnRight: { color: LT.ink, fontFamily: fonts.headingBold },
+  warnWhy: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 19, color: LT.muted },
+  reelCard: { backgroundColor: LT.surfaceAlt, borderRadius: 26, paddingHorizontal: 10, overflow: 'hidden' },
+  reelBand: { position: 'absolute', left: 6, right: 6, top: ROW_H, height: ROW_H, borderRadius: 18, backgroundColor: '#FFFFFF', shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  reelRow: { height: ROW_H, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  reelCell: { fontFamily: fonts.headingSemiBold, fontSize: 19, color: LT.body },
+  reelChip: { height: 40, minWidth: 64, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  reelChipText: { fontFamily: fonts.headingBold, fontSize: 19 },
+  reelGap: { width: 76, height: 40, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: LT.ink, backgroundColor: '#FFFFFF' },
+  replayBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: LT.line },
+  replayText: { fontFamily: fonts.headingBold, fontSize: 13, color: LT.ink },
+  chooseHero: { alignItems: 'center', gap: 10, paddingVertical: 18 },
+  chooseLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, rowGap: 8 },
+  chooseWord: { fontFamily: fonts.headingBold, fontSize: 30, letterSpacing: -0.7, color: LT.ink },
+  chooseSlot: { minWidth: 84, height: 50, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: LT.ink, alignItems: 'center', justifyContent: 'center' },
+  chooseSlotOn: { borderStyle: 'solid', borderColor: LT.accentLine, backgroundColor: LT.accentTint },
+  chooseSlotOk: { borderStyle: 'solid', borderColor: LT.ok, backgroundColor: LT.okTint },
+  chooseSlotBad: { borderStyle: 'solid', borderColor: LT.bad, backgroundColor: LT.badTint },
+  radioRow: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 62, paddingHorizontal: 18, borderRadius: 18, borderWidth: 1, borderColor: LT.line, backgroundColor: '#FFFFFF' },
+  radioRowOn: { borderWidth: 2, borderColor: LT.ink, paddingHorizontal: 17 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: LT.lineStrong },
+  radioOn: { borderWidth: 7, borderColor: LT.ink },
+  radioText: { fontFamily: fonts.headingBold, fontSize: 19, color: LT.ink },
+  playAll: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: LT.ink },
+  playAllText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#FFFFFF' },
+  chatName: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 0.6, color: LT.muted, textTransform: 'uppercase', marginTop: 4 },
+  chatRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  chatBubble: { maxWidth: 260, paddingVertical: 10, paddingHorizontal: 14 },
+  chatL: { borderRadius: 18, borderBottomLeftRadius: 6 },
+  chatR: { borderRadius: 18, borderBottomRightRadius: 6 },
+  chatText: { fontFamily: fonts.headingSemiBold, fontSize: 16, lineHeight: 22, color: LT.ink },
+  chatNative: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 18, color: LT.muted, marginTop: 4 },
+  narr: { alignSelf: 'center', maxWidth: '92%', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, backgroundColor: LT.surfaceAlt },
+  narrNow: { backgroundColor: LT.line },
+  narrText: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 22, color: LT.body, textAlign: 'center' },
+  qSheet: { backgroundColor: '#FFFFFF', borderRadius: 26, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 18, gap: 12, shadowColor: '#000000', shadowOpacity: 0.07, shadowRadius: 22, shadowOffset: { width: 0, height: -4 }, elevation: 4, marginTop: 4 },
+  qSheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: LT.line },
+  qHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  player: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24, borderWidth: 1, borderColor: LT.lineSoft, backgroundColor: '#FFFFFF', shadowColor: '#000000', shadowOpacity: 0.04, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  playerBtn: { width: 60, height: 60, borderRadius: 30, backgroundColor: LT.ink, alignItems: 'center', justifyContent: 'center' },
+  playerTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: LT.ink },
+  playerTrack: { height: 4, borderRadius: 2, backgroundColor: LT.lineSoft, overflow: 'hidden' },
+  playerFill: { height: 4, borderRadius: 2, backgroundColor: LT.ink },
+  playerSub: { fontFamily: fonts.bodyRegular, fontSize: 12, color: LT.muted },
+  slowBtn: { height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: LT.line, alignItems: 'center', justifyContent: 'center' },
+  slowBtnOn: { backgroundColor: LT.ink, borderColor: LT.ink },
+  slowText: { fontFamily: fonts.headingBold, fontSize: 13, color: LT.ink },
+  dictBlank: { alignItems: 'center', gap: 6 },
+  dictDots: { flexDirection: 'row', gap: 5 },
+  dictDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#E8D6CF' },
+  trCard: { backgroundColor: '#FAFAFB', borderRadius: 26, padding: 18, gap: 12 },
+  trTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  trFace: { width: 36, height: 36, borderRadius: 18, backgroundColor: LT.accentTint },
+  trLabel: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 13, color: LT.muted },
+  trNative: { fontFamily: fonts.headingBold, fontSize: 24, lineHeight: 31, letterSpacing: -0.5, color: LT.ink },
+  trPics: { flexDirection: 'row', gap: 8 },
+  trPic: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#F3E6D3' },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  quickChip: { height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: LT.line, backgroundColor: '#FFFFFF', justifyContent: 'center' },
+  quickText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.ink },
+  sayPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  sayPill: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: LT.surfaceAlt, maxWidth: 140 },
+  sayPillDone: { backgroundColor: LT.goldTint },
+  sayPillNow: { backgroundColor: LT.ink },
+  sayPillText: { fontFamily: fonts.headingBold, fontSize: 12, color: LT.muted },
+  sayMivo: { alignItems: 'center', gap: 10 },
+  sayHalo: { width: 100, height: 100, borderRadius: 50, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
+  sayFace: { width: 80, height: 80, borderRadius: 40 },
+  sayLine: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: LT.body, textAlign: 'center' },
+  listenSlow: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, height: 36, paddingHorizontal: 14, borderWidth: 1, borderColor: LT.line },
+  recBars: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 40 },
+  recBar: { width: 4, height: 36, borderRadius: 2, backgroundColor: '#FF385C' },
 });
 
