@@ -269,6 +269,8 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
         </View>
       )}
 
+      {screen === 'cover' ? <CoverScene episode={episode} art={art} partsDone={partsDone} onStart={startPart} /> : null}
+      {screen === 'cover' ? null : (
       <KeyboardScroll
         ref={scrollRef}
         bottomOffset={110}
@@ -278,10 +280,8 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
         keyboardShouldPersistTaps="handled"
       >
         <PageIn key={screen} style={styles.page}>
-          {screen === 'cover' ? (
-            <CoverStep episode={episode} art={art} partsDone={partsDone} onStart={startPart} />
-          ) : screen === 'intro' ? (
-            // The part's full-screen opening (PartStage) is drawn over the whole screen below.
+          {screen === 'intro' ? (
+            // The part's opening (MapMoment) is drawn over the whole screen below.
             <View style={{ height: 1 }} />
           ) : screen === 'pick' ? (
             <PickStep words={episode.words} tally={tally} report={report} onAnswered={toEnd} onDone={next} />
@@ -331,6 +331,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           ) : null}
         </PageIn>
       </KeyboardScroll>
+      )}
       <SheetHost api={sheetApi} bottomInset={insets.bottom} />
       {inLesson ? <RewardLayer /> : null}
       <ComboToast combo={combo} />
@@ -595,14 +596,22 @@ function PartIntro({ part, minutes, onGo }: { part: number; minutes: number; onG
 
 /* ---------------- Cover ---------------- */
 
-function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode; art?: number; partsDone: number; onStart: (part: number) => void }) {
+/** Height of the lesson header row (the scene starts under it, so the X stays reachable). */
+const HEADER_H = 56;
+
+/**
+ * The lesson's opening scene, full screen under the header: the episode on top, Mivo's hello card in the middle
+ * (wave, "Hey!", a wink, arms open with "Get Started!"), the three stops and the start button at the bottom. The
+ * button rises when he says "Get Started!"; pressing it makes him cheer with confetti, then the map moment comes.
+ */
+function CoverScene({ episode, art, partsDone, onStart }: { episode: PathEpisode; art?: number; partsDone: number; onStart: (part: number) => void }) {
   const { width, height } = useWindowDimensions();
-  const cardSize = Math.round(Math.min(width - 120, height * 0.34, 320));
+  const insets = useSafeAreaInsets();
+  const cardSize = Math.round(Math.min(width - 110, (height - insets.top - HEADER_H) * 0.42, 340));
   const nextPart = Math.min(partsDone, 2);
   const allDone = partsDone >= 3;
   const names = PART_NAMES();
   const minutes = partMinutes(episode);
-  // Mivo greets on his card (wave, "Hey!", a wink, arms open); the start button rises when he says "Get Started!".
   const cta = useRef(new Animated.Value(0)).current;
   const [celebrate, setCelebrate] = useState(0);
   const starting = useRef(false);
@@ -615,54 +624,55 @@ function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode;
   };
 
   return (
-    <>
-      <FadeIn delay={80} style={styles.coverHead}>
-        {art ? <Image source={art} style={styles.coverThumb} resizeMode="cover" /> : null}
-        <View style={{ flexShrink: 1 }}>
+    <View style={[styles.scene, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <FadeIn delay={60} style={styles.sceneHead}>
+        <View style={styles.sceneKickerRow}>
+          {art ? <Image source={art} style={styles.sceneThumb} resizeMode="cover" /> : null}
           <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
-          <Text style={styles.coverTitle} numberOfLines={2}>
-            {loc(episode.title)}
-          </Text>
-          <Text style={styles.coverLine} numberOfLines={1}>
-            {loc(episode.grammar)} · {t("~{{n}} dk", { n: episode.minutes })}
-          </Text>
         </View>
+        <Text style={styles.sceneTitle} numberOfLines={2}>
+          {loc(episode.title)}
+        </Text>
+        <Text style={styles.coverLine} numberOfLines={1}>
+          {loc(episode.grammar)} · {t("~{{n}} dk", { n: episode.minutes })}
+        </Text>
       </FadeIn>
 
-      <View style={{ alignItems: 'center' }}>
+      <View style={styles.sceneStage}>
         <WelcomeMivo size={cardSize} pace={0.4} celebrate={celebrate} onReady={showButton} />
       </View>
 
-      {/* the three parts as stops on a line */}
-      <FadeIn delay={500}>
-        <View style={styles.stops}>
-          <View style={styles.stopsLine} />
-          {[0, 1, 2].map((i) => {
-            const done = i < partsDone;
-            const now = !allDone && i === nextPart;
-            return (
-              <View key={i} style={styles.stop}>
-                <View style={[styles.stopBadge, now && styles.stopBadgeNow]}>
-                  <Image source={done ? partBadgeImages.gold[i] : partBadgeImages.grey[i]} style={styles.stopImg} resizeMode="contain" />
+      <View style={styles.sceneFoot}>
+        <FadeIn delay={500}>
+          <View style={styles.sceneStops}>
+            {[0, 1, 2].map((i) => {
+              const done = i < partsDone;
+              const now = !allDone && i === nextPart;
+              return (
+                <View key={i} style={[styles.sceneStop, now && styles.sceneStopNow, done && styles.sceneStopDone]}>
+                  <Image source={done || now ? partBadgeImages.gold[i] : partBadgeImages.grey[i]} style={styles.sceneStopImg} resizeMode="contain" />
+                  <View style={{ flexShrink: 1 }}>
+                    <Text style={[styles.sceneStopName, (done || now) && { color: colors.textHeading }]} numberOfLines={1}>
+                      {names[i]}
+                    </Text>
+                    <Text style={styles.stopMin}>{done ? t("Tamam") : t("{{n}} dk", { n: minutes[i] })}</Text>
+                  </View>
                 </View>
-                <Text style={[styles.stopName, (done || now) && { color: colors.textHeading }]}>{names[i]}</Text>
-                <Text style={styles.stopMin}>{done ? t("Tamam") : t("{{n}} dk", { n: minutes[i] })}</Text>
-              </View>
-            );
-          })}
-        </View>
-      </FadeIn>
-
-      <Animated.View
-        style={{
-          opacity: cta,
-          transform: [{ translateY: cta.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }, { scale: cta.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
-        }}
-      >
-        <NextButton label={allDone ? t("Baştan başla") : partsDone > 0 ? t("Devam et") : t("Hadi başlayalım!")} onPress={start} />
-      </Animated.View>
+              );
+            })}
+          </View>
+        </FadeIn>
+        <Animated.View
+          style={{
+            opacity: cta,
+            transform: [{ translateY: cta.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }, { scale: cta.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
+          }}
+        >
+          <NextButton label={allDone ? t("Baştan başla") : partsDone > 0 ? t("Devam et") : t("Hadi başlayalım!")} onPress={start} />
+        </Animated.View>
+      </View>
       {celebrate ? <Confetti key={celebrate} count={36} /> : null}
-    </>
+    </View>
   );
 }
 
@@ -2334,6 +2344,19 @@ const styles = StyleSheet.create({
   coverText: { alignItems: 'center', marginTop: -28 },
   coverHead: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 4 },
   coverThumb: { width: 64, height: 64, borderRadius: 18, borderWidth: 3, borderColor: '#FFFFFF' },
+  scene: { flex: 1, backgroundColor: FLOOR, paddingHorizontal: spacing.md, justifyContent: 'space-between' },
+  sceneHead: { alignItems: 'center', paddingTop: 4, gap: 2 },
+  sceneKickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sceneThumb: { width: 30, height: 30, borderRadius: 9, borderWidth: 2, borderColor: '#FFFFFF' },
+  sceneTitle: { fontFamily: fonts.headingBold, fontSize: 28, lineHeight: 34, color: colors.textHeading, textAlign: 'center', marginTop: 2 },
+  sceneStage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  sceneFoot: { gap: 14 },
+  sceneStops: { flexDirection: 'row', gap: 8 },
+  sceneStop: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 8, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E7E4F6' },
+  sceneStopNow: { borderColor: '#A5B4FC', backgroundColor: '#F5F3FF' },
+  sceneStopDone: { borderColor: '#C4B5FD' },
+  sceneStopImg: { width: 30, height: 30 },
+  sceneStopName: { fontFamily: fonts.headingBold, fontSize: 12.5, color: colors.textMuted },
   coverKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.2, color: colors.brand, textTransform: 'uppercase' },
   coverTitle: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: colors.textHeading, textAlign: 'center', marginTop: 4 },
   greet: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
