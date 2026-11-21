@@ -44,7 +44,15 @@ function Artwork({ children, scene = false, shadow = false }: { children: ReactN
   );
 }
 
-export function StarBuddy({ stars, size = 200, animateFrom }: { stars: BuddyStage; size?: number; animateFrom?: number }) {
+export function StarBuddy({
+  stars, size = 200, animateFrom, rewardDelay = 160, transparent = false,
+}: {
+  stars: BuddyStage;
+  size?: number;
+  animateFrom?: number;
+  rewardDelay?: number;
+  transparent?: boolean;
+}) {
   const from = ([0, 1, 2, 3] as const).find((stage) => stage === animateFrom && stage < stars) ?? stars;
   return (
     <View
@@ -53,12 +61,18 @@ export function StarBuddy({ stars, size = 200, animateFrom }: { stars: BuddyStag
       accessibilityLabel={t("{{n}} / 3 yıldız", { n: stars })}
       style={{ width: size, height: size * HEIGHT / WIDTH, alignSelf: 'center' }}
     >
-      <BuddyScene key={`${from}:${stars}`} from={from} stars={stars} unit={size / WIDTH} />
+      <BuddyScene key={`${from}:${stars}`} from={from} stars={stars} unit={size / WIDTH} rewardDelay={rewardDelay} transparent={transparent} />
     </View>
   );
 }
 
-function BuddyScene({ from, stars, unit }: { from: BuddyStage; stars: BuddyStage; unit: number }) {
+function BuddyScene({ from, stars, unit, rewardDelay, transparent }: {
+  from: BuddyStage;
+  stars: BuddyStage;
+  unit: number;
+  rewardDelay: number;
+  transparent: boolean;
+}) {
   const advancing = from < stars;
   const [stage, setStage] = useState(from);
   const [motion] = useState(() => {
@@ -91,7 +105,6 @@ function BuddyScene({ from, stars, unit }: { from: BuddyStage; stars: BuddyStage
       Animated.sequence([timing(motion.bubble, 1.1, 155), spring(motion.bubble, 1, 6)]),
     ]);
 
-    // Let the result card start entering before playing the reward.
     const enter = setTimeout(() => {
       playSfx('star');
       star.start(({ finished }) => {
@@ -104,7 +117,7 @@ function BuddyScene({ from, stars, unit }: { from: BuddyStage; stars: BuddyStage
           if (settled) idle.start();
         });
       });
-    }, 160);
+    }, rewardDelay);
 
     return () => {
       clearTimeout(enter);
@@ -113,7 +126,7 @@ function BuddyScene({ from, stars, unit }: { from: BuddyStage; stars: BuddyStage
       star.stop();
       idle.stop();
     };
-  }, [advancing, motion, stars]);
+  }, [advancing, motion, rewardDelay, stars]);
 
   useEffect(() => {
     if (!advancing || stage !== stars) return;
@@ -145,7 +158,7 @@ function BuddyScene({ from, stars, unit }: { from: BuddyStage; stars: BuddyStage
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Artwork>
-        <Rect width={WIDTH} height={HEIGHT} rx={32} fill="#FFF3EC" />
+        {transparent ? null : <Rect width={WIDTH} height={HEIGHT} rx={32} fill="#FFF3EC" />}
         <StarBar />
         {STAR_SLOTS.map((x, i) => <StarSlot key={x} x={x} filled={i < from} />)}
       </Artwork>

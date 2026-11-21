@@ -200,8 +200,20 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   };
 
   const inPart = phases[part].indexOf(screen as Phase);
-  const barValue = partCard ? 1 : inPart >= 0 ? (inPart + sub) / phases[part].length : 0;
+  const barValue = inPart >= 0 ? (inPart + sub) / phases[part].length : 0;
   const inLesson = screen !== 'cover' && screen !== 'done';
+
+  if (partCard && celebration) {
+    return (
+      <PartCard
+        celebration={celebration}
+        part={partCard}
+        nextMinutes={partMinutes(episode)[partCard]}
+        onNext={() => startPart(partCard)}
+        onLater={onExit}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
@@ -281,16 +293,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           ) : null}
         </PageIn>
       </KeyboardScroll>
-      {partCard || screen === 'done' ? null : <ExitButton onExit={onExit} confirm={inPart >= 0 || screen === 'intro'} />}
-      {partCard && celebration ? (
-        <PartCard
-          celebration={celebration}
-          part={partCard}
-          nextMinutes={partMinutes(episode)[partCard]}
-          onNext={() => startPart(partCard)}
-          onLater={onExit}
-        />
-      ) : null}
+      {screen === 'done' ? null : <ExitButton onExit={onExit} confirm={inPart >= 0 || screen === 'intro'} />}
     </SafeAreaView>
   );
 }
@@ -1911,44 +1914,102 @@ function MivoSayStep({ sentence, report, onNext }: { sentence: string; report: (
 
 /* ---------------- Between parts / results ---------------- */
 
-/** The end of part 1 or 2: celebrate the progress and show what comes next. */
-function PartCard({ celebration, part, nextMinutes, onNext, onLater }: { celebration: Celebration; part: number; nextMinutes: number; onNext: () => void; onLater: () => void }) {
-  const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const names = PART_NAMES();
-  const rise = useRef(new Animated.Value(0)).current;
+const REWARD_DELAY = 620;
+
+function CelebrationHero({ celebration, size }: { celebration: Celebration; size: number }) {
+  const entrance = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const entrance = Animated.spring(rise, { toValue: 1, friction: 9, tension: 70, useNativeDriver: true });
-    entrance.start();
+    const reveal = Animated.timing(entrance, {
+      toValue: 1, delay: 200, duration: 380, easing: Easing.out(Easing.back(1.15)), useNativeDriver: true,
+    });
+    reveal.start();
+    return () => reveal.stop();
+  }, [entrance]);
+
+  const haloSize = size * 0.82;
+  return (
+    <Animated.View
+      style={{
+        marginBottom: -size * (celebration.after === 3 ? 0.04 : 0.12),
+        opacity: entrance.interpolate({ inputRange: [0, 0.7], outputRange: [0, 1], extrapolate: 'clamp' }),
+        transform: [
+          { translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [25, 0] }) },
+          { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) },
+        ],
+      }}
+    >
+      <View
+        pointerEvents="none"
+        style={[styles.celebrationHalo, { width: haloSize, height: haloSize, top: size * 0.3, borderRadius: haloSize / 2 }]}
+      >
+        <View style={styles.celebrationHaloFill} />
+      </View>
+      <StarBuddy stars={celebration.after} animateFrom={celebration.before} rewardDelay={REWARD_DELAY} size={size} transparent />
+    </Animated.View>
+  );
+}
+
+function celebrationReveal(progress: Animated.Value, start: number, end: number, distance: number) {
+  const inputRange = [start, (start + end) / 2, end];
+  return {
+    opacity: progress.interpolate({ inputRange, outputRange: [0, 0.75, 1], extrapolate: 'clamp' }),
+    transform: [
+      { translateY: progress.interpolate({ inputRange, outputRange: [distance, distance * 0.25, 0], extrapolate: 'clamp' }) },
+    ],
+  };
+}
+
+/** A full-screen interlude after words or grammar. */
+function PartCard({ celebration, part, nextMinutes, onNext, onLater }: { celebration: Celebration; part: number; nextMinutes: number; onNext: () => void; onLater: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const progress = useRef(new Animated.Value(0)).current;
+  const [actionsReady, setActionsReady] = useState(false);
+  const copyStart = celebration.after > celebration.before ? REWARD_DELAY + 300 : 500;
+  const actionsStart = copyStart + 220;
+  const duration = actionsStart + 260;
+  useEffect(() => {
+    const entrance = Animated.timing(progress, { toValue: duration, duration, easing: Easing.linear, useNativeDriver: true });
+    entrance.start(({ finished }) => {
+      if (finished) setActionsReady(true);
+    });
     return () => entrance.stop();
-  }, [rise]);
+  }, [duration, progress]);
+
+  const names = PART_NAMES();
   const titles = [t("Kelimeler cebinde!"), t("Dil bilgisi tamam!")];
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cardDim, { opacity: rise }]} />
-      <Animated.View
-        style={[
-          styles.partCard,
-          { paddingBottom: Math.max(insets.bottom, 16) + 8 },
-          { transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] },
-        ]}
-      >
-        <StarBuddy stars={celebration.after} animateFrom={celebration.before} size={Math.min(192, width - 48, height * 0.32)} />
-        <View>
-          <Text style={styles.partCardTitle}>{titles[part - 1]}</Text>
-          <Text style={styles.partCardSub}>{t("Sırada: {{name}} · ~{{n}} dk", { name: names[part], n: nextMinutes })}</Text>
-        </View>
-        {part === 2 ? (
-          <View style={styles.partCardNote}>
-            <Ionicons name="lock-open" size={15} color="#15803D" />
-            <Text style={styles.partCardNoteText}>{t("Bir sonraki bölümün kilidi açıldı.")}</Text>
-          </View>
-        ) : null}
-        <NextButton label={t("Devam et")} onPress={onNext} />
-        <Pressable onPress={onLater} hitSlop={8} accessibilityRole="button">
-          <Text style={styles.skip}>{t("Sonra devam ederim")}</Text>
-        </Pressable>
+    <View style={styles.container}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, celebrationReveal(progress, 0, 300, 32)]}>
+        <LinearGradient colors={['#FFE4D2', '#FFF5EA', '#FFFCF7']} style={StyleSheet.absoluteFill} />
       </Animated.View>
+      <SafeAreaView style={styles.celebrationSafeArea}>
+        <ScrollView contentContainerStyle={styles.celebrationContent} showsVerticalScrollIndicator={false}>
+          <View style={styles.celebrationMain}>
+            <CelebrationHero celebration={celebration} size={Math.min(324, width - 48, height * 0.45)} />
+            <Animated.View style={[styles.celebrationCopy, celebrationReveal(progress, copyStart, copyStart + 260, 16)]}>
+              <Text accessibilityRole="header" style={styles.celebrationTitle}>{titles[part - 1]}</Text>
+              <Text style={styles.celebrationSub}>{t("Sırada: {{name}} · ~{{n}} dk", { name: names[part], n: nextMinutes })}</Text>
+              {part === 2 ? (
+                <View style={styles.celebrationNote}>
+                  <Ionicons name="lock-open" size={15} color="#15803D" />
+                  <Text style={styles.celebrationNoteText}>{t("Bir sonraki bölümün kilidi açıldı.")}</Text>
+                </View>
+              ) : null}
+            </Animated.View>
+          </View>
+          <Animated.View
+            style={[styles.celebrationActions, celebrationReveal(progress, actionsStart, duration, 20)]}
+            pointerEvents={actionsReady ? 'auto' : 'none'}
+            importantForAccessibility={actionsReady ? 'auto' : 'no-hide-descendants'}
+            accessibilityElementsHidden={!actionsReady}
+          >
+            <NextButton label={t("Devam et")} onPress={onNext} />
+            <Pressable onPress={onLater} style={styles.celebrationLater} accessibilityRole="button">
+              <Text style={styles.celebrationLaterText}>{t("Sonra devam ederim")}</Text>
+            </Pressable>
+          </Animated.View>
+        </ScrollView>
+      </SafeAreaView>
     </View>
   );
 }
@@ -1976,6 +2037,7 @@ export function CountUp({ to, delay = 0, style }: { to: number; delay?: number; 
 }
 
 function DoneStep({ stepId, episode, celebration, right, total, onExit }: { stepId: string; episode: PathEpisode; celebration: Celebration; right: number; total: number; onExit: () => void }) {
+  const { width, height } = useWindowDimensions();
   const queryClient = useQueryClient();
   const saved = useRef(false);
   const { data: profile } = useQuery({ queryKey: ['me'], queryFn: () => api.get<ProfileOut>('/me') });
@@ -2081,8 +2143,8 @@ function DoneStep({ stepId, episode, celebration, right, total, onExit }: { step
         </Pressable>
       </View>
 
-      <StarBuddy stars={celebration.after} animateFrom={celebration.before} />
-      <FadeIn delay={250} style={{ alignItems: 'center' }}>
+      <CelebrationHero celebration={celebration} size={Math.min(268, width - 48, height * 0.39)} />
+      <FadeIn delay={REWARD_DELAY + 300} style={{ alignItems: 'center' }}>
         <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
         <Text style={styles.doneTitle}>{t("Tamamlandı!")}</Text>
       </FadeIn>
@@ -2415,28 +2477,27 @@ const styles = StyleSheet.create({
   shareBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 6 },
   shareText: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.brand },
   doneStatLabel: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
-  cardDim: { backgroundColor: 'rgba(15,23,42,0.35)' },
-  partCard: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: spacing.md + 4,
-    paddingTop: 22,
-    gap: 14,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.18,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: -6 },
-    elevation: 20,
+  celebrationSafeArea: { flex: 1 },
+  celebrationContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 12,
+    gap: 24,
   },
-  partCardTitle: { fontFamily: fonts.headingBold, fontSize: 22, color: colors.textHeading, textAlign: 'center' },
-  partCardSub: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
-  partCardNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
-  partCardNoteText: { fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: '#15803D' },
+  celebrationMain: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  celebrationHalo: { position: 'absolute', alignSelf: 'center', borderWidth: 1, borderColor: '#EDBB984D', padding: 14 },
+  celebrationHaloFill: { flex: 1, borderRadius: 999, backgroundColor: '#FFDABF80' },
+  celebrationCopy: { alignItems: 'center', gap: 8 },
+  celebrationTitle: { fontFamily: fonts.headingBold, fontSize: 34, color: '#22163B', textAlign: 'center' },
+  celebrationSub: { fontFamily: fonts.bodyMedium, fontSize: 16, color: '#664B52', textAlign: 'center' },
+  celebrationNote: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8,
+  },
+  celebrationNoteText: { flexShrink: 1, fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: '#15803D' },
+  celebrationActions: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 4 },
+  celebrationLater: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  celebrationLaterText: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: '#664B52', textAlign: 'center' },
   audioCard: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, borderWidth: 1, borderColor: '#EEF2FF' },
   audioIcon: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 4, borderBottomColor: '#3730A3' },
   wave: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 40 },
