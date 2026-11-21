@@ -759,9 +759,56 @@ function LetterTile({ letter, size, onPress }: { letter: string; size: number; o
 }
 
 /**
- * Type the word with big tiles of its own letters (each letter once, shuffled). A wrong tap shakes the tile;
- * "Yardım" fills the next letter. One slip still counts as right (fingers miss); hints or several slips end with
- * a friendly "done with help", never a red cross.
+ * One letter box of the word being typed. The letter pops in when it lands; the box that waits for the next letter
+ * flashes red on a wrong tap (`errTick` changes); when the word is done the letters hop one after another and turn
+ * green.
+ */
+function Slot({ letter, now, filled, solved, order, errTick }: { letter: string; now: boolean; filled: boolean; solved: boolean; order: number; errTick: number }) {
+  const pop = useRef(new Animated.Value(filled ? 1 : 0)).current;
+  const hop = useRef(new Animated.Value(0)).current;
+  const red = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!filled) {
+      pop.setValue(0);
+      return;
+    }
+    pop.setValue(0.3);
+    Animated.spring(pop, { toValue: 1, friction: 5, tension: 220, useNativeDriver: true }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filled]);
+  useEffect(() => {
+    if (!solved) return;
+    Animated.sequence([
+      Animated.delay(order * 55),
+      Animated.timing(hop, { toValue: -10, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.spring(hop, { toValue: 0, friction: 5, tension: 200, useNativeDriver: true }),
+    ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [solved]);
+  useEffect(() => {
+    if (!errTick || !now) return;
+    red.setValue(1);
+    Animated.timing(red, { toValue: 0, duration: 450, delay: 120, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errTick]);
+  const flash = {
+    backgroundColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? '#EEF2FF' : '#FFFFFF', '#FFE4E6'] }),
+    borderBottomColor: red.interpolate({ inputRange: [0, 1], outputRange: [now ? colors.brand : filled ? colors.brand : '#CBD5E1', colors.error] }),
+  };
+  return (
+    <Animated.View style={{ transform: [{ translateY: hop }] }}>
+      <Animated.View style={[styles.slot, now && !solved && styles.slotNow, filled && styles.slotFilled, !solved && flash, solved && styles.slotSolved]}>
+        <Animated.Text style={[styles.slotText, solved && { color: '#15803D' }, { transform: [{ scale: pop }] }]}>{filled ? letter : ''}</Animated.Text>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/**
+ * Type the word with big tiles of its own letters (each letter once, shuffled). A wrong tap shakes the tile and
+ * flashes the waiting box; "Yardım" fills the next letter. One slip still counts as right (fingers miss); hints or
+ * several slips count as "with help". When the word is done the letters hop green, the word is read and the next
+ * word comes by itself (no "Devam", so the page never scrolls).
  */
 function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: (ok: boolean) => void; report: (i: number, n: number) => void; onDone: () => void }) {
   const { say: pronounce } = usePathVoice();
@@ -769,10 +816,13 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
   const items = words.slice(0, 5);
   const [idx, setIdx] = useState(0);
   const [pos, setPos] = useState(0);
+  const [errTick, setErrTick] = useState(0);
   const slips = useRef(0);
   const hints = useRef(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const w = items[idx];
   useEffect(() => warmTexts([w.en]), [w.en]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const target = w.en.toLowerCase();
   // Letters to type; spaces, apostrophes and hyphens fill themselves.
   const isLetter = (c: string) => /[a-z]/.test(c);
@@ -794,11 +844,25 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 
+  const next = () => {
+    if (idx + 1 >= items.length) onDone();
+    else {
+      // Reset in the same render as the word change, so the new word never looks solved for a frame.
+      slips.current = 0;
+      hints.current = 0;
+      setPos(0);
+      setErrTick(0);
+      setIdx(idx + 1);
+    }
+  };
+
   useEffect(() => {
     if (!solved) return;
     tally(clean);
     haptics.success();
-    setTimeout(() => pronounce(w.en).catch(() => {}), 250);
+    playSfx('correct');
+    timers.current.push(setTimeout(() => pronounce(w.en).catch(() => {}), 300));
+    timers.current.push(setTimeout(next, 1700));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved]);
 
@@ -813,6 +877,7 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
     }
     slips.current += 1;
     haptics.light();
+    setErrTick((n) => n + 1);
     return false;
   };
   const help = () => {
@@ -820,59 +885,49 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
     hints.current += 1;
     setPos(skipFixed(at + 1));
   };
-  const next = () => {
-    if (idx + 1 >= items.length) onDone();
-    else {
-      // Reset in the same render as the word change, so the new word never looks solved for a frame.
-      slips.current = 0;
-      hints.current = 0;
-      setPos(0);
-      setIdx(idx + 1);
-    }
-  };
 
   const meaning = gloss(w.native);
   const img = wordImage(w.en);
+  let order = 0;
 
   return (
     <>
       <FadeIn>
         <StepHead icon="create" title={t("Kelimeyi yaz")} sub={t("Harflere sırayla dokun.")} />
       </FadeIn>
-      <FadeIn key={`t${idx}`} delay={40} style={styles.typePrompt}>
-        {img ? <Image source={img} style={styles.typeImg} resizeMode="contain" /> : null}
+      <FadeIn key={`t${idx}`} delay={40} from={16} style={styles.typePrompt}>
+        {img ? (
+          <View style={styles.typeCard}>
+            <Image source={img} style={styles.deckImg} resizeMode="cover" />
+          </View>
+        ) : null}
         <Text style={styles.typeMeaning}>{meaning || w.en}</Text>
       </FadeIn>
 
       <View style={styles.slots}>
         {target.split('').map((c, i) =>
           isLetter(c) ? (
-            <View key={i} style={[styles.slot, i === at && !solved && styles.slotNow, i < at && styles.slotFilled, solved && styles.slotSolved]}>
-              <Text style={[styles.slotText, solved && { color: '#15803D' }]}>{i < at ? w.en[i] : ''}</Text>
-            </View>
+            <Slot key={`${idx}-${i}`} letter={w.en[i]} now={i === at} filled={i < at} solved={solved} order={order++} errTick={i === at ? errTick : 0} />
           ) : (
-            <View key={i} style={styles.slotGap}>
+            <View key={`${idx}-${i}`} style={styles.slotGap}>
               <Text style={styles.slotText}>{c.trim()}</Text>
             </View>
           )
         )}
       </View>
 
-      {solved ? (
-        <Feedback key={`f${idx}`} ok={clean} helped={!clean} sub={wordLine(w)} label={t("Devam")} onNext={next} />
-      ) : (
-        <>
-          <View style={styles.tiles}>
-            {tiles.map((k) => (
-              <LetterTile key={`${idx}-${k}`} letter={k} size={tileSize} onPress={press} />
-            ))}
-          </View>
-          <Pressable onPress={help} style={styles.helpBtn} accessibilityRole="button">
-            <Ionicons name="bulb-outline" size={16} color={colors.brand} />
-            <Text style={styles.helpText}>{t("Yardım")}</Text>
-          </Pressable>
-        </>
-      )}
+      {/* Stays in place (faded) once the word is done, so nothing below jumps. */}
+      <View style={{ opacity: solved ? 0.3 : 1 }} pointerEvents={solved ? 'none' : 'auto'}>
+        <View style={styles.tiles}>
+          {tiles.map((k) => (
+            <LetterTile key={`${idx}-${k}`} letter={k} size={tileSize} onPress={press} />
+          ))}
+        </View>
+        <Pressable onPress={help} style={[styles.helpBtn, solved && { opacity: 0 }]} accessibilityRole="button">
+          <Ionicons name="bulb-outline" size={16} color={colors.brand} />
+          <Text style={styles.helpText}>{t("Yardım")}</Text>
+        </Pressable>
+      </View>
     </>
   );
 }
@@ -2111,8 +2166,8 @@ const styles = StyleSheet.create({
   learnDotOn: { width: 22, backgroundColor: colors.brand },
   learnDotDone: { backgroundColor: '#A5B4FC' },
 
-  typePrompt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 6 },
-  typeImg: { width: 64, height: 64 },
+  typePrompt: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 4 },
+  typeCard: { width: 132, height: 132, borderRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 2, borderBottomWidth: 5, borderColor: '#E2E8F0' },
   typeMeaning: { fontFamily: fonts.headingBold, fontSize: 26, color: colors.textHeading },
   slots: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, paddingVertical: 10 },
   slot: { width: 34, height: 44, borderRadius: 10, borderBottomWidth: 3, borderBottomColor: '#CBD5E1', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
