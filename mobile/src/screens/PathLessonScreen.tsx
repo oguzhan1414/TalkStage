@@ -37,6 +37,7 @@ import { PartTrack } from '../components/path/PartTrack';
 import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
 import { WordCardDeck } from '../components/path/WordCardDeck';
+import { ComboToast, PartStage, RewardLayer } from '../components/path/LessonStage';
 import { StarBuddy, type BuddyStage } from '../components/path/StarBuddy';
 import { MivoFace } from '../components/MivoFace';
 import { mivoReact } from '../lib/mivoBus';
@@ -101,6 +102,8 @@ function partPhases(e: PathEpisode): Phase[][] {
   return [words, grammar, ['drills', 'mivo']];
 }
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const MIVO_FACE = require('../../assets/images/companion/mivo/mivo_face.webp');
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 /** Rough minutes of each part, from the episode's total. */
 const partMinutes = (e: PathEpisode) => [2, 2, Math.max(2, e.minutes - 4)];
@@ -154,11 +157,13 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   // Right answers on the first try in a row: a small flame counter in the strip from 3, a shine at 5, 8, every 5.
   const [run, setRun] = useState(0);
   const [shineKey, setShineKey] = useState(0);
+  const [combo, setCombo] = useState<{ n: number; key: number } | null>(null);
   const tally = (firstTry: boolean) => {
     score.current.total += 1;
     if (firstTry) score.current.right += 1;
     const n = firstTry ? run + 1 : 0;
     setRun(n);
+    if (n === 3 || n === 5 || n === 8 || (n > 8 && n % 5 === 0)) setCombo({ n, key: Date.now() });
     if (n === 5 || n === 8 || (n > 8 && n % 5 === 0)) {
       setShineKey(Date.now());
       setTimeout(() => playSfx('combo'), 450);
@@ -257,7 +262,8 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           {screen === 'cover' ? (
             <CoverStep episode={episode} art={art} partsDone={partsDone} onStart={startPart} />
           ) : screen === 'intro' ? (
-            <PartIntro part={part} minutes={partMinutes(episode)[part]} onGo={() => setScreen(phases[part][0])} />
+            // The part's full-screen opening (PartStage) is drawn over the whole screen below.
+            <View style={{ height: 1 }} />
           ) : screen === 'pick' ? (
             <PickStep words={episode.words} tally={tally} report={report} onAnswered={toEnd} onDone={next} />
           ) : screen === 'listen' ? (
@@ -307,6 +313,9 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
         </PageIn>
       </KeyboardScroll>
       <SheetHost api={sheetApi} bottomInset={insets.bottom} />
+      {inLesson ? <RewardLayer /> : null}
+      <ComboToast combo={combo} />
+      {screen === 'intro' ? <PartStage key={part} part={part} minutes={partMinutes(episode)[part]} onGo={() => setScreen(phases[part][0])} /> : null}
     </SafeAreaView>
     </SheetCtx.Provider>
   );
@@ -605,6 +614,21 @@ function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode;
         <Text style={styles.coverLine} numberOfLines={2}>
           {loc(episode.grammar)} · {t("~{{n}} dk", { n: episode.minutes })}
         </Text>
+      </FadeIn>
+
+      {/* Mivo greets and says what the lesson is for */}
+      <FadeIn delay={340} style={styles.greet}>
+        <Image source={MIVO_FACE} style={styles.greetFace} resizeMode="contain" />
+        <View style={styles.greetBubble}>
+          <View style={styles.greetTail} />
+          <Text style={styles.greetText}>
+            {allDone
+              ? t("Bu bölümü bitirdin! İstersen bir tur daha atalım.")
+              : partsDone > 0
+                ? t("Kaldığın yerden devam! {{n}} kısım kaldı.", { n: 3 - partsDone })
+                : t("Hazır mısın? {{m}} dakikada bu bölümü birlikte bitiriyoruz.", { m: episode.minutes })}
+          </Text>
+        </View>
       </FadeIn>
 
       {/* the three parts as stops on a line */}
@@ -2302,6 +2326,11 @@ const styles = StyleSheet.create({
   coverText: { alignItems: 'center', marginTop: -28 },
   coverKicker: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 1.2, color: colors.brand, textTransform: 'uppercase' },
   coverTitle: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: colors.textHeading, textAlign: 'center', marginTop: 4 },
+  greet: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
+  greetFace: { width: 52, height: 52 },
+  greetBubble: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1.5, borderColor: '#E7E4F6' },
+  greetTail: { position: 'absolute', left: -7, top: 20, width: 12, height: 12, backgroundColor: '#FFFFFF', borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderColor: '#E7E4F6', transform: [{ rotate: '45deg' }] },
+  greetText: { fontFamily: fonts.bodyMedium, fontSize: 14.5, lineHeight: 20, color: '#2E2A55' },
   coverLine: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
   stops: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8 },
   stopsLine: { position: 'absolute', top: 29, left: '16%', right: '16%', height: 3, borderRadius: 2, backgroundColor: '#E4E1F5' },

@@ -3431,7 +3431,7 @@
   "sıfat / isim": "Adjektiv / Nomen",
   "{{n}} doğru üst üste! Durdurulamazsın!": "{{n}} richtig in Folge! Unaufhaltsam!",
   "{{n}} doğru üst üste! Harikasın!": "{{n}} richtig in Folge! Großartig!",
-  "{{n}} doğru üst üste!": "{{n}} richtig in Folge!",
+  "{{n}} doğru üst üste!": "{{n}} in Folge!",
   "Aynen böyle!": "Genau so!",
   "Olsun, devam!": "Macht nichts, weiter!",
   "Az kaldı!": "Fast!",
@@ -3907,5 +3907,8 @@
   "Pro ile prova et": "Mit Pro proben",
   "Mivo ile ünite provası her seviyenin ilk ünitesinde ücretsiz. Sonraki ünitelerde Pro ile prova edebilirsin; hikâye yolu ücretsiz devam ediyor.": "Die Probe mit Mivo ist in der ersten Einheit jedes Niveaus kostenlos. In späteren Einheiten probst du mit Pro; der Geschichtenpfad bleibt kostenlos.",
   "Tekrar listendeki kelimeleri, unutmaya başlamadan önce Kelimeler sekmesinde karşına çıkarırız.": "Die Wörter auf deiner Wiederholungsliste zeigen wir dir im Tab Wörter, bevor du sie vergisst.",
-  "+{{n}} kelime tekrar listende": "+{{n}} Wörter auf deiner Wiederholungsliste"
+  "+{{n}} kelime tekrar listende": "+{{n}} Wörter auf deiner Wiederholungsliste",
+  "Bu bölümü bitirdin! İstersen bir tur daha atalım.": "Du hast diese Lektion geschafft! Noch eine Runde?",
+  "Kaldığın yerden devam! {{n}} kısım kaldı.": "Mach weiter, wo du aufgehört hast! Noch {{n}} Teile.",
+  "Hazır mısın? {{m}} dakikada bu bölümü birlikte bitiriyoruz.": "Bereit? In {{m}} Minuten schaffen wir diese Lektion zusammen."
 }
