@@ -932,14 +932,97 @@ function TypeStep({ words, tally, report, onDone }: { words: PathWord[]; tally: 
   );
 }
 
-/** Offer the episode's words for the review deck: all ticked, untick what you know. */
+/** One word of the save list: tick to keep it, a speaker to hear it. Flies down into the list when saved. */
+function SaveRow({
+  word,
+  have,
+  on,
+  flying,
+  order,
+  index,
+  onToggle,
+  onHear,
+}: {
+  word: PathWord;
+  have: boolean;
+  on: boolean;
+  flying: boolean;
+  order: number;
+  index: number;
+  onToggle: () => void;
+  onHear: () => void;
+}) {
+  const tick = useRef(new Animated.Value(1)).current;
+  const fly = useRef(new Animated.Value(0)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    tick.setValue(0.6);
+    Animated.spring(tick, { toValue: 1, friction: 4, tension: 220, useNativeDriver: true }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
+  useEffect(() => {
+    if (!flying) return;
+    Animated.timing(fly, { toValue: 1, duration: 420, delay: order * 80, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flying]);
+  const img = wordImage(word.en);
+  return (
+    <FadeIn delay={60 + index * 60}>
+      <Animated.View
+        style={{
+          opacity: fly.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 0.6, 0] }),
+          transform: [
+            { translateY: fly.interpolate({ inputRange: [0, 1], outputRange: [0, 70] }) },
+            { scale: fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }) },
+          ],
+        }}
+      >
+        <Pressable
+          disabled={have || flying}
+          onPress={onToggle}
+          style={[styles.saveRow, on && styles.saveRowOn]}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: on }}
+        >
+          <Animated.View style={[styles.check, on && styles.checkOn, { transform: [{ scale: tick }] }]}>
+            {on ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+          </Animated.View>
+          {img ? <Image source={img} style={styles.saveImg} resizeMode="contain" /> : null}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.saveEn}>{word.en}</Text>
+            {gloss(word.native) ? <Text style={styles.saveNative}>{gloss(word.native)}</Text> : null}
+          </View>
+          {have ? <Text style={styles.saveHave}>{t("Listende var")}</Text> : null}
+          <Pressable onPress={onHear} hitSlop={8} style={styles.saveHear} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
+            <Ionicons name="volume-high" size={18} color={colors.brand} />
+          </Pressable>
+        </Pressable>
+      </Animated.View>
+    </FadeIn>
+  );
+}
+
+/**
+ * Offer the episode's words for the review deck: all ticked, untick what you know. Saving sends the ticked words
+ * flying down into the list and shows how many were added, then the lesson goes on by itself.
+ */
 function SaveStep({ episode, level, onDone }: { episode: PathEpisode; level: string; onDone: () => void }) {
   const queryClient = useQueryClient();
+  const { say: pronounce } = usePathVoice();
   const { data: cards } = useQuery({ queryKey: ['vocab-cards', 'all'], queryFn: () => api.get<VocabCardOut[]>('/vocab-cards?all=true') });
   const owned = useMemo(() => new Set((cards ?? []).map((c) => c.term.trim().toLowerCase())), [cards]);
   const [off, setOff] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
   const chosen = episode.words.filter((w) => !owned.has(w.en.toLowerCase()) && !off.has(w.en));
 
   const save = async () => {
@@ -961,13 +1044,17 @@ function SaveStep({ episode, level, onDone }: { episode: PathEpisode; level: str
       queryClient.invalidateQueries({ queryKey: ['vocab-cards'] });
       trackEvent('words_saved', { count: chosen.length, level });
       haptics.success();
-      onDone();
+      playSfx('match');
+      setSaved(chosen.length);
+      timer.current = setTimeout(onDone, 900 + chosen.length * 80);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("Kelimeler eklenirken hata oluştu."));
-    } finally {
       setSaving(false);
     }
   };
+
+  const flying = saved > 0;
+  let order = 0;
 
   return (
     <>
@@ -978,41 +1065,49 @@ function SaveStep({ episode, level, onDone }: { episode: PathEpisode; level: str
         {episode.words.map((w, i) => {
           const have = owned.has(w.en.toLowerCase());
           const on = !have && !off.has(w.en);
-          const img = wordImage(w.en);
           return (
-            <FadeIn key={w.en} delay={60 + i * 60}>
-              <Pressable
-                disabled={have}
-                onPress={() => setOff((s) => (s.has(w.en) ? new Set([...s].filter((x) => x !== w.en)) : new Set(s).add(w.en)))}
-                style={[styles.saveRow, on && styles.saveRowOn]}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-              >
-                <View style={[styles.check, on && styles.checkOn]}>{on ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}</View>
-                {img ? <Image source={img} style={styles.saveImg} resizeMode="contain" /> : null}
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.saveEn}>{w.en}</Text>
-                  {gloss(w.native) ? <Text style={styles.saveNative}>{gloss(w.native)}</Text> : null}
-                </View>
-                {have ? <Text style={styles.saveHave}>{t("Listende var")}</Text> : null}
-              </Pressable>
-            </FadeIn>
+            <SaveRow
+              key={w.en}
+              word={w}
+              have={have}
+              on={on}
+              flying={flying && on}
+              order={on ? order++ : 0}
+              index={i}
+              onToggle={() => setOff((s) => (s.has(w.en) ? new Set([...s].filter((x) => x !== w.en)) : new Set(s).add(w.en)))}
+              onHear={() => pronounce(w.en).catch(() => {})}
+            />
           );
         })}
       </View>
-      {error ? <Text style={[styles.note, { color: colors.error }]}>{error}</Text> : null}
-      <FadeIn delay={120 + episode.words.length * 60}>
-        <NextButton
-          label={chosen.length ? t("{{n}} kelime ekle", { n: chosen.length }) : t("Devam")}
-          onPress={save}
-          disabled={saving}
-        />
+      <FadeIn delay={100 + episode.words.length * 60}>
+        <View style={styles.saveWhy}>
+          <Ionicons name="time-outline" size={16} color={colors.textMuted} />
+          <Text style={styles.saveWhyText}>{t("Tekrar listendeki kelimeleri, unutmaya başlamadan önce Kelimeler sekmesinde karşına çıkarırız.")}</Text>
+        </View>
       </FadeIn>
-      {chosen.length ? (
-        <Pressable onPress={onDone} hitSlop={8} accessibilityRole="button">
-          <Text style={styles.skip}>{t("Şimdi değil")}</Text>
-        </Pressable>
-      ) : null}
+      {error ? <Text style={[styles.note, { color: colors.error }]}>{error}</Text> : null}
+      {flying ? (
+        <PopIn style={styles.savedBadge}>
+          <Ionicons name="bookmark" size={18} color="#FFFFFF" />
+          <Text style={styles.savedBadgeText}>{t("+{{n}} kelime tekrar listende", { n: saved })}</Text>
+        </PopIn>
+      ) : (
+        <>
+          <FadeIn delay={120 + episode.words.length * 60}>
+            <NextButton
+              label={chosen.length ? t("{{n}} kelime ekle", { n: chosen.length }) : t("Devam")}
+              onPress={save}
+              disabled={saving}
+            />
+          </FadeIn>
+          {chosen.length ? (
+            <Pressable onPress={onDone} hitSlop={8} accessibilityRole="button">
+              <Text style={styles.skip}>{t("Şimdi değil")}</Text>
+            </Pressable>
+          ) : null}
+        </>
+      )}
     </>
   );
 }
@@ -2198,6 +2293,11 @@ const styles = StyleSheet.create({
   saveEn: { fontFamily: fonts.headingBold, fontSize: 17, color: colors.textHeading },
   saveNative: { fontFamily: fonts.bodyRegular, fontSize: 13.5, color: colors.textMuted },
   saveHave: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.textMuted },
+  saveHear: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
+  saveWhy: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 6 },
+  saveWhyText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 19, color: colors.textMuted },
+  savedBadge: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.success, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, marginTop: 4 },
+  savedBadgeText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
 
   mivoRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   mivoImg: { width: 90, height: 90 },
