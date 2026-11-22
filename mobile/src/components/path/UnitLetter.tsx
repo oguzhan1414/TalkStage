@@ -42,7 +42,7 @@ export function letterFor(unit: PathUnit, next: PathUnit, stars: number): Letter
  * the letter, held on its first frame). Waiting for the unit it rests faded with a small lock; once ready it glows,
  * hops and wobbles now and then with a gold dot ("Mivo'dan mektup"); once read it stays open, smaller, to read again.
  */
-export function LetterNode({ state, onPress }: { state: 'locked' | 'ready' | 'read'; onPress: () => void }) {
+export function LetterNode({ state, onPress, row = false }: { state: 'locked' | 'ready' | 'read'; onPress: () => void; row?: boolean }) {
   const ready = state === 'ready';
   const wobble = useRef(new Animated.Value(0)).current;
   const hop = useRef(new Animated.Value(0)).current;
@@ -80,12 +80,13 @@ export function LetterNode({ state, onPress }: { state: 'locked' | 'ready' | 're
       pulse.stop();
     };
   }, [ready, wobble, hop, glow]);
-  const size = ready ? 132 : 96;
+  // On the ticket line it is a 'post stop' card: the envelope on the left, its label on the right.
+  const size = row ? (ready ? 92 : 72) : ready ? 132 : 96;
   return (
     <Pressable
       onPress={onPress}
       hitSlop={8}
-      style={({ pressed }) => [styles.node, pressed && { transform: [{ scale: 0.96 }] }]}
+      style={({ pressed }) => [row ? [styles.rowCard, ready && styles.rowCardReady] : styles.node, pressed && { transform: [{ scale: 0.97 }] }]}
       accessibilityRole="button"
       accessibilityLabel={ready ? t("Mivo'dan mektup") : state === 'read' ? t("Mivo'nun mektubunu tekrar oku") : t("Üniteyi bitirince Mivo'dan bir mektup var!")}
     >
@@ -115,15 +116,25 @@ export function LetterNode({ state, onPress }: { state: 'locked' | 'ready' | 're
           <LottieView source={lottieAnims.letter} progress={state === 'read' ? 0.46 : 0} autoPlay={false} loop={false} style={StyleSheet.absoluteFill} />
         </Animated.View>
         {state === 'locked' ? (
-          <View style={styles.lockBadge}>
+          <View style={[styles.lockBadge, row && { bottom: 4, right: 2 }]}>
             <Ionicons name="lock-closed" size={13} color={LT.muted} />
           </View>
         ) : null}
-        {ready ? <View style={styles.dot} /> : null}
+        {ready ? <View style={[styles.dot, row && { top: 12, right: 8 }]} /> : null}
       </View>
-      <Text style={[styles.nodeText, !ready && { color: LT.muted, fontFamily: fonts.headingSemiBold }]}>
-        {ready ? t("Mivo'dan mektup") : state === 'read' ? t("Mektubu tekrar oku") : t("Ünite bitince açılır")}
-      </Text>
+      {row ? (
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={styles.rowKicker}>{t("Posta durağı")}</Text>
+          <Text style={styles.rowTitle}>{t("Mivo'dan mektup")}</Text>
+          <Text style={styles.rowSub}>
+            {ready ? t("Hazır, açmak için dokun") : state === 'read' ? t("Mektubu tekrar oku") : t("Ünite bitince açılır")}
+          </Text>
+        </View>
+      ) : (
+        <Text style={[styles.nodeText, !ready && { color: LT.muted, fontFamily: fonts.headingSemiBold }]}>
+          {ready ? t("Mivo'dan mektup") : state === 'read' ? t("Mektubu tekrar oku") : t("Ünite bitince açılır")}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -224,6 +235,11 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', backgroundColor: LT.accentTint },
   lockBadge: { position: 'absolute', bottom: 14, right: 14, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: LT.line },
   nodeText: { fontFamily: fonts.headingBold, fontSize: 14, color: LT.peachInk },
+  rowCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 2, borderStyle: 'dashed', borderColor: LT.accentLine, backgroundColor: '#FFF6F1' },
+  rowCardReady: { borderStyle: 'solid', borderColor: LT.gold, backgroundColor: LT.goldTint },
+  rowKicker: { fontFamily: fonts.headingSemiBold, fontSize: 10, letterSpacing: 1.2, color: LT.peachInk, textTransform: 'uppercase' },
+  rowTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: LT.ink },
+  rowSub: { fontFamily: fonts.bodyMedium, fontSize: 12, color: LT.muted },
   dot: { position: 'absolute', top: 22, right: 18, width: 16, height: 16, borderRadius: 8, backgroundColor: LT.gold, borderWidth: 3, borderColor: '#FFFFFF' },
 
   shade: { flex: 1, backgroundColor: 'rgba(17,17,17,0.4)', justifyContent: 'flex-end' },

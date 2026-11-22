@@ -3949,5 +3949,11 @@
   "kalıp": "patterns",
   "Harika gidiyorsun! Sırada: {{next}}. Hadi, seni bekliyorum.": "You're doing great! Next up: {{next}}. Come on, I'm waiting for you.",
   "Mektubu tekrar oku": "Read the letter again",
-  "Ünite bitince açılır": "Opens when the unit is done"
+  "Ünite bitince açılır": "Opens when the unit is done",
+  "Posta durağı": "Post stop",
+  "Hazır, açmak için dokun": "Ready, tap to open",
+  "Kelime odası": "Word room",
+  "Mivo ile prova": "Rehearsal with Mivo",
+  "Önceki bölüm bitince açılır": "Opens after the previous episode",
+  "3 kısım tamam": "All 3 parts done"
 }
