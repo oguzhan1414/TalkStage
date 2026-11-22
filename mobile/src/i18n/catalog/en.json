@@ -3940,5 +3940,12 @@
   "Bugünkü hedef: {{m}} / {{t}} dakika": "Today's goal: {{m}} / {{t}} minutes",
   "Bu bölüm çok yakında geliyor!": "This episode is coming very soon!",
   "Bu bölümden 2 yıldız topla, sıradaki açılsın.": "Get 2 stars here to open the next one.",
-  "Önce sıradaki bölümü bitir, yol buraya kadar açılır.": "Finish your next episode first and the road opens up to here."
+  "Önce sıradaki bölümü bitir, yol buraya kadar açılır.": "Finish your next episode first and the road opens up to here.",
+  "Mivo'dan mektup": "A letter from Mivo",
+  "Mivo'nun mektubunu tekrar oku": "Read Mivo's letter again",
+  "Üniteyi bitirince Mivo'dan bir mektup var!": "Finish the unit and there's a letter from Mivo!",
+  "{{unit}} tamam!": "{{unit}}: done!",
+  "Artık bunları söyleyebilirsin": "Now you can say these",
+  "kalıp": "patterns",
+  "Harika gidiyorsun! Sırada: {{next}}. Hadi, seni bekliyorum.": "You're doing great! Next up: {{next}}. Come on, I'm waiting for you."
 }

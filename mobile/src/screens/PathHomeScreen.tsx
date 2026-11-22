@@ -10,7 +10,10 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { mivoHomeImages, mivoVoiceImages } from '../assets/images';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
+import LottieView from 'lottie-react-native';
+import { lottieAnims } from '../assets/lottie';
 import { FadeIn } from '../components/path/anim';
+import { LetterNode, LetterSheet, letterFor, type LetterContent } from '../components/path/UnitLetter';
 import { BUDDY_H, BUDDY_W, MivoBuddy, type BuddyMood } from '../components/path/MivoBuddy';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
@@ -62,6 +65,7 @@ const LINK_H = 36;
 const COLUMNS = [0.5, 0.3, 0.5, 0.7];
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 const todayKey = () => localDay();
+const LETTERS_KEY = 'spekvia.letters.read';
 type StarAward = { id: string; key: number; from: number; to: number };
 
 /**
@@ -90,6 +94,22 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const current = progress ? currentStep(level, progress) : steps[0];
   /** The step whose card is open: the next step, or a finished one the learner tapped. */
   const [selected, setSelected] = useState(current.index);
+  /** Mivo's letters already read (one per finished unit), kept on this phone. */
+  const [readLetters, setReadLetters] = useState<Set<string>>(new Set());
+  const [letter, setLetter] = useState<LetterContent | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(LETTERS_KEY)
+      .then((raw) => raw && setReadLetters(new Set(JSON.parse(raw) as string[])))
+      .catch(() => {});
+  }, []);
+  const markLetterRead = (unitId: string) => {
+    setReadLetters((prev) => {
+      if (prev.has(unitId)) return prev;
+      const next = new Set(prev).add(unitId);
+      void AsyncStorage.setItem(LETTERS_KEY, JSON.stringify([...next]));
+      return next;
+    });
+  };
   /** The step card above the tab bar is open only when asked for (a tap on a step or on the small pill). */
   const [cardOpen, setCardOpen] = useState(false);
   /** Mivo stands beside this step (the next one); he walks on when the road moves on. */
@@ -430,17 +450,12 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
           </Pressable>
           <View style={styles.headChips}>
             {isPro === false ? (
-              <Pressable
+              <ProBadge
                 onPress={() => {
                   trackEvent('paywall_opened', { source: 'home_pro_pill' });
                   navigation.navigate('Paywall');
                 }}
-                style={styles.chip}
-                accessibilityRole="button"
-                accessibilityLabel={t("Spekvia Pro")}
-              >
-                <Text style={styles.chipText}>PRO</Text>
-              </Pressable>
+              />
             ) : null}
             <GoalChip minutes={todayMinutes} target={target} />
             <View style={styles.chip} accessibilityLabel={`${profile?.streak_count ?? 0} ${t("gün serisi")}`}>
@@ -518,12 +533,34 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                     layoutChanged();
                   }}>
                   {newUnit ? (
+                    <View style={styles.unitSepWrap}>
+                      {(() => {
+                        const done = steps[i - 1].unit;
+                        const finished = !!progress && done.steps.every((st) => isPassed(progress, st.id));
+                        const state = !finished ? 'locked' : readLetters.has(done.id) ? 'read' : 'ready';
+                        return (
+                          <LetterNode
+                            state={state}
+                            onPress={() => {
+                              void haptics.light();
+                              if (state === 'locked') {
+                                buddyMoment('idle', t("Üniteyi bitirince Mivo'dan bir mektup var!"), 1800);
+                                return;
+                              }
+                              const stars = done.steps.reduce((n, st) => n + Math.min(3, starsOf(progress!, st.id)), 0);
+                              setLetter(letterFor(done, f.unit, stars));
+                              markLetterRead(done.id);
+                            }}
+                          />
+                        );
+                      })()}
                     <View style={styles.unitSep}>
                       <View style={styles.unitSepLine} />
                       <Text style={styles.unitSepText} numberOfLines={1}>
                         {t("Ünite {{n}}", { n: f.unit.number })} · {loc(f.unit.title)}
                       </Text>
                       <View style={styles.unitSepLine} />
+                    </View>
                     </View>
                   ) : i > 0 ? (
                     <Svg width={winW} height={LINK_H}>
@@ -642,6 +679,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         </View>
       ) : null}
 
+      <LetterSheet content={letter} visible={!!letter} onClose={() => setLetter(null)} />
       <StoryIntroSheet
         level={level}
         visible={introOpen}
@@ -650,6 +688,29 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         onStart={progress && current.index === 0 && starsOf(progress, current.step.id) === 0 ? () => openStep(current.step) : undefined}
       />
     </View>
+  );
+}
+
+/** The way to Pro on Bugün: a gold crown badge that wobbles with sparkles now and then (every few seconds). */
+function ProBadge({ onPress }: { onPress: () => void }) {
+  const lottie = useRef<LottieView>(null);
+  const again = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (again.current) clearTimeout(again.current);
+  }, []);
+  return (
+    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.proBadge, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={t("Spekvia Pro")}>
+      <LottieView
+        ref={lottie}
+        source={lottieAnims.pro}
+        autoPlay
+        loop={false}
+        style={styles.proLottie}
+        onAnimationFinish={() => {
+          again.current = setTimeout(() => lottie.current?.play(), 5000);
+        }}
+      />
+    </Pressable>
   );
 }
 
@@ -1013,6 +1074,9 @@ const styles = StyleSheet.create({
   smallBtnInk: { backgroundColor: C.ink },
   smallBtnText: { fontFamily: fonts.headingBold, fontSize: 14, color: C.ink },
 
+  unitSepWrap: { alignItems: 'center', paddingTop: 22, gap: 2 },
+  proBadge: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginVertical: -4 },
+  proLottie: { width: 48, height: 48 },
   unitSep: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 24 },
   unitSepLine: { flex: 1, height: 1, backgroundColor: C.line },
   unitSepText: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.4, color: C.muted, maxWidth: '70%' },
