@@ -3947,5 +3947,7 @@
   "{{unit}} tamam!": "{{unit}}: done!",
   "Artık bunları söyleyebilirsin": "Now you can say these",
   "kalıp": "patterns",
-  "Harika gidiyorsun! Sırada: {{next}}. Hadi, seni bekliyorum.": "You're doing great! Next up: {{next}}. Come on, I'm waiting for you."
+  "Harika gidiyorsun! Sırada: {{next}}. Hadi, seni bekliyorum.": "You're doing great! Next up: {{next}}. Come on, I'm waiting for you.",
+  "Mektubu tekrar oku": "Read the letter again",
+  "Ünite bitince açılır": "Opens when the unit is done"
 }

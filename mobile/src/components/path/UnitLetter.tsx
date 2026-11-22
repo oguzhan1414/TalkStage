@@ -38,39 +38,92 @@ export function letterFor(unit: PathUnit, next: PathUnit, stars: number): Letter
 }
 
 /**
- * Mivo's letter on the line between two units. Waiting for the unit to be finished it is a quiet grey envelope;
- * once ready it wobbles with a gold dot ("Mivo'dan mektup"); once read it stays as a small open envelope to read again.
+ * Mivo's letter on the line between two units, drawn big: the envelope itself (the same peach envelope that opens in
+ * the letter, held on its first frame). Waiting for the unit it rests faded with a small lock; once ready it glows,
+ * hops and wobbles now and then with a gold dot ("Mivo'dan mektup"); once read it stays open, smaller, to read again.
  */
 export function LetterNode({ state, onPress }: { state: 'locked' | 'ready' | 'read'; onPress: () => void }) {
+  const ready = state === 'ready';
   const wobble = useRef(new Animated.Value(0)).current;
+  const hop = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (state !== 'ready') return;
+    if (!ready) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(wobble, { toValue: 1, duration: 140, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(wobble, { toValue: -1, duration: 160, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(wobble, { toValue: 0.6, duration: 140, useNativeDriver: true }),
-        Animated.timing(wobble, { toValue: 0, duration: 140, useNativeDriver: true }),
-        Animated.delay(1800),
+        Animated.parallel([
+          Animated.sequence([
+            Animated.timing(hop, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+            Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.bounce, useNativeDriver: true }),
+          ]),
+          Animated.sequence([
+            Animated.timing(wobble, { toValue: 1, duration: 120, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+            Animated.timing(wobble, { toValue: -1, duration: 150, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+            Animated.timing(wobble, { toValue: 0.7, duration: 130, useNativeDriver: true }),
+            Animated.timing(wobble, { toValue: -0.4, duration: 120, useNativeDriver: true }),
+            Animated.timing(wobble, { toValue: 0, duration: 120, useNativeDriver: true }),
+          ]),
+        ]),
+        Animated.delay(1700),
+      ])
+    );
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     );
     loop.start();
-    return () => loop.stop();
-  }, [state, wobble]);
-  const ready = state === 'ready';
+    pulse.start();
+    return () => {
+      loop.stop();
+      pulse.stop();
+    };
+  }, [ready, wobble, hop, glow]);
+  const size = ready ? 132 : 96;
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [styles.node, ready ? styles.nodeReady : state === 'read' ? styles.nodeRead : styles.nodeLocked, pressed && { transform: [{ scale: 0.96 }] }]}
+      hitSlop={8}
+      style={({ pressed }) => [styles.node, pressed && { transform: [{ scale: 0.96 }] }]}
       accessibilityRole="button"
       accessibilityLabel={ready ? t("Mivo'dan mektup") : state === 'read' ? t("Mivo'nun mektubunu tekrar oku") : t("Üniteyi bitirince Mivo'dan bir mektup var!")}
     >
-      <Animated.View style={{ transform: [{ rotate: wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] }) }] }}>
-        <Ionicons name={state === 'read' ? 'mail-open-outline' : 'mail'} size={18} color={ready ? LT.peachInk : state === 'read' ? LT.muted : '#B8B8BE'} />
-      </Animated.View>
-      {ready ? <Text style={styles.nodeText}>{t("Mivo'dan mektup")}</Text> : null}
-      {ready ? <View style={styles.dot} /> : null}
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        {ready ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.glow,
+              { width: size * 0.9, height: size * 0.9, borderRadius: size * 0.45 },
+              { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0.9] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.06] }) }] },
+            ]}
+          />
+        ) : null}
+        <Animated.View
+          style={{
+            width: size,
+            height: size,
+            opacity: state === 'locked' ? 0.45 : 1,
+            transform: [
+              { translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
+              { rotate: wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-9deg', '9deg'] }) },
+            ],
+          }}
+        >
+          {/* Frame 0 is the closed envelope; ~0.46 is the open one with the card out. */}
+          <LottieView source={lottieAnims.letter} progress={state === 'read' ? 0.46 : 0} autoPlay={false} loop={false} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+        {state === 'locked' ? (
+          <View style={styles.lockBadge}>
+            <Ionicons name="lock-closed" size={13} color={LT.muted} />
+          </View>
+        ) : null}
+        {ready ? <View style={styles.dot} /> : null}
+      </View>
+      <Text style={[styles.nodeText, !ready && { color: LT.muted, fontFamily: fonts.headingSemiBold }]}>
+        {ready ? t("Mivo'dan mektup") : state === 'read' ? t("Mektubu tekrar oku") : t("Ünite bitince açılır")}
+      </Text>
     </Pressable>
   );
 }
@@ -167,12 +220,11 @@ export function LetterSheet({ content, visible, onClose }: { content: LetterCont
 }
 
 const styles = StyleSheet.create({
-  node: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17 },
-  nodeLocked: { backgroundColor: '#EEEEF1' },
-  nodeRead: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: LT.line },
-  nodeReady: { backgroundColor: LT.accentTint, borderWidth: 1.5, borderColor: LT.accentLine },
-  nodeText: { fontFamily: fonts.headingBold, fontSize: 13, color: LT.peachInk },
-  dot: { position: 'absolute', top: -2, right: -2, width: 10, height: 10, borderRadius: 5, backgroundColor: LT.gold, borderWidth: 2, borderColor: '#FFFFFF' },
+  node: { alignItems: 'center', gap: 2 },
+  glow: { position: 'absolute', backgroundColor: LT.accentTint },
+  lockBadge: { position: 'absolute', bottom: 14, right: 14, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: LT.line },
+  nodeText: { fontFamily: fonts.headingBold, fontSize: 14, color: LT.peachInk },
+  dot: { position: 'absolute', top: 22, right: 18, width: 16, height: 16, borderRadius: 8, backgroundColor: LT.gold, borderWidth: 3, borderColor: '#FFFFFF' },
 
   shade: { flex: 1, backgroundColor: 'rgba(17,17,17,0.4)', justifyContent: 'flex-end' },
   sheet: { maxHeight: '88%', backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10, paddingHorizontal: 20, gap: 12 },

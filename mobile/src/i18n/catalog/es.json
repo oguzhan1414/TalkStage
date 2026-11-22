@@ -3970,5 +3970,7 @@
   "{{unit}} tamam!": "¡{{unit}}: completado!",
   "Artık bunları söyleyebilirsin": "Ahora puedes decir esto",
   "kalıp": "estructuras",
-  "Harika gidiyorsun! Sırada: {{next}}. Hadi, seni bekliyorum.": "¡Vas genial! Lo siguiente: {{next}}. Vamos, te espero."
+  "Harika gidiyorsun! Sırada: {{next}}. Hadi, seni bekliyorum.": "¡Vas genial! Lo siguiente: {{next}}. Vamos, te espero.",
+  "Mektubu tekrar oku": "Vuelve a leer la carta",
+  "Ünite bitince açılır": "Se abre al terminar la unidad"
 }

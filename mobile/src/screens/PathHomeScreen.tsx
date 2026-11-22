@@ -492,7 +492,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
           </View>
         ) : (
           <View style={styles.headCard}>
-            <WeekStrip practice={practice ?? []} target={target} />
             <View style={styles.bars}>
               {unit.steps.map((s) => {
                 const share = progress ? Math.min(3, starsOf(progress, s.id)) / 3 : 0;
@@ -770,43 +769,6 @@ function GoalChip({ minutes, target }: { minutes: number; target: number }) {
   );
 }
 
-/**
- * This week, Monday to Sunday, as a chain: a gold dot with a tick for a day with practice, today ringed in ink until
- * something is done, the days to come light grey. Keeping the chain unbroken is the point.
- */
-function WeekStrip({ practice, target }: { practice: ProgressOut[]; target: number }) {
-  const now = new Date();
-  const mondayOffset = (now.getDay() + 6) % 7;
-  const labels = [t("Pzt"), t("Sal"), t("Çar"), t("Per"), t("Cum"), t("Cmt"), t("Paz")];
-  const byDay = new Map(practice.map((p) => [p.practice_date, p.minutes_practiced ?? 0]));
-  return (
-    <View style={styles.week}>
-      {labels.map((label, k) => {
-        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + k);
-        const key = localDay(day);
-        const minutes = byDay.get(key) ?? 0;
-        const isToday = k === mondayOffset;
-        const future = k > mondayOffset;
-        const did = minutes > 0;
-        const full = minutes >= target;
-        return (
-          <View key={label} style={styles.weekDay}>
-            <Text style={[styles.weekLabel, isToday && { color: C.ink, fontFamily: fonts.headingBold }]}>{label}</Text>
-            <View
-              style={[
-                styles.weekDot,
-                did ? (full ? styles.weekDotFull : styles.weekDotSome) : isToday ? styles.weekDotToday : future ? styles.weekDotFuture : styles.weekDotMissed,
-              ]}
-            >
-              {did ? <Ionicons name="checkmark" size={13} color={full ? '#FFFFFF' : '#9A6200'} /> : null}
-            </View>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 function AwardSlot({ index, earned, size, active = false, smiling = false, award }: {
   index: number; earned: boolean; size: number; active?: boolean; smiling?: boolean; award?: StarAward | null;
 }) {
@@ -1074,9 +1036,9 @@ const styles = StyleSheet.create({
   smallBtnInk: { backgroundColor: C.ink },
   smallBtnText: { fontFamily: fonts.headingBold, fontSize: 14, color: C.ink },
 
-  unitSepWrap: { alignItems: 'center', paddingTop: 22, gap: 2 },
-  proBadge: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginVertical: -4 },
-  proLottie: { width: 48, height: 48 },
+  unitSepWrap: { alignItems: 'center', paddingTop: 18, gap: 0 },
+  proBadge: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', marginVertical: -10 },
+  proLottie: { width: 66, height: 66 },
   unitSep: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 24 },
   unitSepLine: { flex: 1, height: 1, backgroundColor: C.line },
   unitSepText: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.4, color: C.muted, maxWidth: '70%' },
