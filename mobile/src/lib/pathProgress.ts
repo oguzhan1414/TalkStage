@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 
-import { flatSteps, type FlatStep, type PathLevel } from '../data/path';
+import { flatSteps, pathLevel, type FlatStep, type PathLevel, type PathStep } from '../data/path';
 import { onPathSynced, schedulePathPush } from './pathSync';
 import { trackEvent } from './analytics';
 import { logLearningEvent } from './learningEvents';
@@ -29,19 +29,27 @@ export type PathProgress = {
 
 const EMPTY: PathProgress = { stars: {}, skipped: {}, parts: {} };
 
+async function readPathProgress(): Promise<PathProgress> {
+  const raw = await AsyncStorage.getItem(KEY);
+  return raw ? { ...EMPTY, ...(JSON.parse(raw) as PathProgress) } : EMPTY;
+}
+
 export async function loadPathProgress(): Promise<PathProgress> {
   try {
-    const raw = await AsyncStorage.getItem(KEY);
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as PathProgress) } : EMPTY;
+    return await readPathProgress();
   } catch {
     return EMPTY;
   }
 }
 
+async function persist(p: PathProgress) {
+  await AsyncStorage.setItem(KEY, JSON.stringify(p));
+  schedulePathPush();
+}
+
 async function save(p: PathProgress) {
   try {
-    await AsyncStorage.setItem(KEY, JSON.stringify(p));
-    schedulePathPush();
+    await persist(p);
   } catch {
     // best effort
   }
@@ -59,15 +67,21 @@ export async function recordStep(stepId: string, stars: number): Promise<void> {
 }
 
 /** One part of a reading lesson finished (1–3, in order); the third one finishes the step. */
-export async function recordPart(stepId: string, part: number): Promise<{ before: number; after: number }> {
-  trackEvent(part >= 3 ? 'lesson_completed' : 'lesson_part_completed', { step_id: stepId, level: stepId.split('-')[0], part });
-  if (part >= 3) logLearningEvent('episode', stepId);
-  const p = await loadPathProgress();
+export async function recordPart(stepId: string, part: number): Promise<{ before: number; after: number; unlocked?: PathStep }> {
+  const levelId = stepId.split('-')[0];
+  const p = await readPathProgress();
   const before = starsOf(p, stepId);
+  const level = pathLevel(levelId);
+  const advancing = part === 2 && before < 2 && currentStep(level, p).step.id === stepId;
   p.parts = { ...p.parts, [stepId]: Math.max(part, p.parts[stepId] ?? 0) };
   if (part >= 3) p.stars = { ...p.stars, [stepId]: 3 };
-  await save(p);
-  return { before, after: starsOf(p, stepId) };
+  // The interlude tells the learner that progress was saved. Let the caller retry if the local write fails.
+  await persist(p);
+  trackEvent(part >= 3 ? 'lesson_completed' : 'lesson_part_completed', { step_id: stepId, level: levelId, part });
+  if (part >= 3) logLearningEvent('episode', stepId);
+  const next = advancing ? currentStep(level, p).step : undefined;
+  const unlocked = next && next.id !== stepId && next.kind !== 'soon' ? next : undefined;
+  return { before, after: starsOf(p, stepId), unlocked };
 }
 
 /** Stars to show on a step: its result, or the parts of an unfinished reading lesson. */

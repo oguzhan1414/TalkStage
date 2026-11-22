@@ -30,7 +30,7 @@ export type OnboardingStackScreenProps<T extends keyof OnboardingStackParamList>
 >;
 
 export type MainTabParamList = {
-  Home: undefined;
+  Home: { resumeStepId?: string } | undefined;
   Scenarios: { openSceneId?: string } | undefined;
   /** From Gruplarım: practise or browse one level or one tag of the word bank. */
   Vocab: { practice?: VocabFocus; browse?: VocabFocus } | undefined;

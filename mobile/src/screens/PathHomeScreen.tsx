@@ -2,15 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { mivoHomeImages, mivoVoiceImages } from '../assets/images';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
-import { PopIn } from '../components/path/anim';
-import { Confetti } from '../components/path/Confetti';
+import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
 import { flatSteps, loc, PATH_LEVELS, pathLevel, stepTitle, stepType, type FlatStep, type PathStep } from '../data/path';
 import { t } from '../i18n';
@@ -36,7 +36,6 @@ const C = {
   card: '#FFFFFF',
   ink: '#111111',
   muted: '#6B6B6B',
-  faint: '#B0B0B5',
   line: '#E2E2E6',
   dots: '#D4D4D8',
   gold: '#F5A300',
@@ -46,6 +45,8 @@ const C = {
 };
 const NODE = 140;
 const NODE_NOW = 164;
+const CARD_STAR = 32;
+const CARD_STAR_SLOT = 44;
 /** A little colour per step type: the picture's edge and backing, and the soft glow behind the open step. */
 const TINT: Record<'reading' | 'vocab' | 'scene', { edge: string; bg: string }> = {
   reading: { edge: '#FFD3C4', bg: '#FFF0EA' },
@@ -57,6 +58,7 @@ const LINK_H = 36;
 const COLUMNS = [0.5, 0.3, 0.5, 0.7];
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 const todayKey = () => localDay();
+type StarAward = { id: string; key: number; from: number; to: number };
 
 /**
  * Today: the level's road. A fixed head (the unit, its steps and stars), then the level's steps as a vertical,
@@ -64,9 +66,10 @@ const todayKey = () => localDay();
  * black, and opens a card under it: its three parts as a starred stepper and one black button. Tapping a finished
  * step moves the card there (to repeat it); locked steps stay grey.
  */
-export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
+export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>) {
   const { transitionTo } = useMivoTransition();
   const { width: winW } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const { progress, reload } = usePathProgress();
 
   const { data: profile } = useQuery({ queryKey: ['me'], queryFn: () => api.get<ProfileOut>('/me') });
@@ -91,6 +94,7 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   const nodeY = useRef<Record<number, number>>({});
   /** A scroll asked for before the step was laid out: done once it is. */
   const pendingScroll = useRef<number | null>(null);
+  const resumeStepId = route.params?.resumeStepId;
   const scrollToStep = (i: number, animated: boolean) => {
     const y = nodeY.current[i];
     if (y == null) {
@@ -101,17 +105,52 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
     scrollRef.current?.scrollTo({ y: Math.max(0, y - 40), animated });
   };
 
-  // Coming back from a lesson: the finished step's stars pop in with confetti, then the card slides on to the next
-  // step (with the unlock sound if it was still locked). Otherwise open the next step.
+  // Show new stars in the open card before moving on to the next step.
   const prevProgress = useRef<PathProgress | null>(null);
-  const [celebrate, setCelebrate] = useState<{ id: string; key: number } | null>(null);
+  const prevCurrentStepId = useRef<string | null>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [celebrate, setCelebrate] = useState<StarAward | null>(null);
+  const cancelAdvance = useCallback(() => {
+    if (advanceTimer.current !== null) clearTimeout(advanceTimer.current);
+    advanceTimer.current = null;
+  }, []);
   useEffect(() => {
     preloadSfx();
-  }, []);
+    return cancelAdvance;
+  }, [cancelAdvance]);
+  useEffect(() => {
+    if (!celebrate) return;
+    const timer = setTimeout(() => setCelebrate(null), 1150);
+    return () => clearTimeout(timer);
+  }, [celebrate]);
   useEffect(() => {
     if (!progress) return;
     const prev = prevProgress.current;
+    const sameCurrentStep = prevCurrentStepId.current === current.step.id;
     prevProgress.current = progress;
+    prevCurrentStepId.current = current.step.id;
+    const open = (i: number, animated: boolean) => {
+      setSelected(i);
+      requestAnimationFrame(() => scrollToStep(i, animated));
+    };
+    const award = (id: string) => {
+      const from = prev ? Math.min(3, starsOf(prev, id)) : 0;
+      const to = Math.min(3, starsOf(progress, id));
+      if (!prev || from >= to) return;
+      if (reducedMotion) playSfx('star');
+      else setCelebrate({ id, from, to, key: Date.now() });
+    };
+    if (resumeStepId) {
+      const resume = steps.find(({ step }) => step.id === resumeStepId && step.kind === 'reading');
+      if (resume && starsOf(progress, resumeStepId) === 2) {
+        cancelAdvance();
+        open(resume.index, false);
+        award(resumeStepId);
+        navigation.setParams({ resumeStepId: undefined });
+        return;
+      }
+    }
+    if (prev === progress && sameCurrentStep) return;
     let changed: FlatStep | undefined;
     if (prev) {
       for (const f of steps) {
@@ -119,32 +158,29 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
         if (starsOf(progress, id) > starsOf(prev, id) || (isPassed(progress, id) && !isPassed(prev, id) && !progress.skipped[id])) changed = f;
       }
     }
-    const open = (i: number, animated: boolean) => {
-      setSelected(i);
-      requestAnimationFrame(() => scrollToStep(i, animated));
-    };
     if (!prev || !changed) {
+      if (sameCurrentStep && advanceTimer.current !== null) return;
+      if (sameCurrentStep && focused.step.kind === 'reading' && focused.index < current.index && starsOf(progress, focused.step.id) === 2) return;
+      cancelAdvance();
       open(current.index, false);
       return;
     }
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    cancelAdvance();
     open(changed.index, false);
-    setCelebrate({ id: changed.step.id, key: Date.now() });
+    award(changed.step.id);
     if (current.index > changed.index) {
       const newlyOpen = currentStep(level, prev).index <= changed.index;
-      timers.push(
-        setTimeout(() => {
-          open(current.index, true);
-          if (newlyOpen) {
-            playSfx('unlock');
-            haptics.success();
-          }
-        }, 1800)
-      );
+      advanceTimer.current = setTimeout(() => {
+        advanceTimer.current = null;
+        open(current.index, !reducedMotion);
+        if (newlyOpen) {
+          playSfx('unlock');
+          haptics.success();
+        }
+      }, 1800);
     }
-    return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress, current.step.id]);
+  }, [progress, current.step.id, resumeStepId]);
 
   const target = profile?.daily_target_minutes ?? 10;
   const todayMinutes = practice?.find((p) => p.practice_date === todayKey())?.minutes_practiced ?? 0;
@@ -430,13 +466,16 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
                       progress={progress}
                       open={i === selected}
                       locked={f.step.kind === 'soon' || i > current.index}
-                      celebrateKey={celebrate?.id === f.step.id ? celebrate.key : null}
                       onPress={() => {
                         if (f.step.kind === 'soon' || i > current.index) {
                           void haptics.light();
                           return;
                         }
                         void haptics.light();
+                        if (i !== selected) {
+                          cancelAdvance();
+                          setCelebrate(null);
+                        }
                         setSelected(i);
                       }}
                     />
@@ -446,9 +485,14 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
                       f={f}
                       x={x}
                       progress={progress}
+                      award={celebrate?.id === f.step.id ? celebrate : null}
                       locked={f.step.kind === 'soon' || i > current.index}
                       proLock={isPro === false && f.step.kind === 'scene' && f.unit.number !== 1}
-                      onOpen={() => openStep(f.step)}
+                      onOpen={() => {
+                        cancelAdvance();
+                        setCelebrate(null);
+                        openStep(f.step);
+                      }}
                       mivo={mivoSays(f)}
                       onGuide={() => navigation.navigate('PathGuide', { stepId: f.step.id })}
                       onSkip={async () => {
@@ -465,7 +509,6 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
         </View>
       </SafeAreaView>
 
-      {celebrate ? <Confetti key={celebrate.key} count={22} /> : null}
       <StoryIntroSheet
         level={level}
         visible={introOpen}
@@ -477,19 +520,24 @@ export function PathHomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   );
 }
 
+function AwardSlot({ index, earned, size, active = false, smiling = false, award }: {
+  index: number; earned: boolean; size: number; active?: boolean; smiling?: boolean; award?: StarAward | null;
+}) {
+  if (earned && award && index >= award.from && index < award.to) {
+    return <PathStarAward key={award.key} size={size} smiling={smiling} delay={120 + (index - award.from) * STAR_STAGGER} />;
+  }
+  return <PathRewardStar size={size} earned={earned} active={active} smiling={smiling} />;
+}
+
 /** Three stars: one per part (a word or scene step earns 1–3 stars from its result). */
-function Stars({ n, size, celebrateKey }: { n: number; size: number; celebrateKey: number | null }) {
+function Stars({ n, size, award }: { n: number; size: number; award?: StarAward | null }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 2 }}>
-      {[0, 1, 2].map((k) =>
-        k < n && celebrateKey != null ? (
-          <PopIn key={`${celebrateKey}-${k}`} delay={350 + k * 320} onShow={() => playSfx('star')}>
-            <Ionicons name="star" size={size} color={C.gold} />
-          </PopIn>
-        ) : (
-          <Ionicons key={k} name="star" size={size} color={k < n ? C.gold : C.line} />
-        )
-      )}
+    <View style={styles.starRow} accessible accessibilityLabel={t("{{n}} / 3 yıldız", { n })}>
+      {[0, 1, 2].map((index) => (
+        <View key={index} style={{ width: size, height: size }}>
+          <AwardSlot index={index} earned={index < n} size={size} award={award} smiling={!!award && index === 2 && n === 3} />
+        </View>
+      ))}
     </View>
   );
 }
@@ -502,7 +550,6 @@ function StepNode({
   progress,
   open,
   locked,
-  celebrateKey,
   onPress,
 }: {
   f: FlatStep;
@@ -511,7 +558,6 @@ function StepNode({
   progress: PathProgress | null;
   open: boolean;
   locked: boolean;
-  celebrateKey: number | null;
   onPress: () => void;
 }) {
   const s = f.step;
@@ -556,7 +602,7 @@ function StepNode({
           <Text style={[styles.nodeTitle, locked && { color: C.muted }]} numberOfLines={2}>
             {stepTitle(s)}
           </Text>
-          {!locked ? <Stars n={stars} size={16} celebrateKey={celebrateKey} /> : null}
+          {!locked ? <Stars n={stars} size={23} /> : null}
         </>
       ) : null}
     </View>
@@ -568,6 +614,7 @@ function StepCard({
   f,
   x,
   progress,
+  award,
   locked,
   proLock,
   onOpen,
@@ -578,6 +625,7 @@ function StepCard({
   f: FlatStep;
   x: number;
   progress: PathProgress | null;
+  award: StarAward | null;
   locked: boolean;
   proLock: boolean;
   onOpen: () => void;
@@ -621,6 +669,7 @@ function StepCard({
               : t("Başla");
   const replay = done && !locked && !proLock;
   const pointerLeft = Math.max(24, x - 20 - 7);
+  const starCountLabel = t("{{n}} / 3 yıldız", { n: stars });
 
   return (
     <View style={styles.card}>
@@ -637,7 +686,7 @@ function StepCard({
       </View>
 
       {s.kind === 'reading' ? (
-        <View style={styles.stepper}>
+        <View style={styles.stepper} accessible accessibilityLabel={done ? starCountLabel : `${starCountLabel}. ${parts[nextPart]}`}>
           {parts.map((name, k) => {
             const got = k < stars;
             const now = !done && k === nextPart;
@@ -646,7 +695,9 @@ function StepCard({
                 {k > 0 ? <View style={[styles.stepLink, { backgroundColor: k <= stars ? C.ink : C.line }]} /> : null}
                 <View style={styles.stepItem}>
                   <View style={[styles.stepDot, got ? styles.stepDotGot : now ? styles.stepDotNow : styles.stepDotTodo]}>
-                    <Ionicons name={got ? 'star' : 'star-outline'} size={17} color={got ? C.gold : now ? C.ink : C.faint} />
+                    <View style={styles.stepStar}>
+                      <AwardSlot index={k} earned={got} active={now} size={CARD_STAR} award={award} smiling={k === 2 && stars === 3} />
+                    </View>
                   </View>
                   <Text style={[styles.stepName, now && { fontFamily: fonts.headingBold }, !got && !now && { color: C.muted }]} numberOfLines={1}>
                     {name}
@@ -658,7 +709,7 @@ function StepCard({
         </View>
       ) : !locked && !soon ? (
         <View style={{ alignItems: 'center' }}>
-          <Stars n={stars} size={20} celebrateKey={null} />
+          <Stars n={stars} size={28} award={award} />
         </View>
       ) : null}
 
@@ -743,6 +794,7 @@ const styles = StyleSheet.create({
   nodeRingNow: { borderWidth: 3, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', ...shadow, shadowOpacity: 0.14 },
   lock: { position: 'absolute', width: 28, height: 28, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   nodeTitle: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 18, color: C.ink, textAlign: 'center' },
+  starRow: { flexDirection: 'row', gap: 5 },
 
   card: { marginHorizontal: 20, marginTop: 16, backgroundColor: C.card, borderRadius: 20, padding: 16, gap: 16, ...shadow },
   pointer: { position: 'absolute', top: -7, width: 14, height: 14, borderRadius: 3, backgroundColor: C.card, transform: [{ rotate: '45deg' }] },
@@ -750,8 +802,9 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: fonts.headingBold, fontSize: 18, lineHeight: 24, color: C.ink, textAlign: 'center' },
   stepper: { flexDirection: 'row' },
   stepItem: { flex: 1, alignItems: 'center', gap: 6 },
-  stepLink: { width: 24, height: 2, marginTop: 17 },
-  stepDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  stepLink: { width: 24, height: 2, marginTop: CARD_STAR_SLOT / 2 - 1 },
+  stepDot: { width: CARD_STAR_SLOT, height: CARD_STAR_SLOT, borderRadius: CARD_STAR_SLOT / 2, alignItems: 'center', justifyContent: 'center' },
+  stepStar: { width: CARD_STAR, height: CARD_STAR },
   stepDotGot: { backgroundColor: C.goldTint },
   stepDotNow: { borderWidth: 2, borderColor: C.ink },
   stepDotTodo: { backgroundColor: C.floor },

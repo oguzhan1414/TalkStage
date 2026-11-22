@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Easing,
   Image,
@@ -23,7 +24,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { mivoHomeImages, mivoVoiceImages, partBadgeImages } from '../assets/images';
+import { mivoHomeImages, mivoVoiceImages } from '../assets/images';
 import { wordImage } from '../assets/wordImages';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
 import { LottieMoment } from '../components/LottieMoment';
@@ -38,12 +39,13 @@ import { BoldText } from '../components/path/BoldText';
 import { WordMatch } from '../components/path/WordMatch';
 import { WordCardDeck } from '../components/path/WordCardDeck';
 import { ComboToast, RewardLayer } from '../components/path/LessonStage';
+import { EpisodeOpening, PracticeCheckpoint, WordsToGrammar } from '../components/path/LessonTransitions';
 import { StarBuddy, type BuddyStage } from '../components/path/StarBuddy';
 import { MivoFace } from '../components/MivoFace';
 import { mivoReact } from '../lib/mivoBus';
 import { ROLE_COLORS, TapSentenceOrder } from '../components/reading/TapSentenceOrder';
 import { ACTIVITY_XP } from '../constants/xp';
-import { findStep, flatSteps, gloss, loc, PATH_LEVELS, type Loc, type PathEpisode, type PathPractice, type PathQuestion, type PathSentence, type PathTable, type PathWord } from '../data/path';
+import { findStep, flatSteps, gloss, loc, PATH_LEVELS, pathLevel, type Loc, type PathEpisode, type PathPractice, type PathQuestion, type PathSentence, type PathStep, type PathTable, type PathWord } from '../data/path';
 import { bare, buildDrills, lessonWordsIn, mivoSentence, sameSentence, sentenceRoles, type WordRole } from '../data/path/drills';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { t } from '../i18n';
@@ -71,13 +73,12 @@ import { LT } from '../components/path/lessonTheme';
  *   ⭐2 Grammar: Mivo's note, the pattern table with a gap, sentence building with the new words.
  *   ⭐3 Practice: Maya's episode in short pieces between listening, translation and matching drills, then
  *      Mivo's say-it-with-me (each word, then the sentence).
- * The cover opens the episode picture full width with the three parts as stops; one progress strip (PartTrack) runs
- * through the whole lesson. Each part starts with a one-second title and ends with a card rising from the bottom.
- * Two parts open the next lesson; finishing a part records its star.
+ * The opening and the handoff to grammar advance automatically. After grammar, the learner can start practice
+ * or leave with their progress saved. Two parts open the next lesson.
  */
 type Phase = 'pick' | 'match' | 'listen' | 'type' | 'save' | 'tip' | 'table' | 'practice' | 'drills' | 'mivo';
-type Screen = 'cover' | 'intro' | 'done' | Phase;
-type Celebration = { before: BuddyStage; after: BuddyStage };
+type Screen = 'loading' | 'opening' | 'wordsToGrammar' | 'practiceReady' | 'done' | Phase;
+type Celebration = { before: BuddyStage; after: BuddyStage; unlocked?: PathStep };
 
 function buddyStage(stars: number): BuddyStage {
   if (stars >= 3) return 3;
@@ -104,10 +105,6 @@ function partPhases(e: PathEpisode): Phase[][] {
 }
 
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
-/** Rough minutes of each part, from the episode's total. */
-const partMinutes = (e: PathEpisode) => [2, 2, Math.max(2, e.minutes - 4)];
-/** The warm floor the lesson sits on (the same family as the home's cream ground). */
-/** Lesson floor: a clean white with a hint of lilac (indigo is the lesson colour; gold is kept for rewards). */
 const FLOOR = LT.floor;
 
 export function PathLessonScreen({ navigation, route }: PathLessonScreenProps) {
@@ -124,19 +121,31 @@ export function PathLessonScreen({ navigation, route }: PathLessonScreenProps) {
       </SafeAreaView>
     );
   }
-  return <Lesson key={found.step.id} stepId={found.step.id} episode={found.step.episode} art={stepArt(found)} onExit={() => navigation.goBack()} />;
+  return (
+    <Lesson
+      key={found.step.id}
+      stepId={found.step.id}
+      episode={found.step.episode}
+      art={stepArt(found)}
+      onExit={() => navigation.goBack()}
+      onLater={() => navigation.popTo('Main', { screen: 'Home', params: { resumeStepId: found.step.id } })}
+    />
+  );
 }
 
-function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: PathEpisode; art?: number; onExit: () => void }) {
+function Lesson({ stepId, episode, art, onExit, onLater }: {
+  stepId: string; episode: PathEpisode; art?: number; onExit: () => void; onLater: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const phases = useMemo(() => partPhases(episode), [episode]);
-  const [screen, setScreen] = useState<Screen>('cover');
+  const [screen, setScreen] = useState<Screen>('loading');
   const [part, setPart] = useState(0); // 0-based part being played
   const [partsDone, setPartsDone] = useState(0);
   const [sub, setSub] = useState(0);
   const score = useRef({ right: 0, total: 0 });
   const scrollRef = useRef<ScrollView>(null);
   const [muted, setMuted] = useSfxMuted();
+  const mounted = useRef(false);
 
   useEffect(() => {
     preloadSfx();
@@ -145,8 +154,24 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   }, []);
 
   useEffect(() => {
-    loadPathProgress().then((p) => setPartsDone((done) => Math.max(done, buddyStage(starsOf(p, stepId)))));
-  }, [stepId]);
+    mounted.current = true;
+    let active = true;
+    void loadPathProgress().then((saved) => {
+      if (!active) return;
+      const earned = buddyStage(starsOf(saved, stepId));
+      setPartsDone(earned);
+      if (earned === 1 || earned === 2) {
+        setPart(earned);
+        setScreen(phases[earned][0]);
+      } else {
+        setScreen('opening');
+      }
+    });
+    return () => {
+      active = false;
+      mounted.current = false;
+    };
+  }, [phases, stepId]);
 
   useEffect(() => {
     setSub(0);
@@ -175,7 +200,6 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
   };
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const finishingPart = useRef(false);
-  const partCard = celebration && part < 2 ? part + 1 : null;
   const report = (i: number, n: number) => setSub(n ? i / n : 0);
   /** The answer panel now rises over the bottom of the screen (SheetHost), so the page itself never scrolls away. */
   const toEnd = () => {};
@@ -186,39 +210,81 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
     setCelebration(null);
     finishingPart.current = false;
     setPart(p);
-    setScreen('intro');
+    setScreen(phases[p][0]);
+  };
+  const finishPart = () => {
+    if (finishingPart.current) return;
+    finishingPart.current = true;
+    void recordPart(stepId, part + 1)
+      .then(({ before, after, unlocked }) => {
+        if (!mounted.current) return;
+        const result = {
+          before: buddyStage(Math.max(partsDone, before)),
+          after: buddyStage(Math.max(partsDone, after)),
+          unlocked,
+        };
+        setPartsDone((done) => Math.max(done, result.after));
+        setCelebration(result);
+        if (result.after > result.before) haptics.success();
+        setScreen(part === 0 ? 'wordsToGrammar' : part === 1 ? 'practiceReady' : 'done');
+      })
+      .catch(() => {
+        finishingPart.current = false;
+        if (!mounted.current) return;
+        Alert.alert(t("İlerleme kaydedilemedi"), undefined, [
+          { text: t("Çık"), style: 'cancel', onPress: onExit },
+          { text: t("Tekrar dene"), onPress: finishPart },
+        ]);
+      });
   };
   const next = () => {
     const list = phases[part];
     const i = list.indexOf(screen as Phase);
     if (i >= 0 && i + 1 < list.length) setScreen(list[i + 1]);
-    else if (!finishingPart.current) {
-      finishingPart.current = true;
-      void recordPart(stepId, part + 1).then(({ before, after }) => {
-        const result = {
-          before: buddyStage(Math.max(partsDone, before)),
-          after: buddyStage(Math.max(partsDone, after)),
-        };
-        setPartsDone((done) => Math.max(done, result.after));
-        setCelebration(result);
-        if (result.after > result.before) haptics.success();
-        if (part === 2) setScreen('done');
-      });
-    }
+    else finishPart();
   };
 
   const inPart = phases[part].indexOf(screen as Phase);
   const barValue = inPart >= 0 ? (inPart + sub) / phases[part].length : 0;
-  const inLesson = screen !== 'cover' && screen !== 'done';
+  const inLesson = screen !== 'done';
+  const StepEntrance = inPart === 0 ? FadeIn : PageIn;
+  const stageEarned = !!celebration && celebration.after > celebration.before;
 
-  if (partCard && celebration) {
+  if (screen === 'loading') {
+    return <View style={styles.loading}><ActivityIndicator color={LT.ink} /></View>;
+  }
+
+  if (screen === 'opening') {
+    const level = pathLevel(stepId.split('-')[0]);
     return (
-      <PartCard
-        celebration={celebration}
-        part={partCard}
-        nextMinutes={partMinutes(episode)[partCard]}
-        onNext={() => startPart(partCard)}
-        onLater={onExit}
+      <EpisodeOpening
+        episode={episode}
+        level={level.id}
+        art={art}
+        note={loc(episode.recap ?? level.story.blurb)}
+        onNext={() => startPart(0)}
+      />
+    );
+  }
+
+  if (screen === 'wordsToGrammar') {
+    return <WordsToGrammar episode={episode} earned={stageEarned} onNext={() => startPart(1)} onExit={onExit} />;
+  }
+
+  if (screen === 'practiceReady') {
+    const upcoming = celebration?.unlocked;
+    const unlockLabel = upcoming?.kind === 'reading'
+      ? t("Bölüm {{n}} için kilit açıldı", { n: upcoming.episode.number })
+      : upcoming && upcoming.kind !== 'soon' ? t("Sıradaki adımın kilidi açıldı") : undefined;
+    return (
+      <PracticeCheckpoint
+        episode={episode}
+        minutes={Math.max(2, episode.minutes - 4)}
+        stars={partsDone}
+        newlyEarned={stageEarned}
+        unlockLabel={unlockLabel}
+        onNext={() => startPart(2)}
+        onLater={partsDone === 2 ? onLater : onExit}
       />
     );
   }
@@ -230,23 +296,17 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
       {/* One header for the whole lesson: leave on the left, the part strip in the middle, sound on the right. */}
       {screen === 'done' ? null : (
         <View style={styles.header}>
-          <ExitButton inline onExit={onExit} confirm={inPart >= 0 || screen === 'intro'} />
-          {inLesson ? (
-            <>
-              <PartTrack part={part} value={barValue} partsDone={partsDone} run={run} shineKey={shineKey} />
-              <Pressable
-                onPress={() => setMuted(!muted)}
-                hitSlop={8}
-                style={styles.muteBtn}
-                accessibilityRole="button"
-                accessibilityLabel={muted ? t("Sesleri aç") : t("Sesleri kapat")}
-              >
-                <Ionicons name={muted ? 'volume-mute-outline' : 'volume-medium-outline'} size={22} color={muted ? LT.muted : LT.ink} />
-              </Pressable>
-            </>
-          ) : (
-            <View style={{ flex: 1 }} />
-          )}
+          <ExitButton inline onExit={onExit} confirm={inPart >= 0} />
+          <PartTrack part={part} value={barValue} partsDone={partsDone} run={run} shineKey={shineKey} />
+          <Pressable
+            onPress={() => setMuted(!muted)}
+            hitSlop={8}
+            style={styles.muteBtn}
+            accessibilityRole="button"
+            accessibilityLabel={muted ? t("Sesleri aç") : t("Sesleri kapat")}
+          >
+            <Ionicons name={muted ? 'volume-mute-outline' : 'volume-medium-outline'} size={22} color={muted ? LT.muted : LT.ink} />
+          </Pressable>
         </View>
       )}
 
@@ -258,12 +318,8 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <PageIn key={screen} style={styles.page}>
-          {screen === 'cover' ? (
-            <CoverStep episode={episode} art={art} partsDone={partsDone} onStart={startPart} />
-          ) : screen === 'intro' ? (
-            <PartIntro part={part} minutes={partMinutes(episode)[part]} onGo={() => setScreen(phases[part][0])} />
-          ) : screen === 'pick' ? (
+        <StepEntrance key={screen} style={styles.page}>
+          {screen === 'pick' ? (
             <PickStep words={episode.words} tally={tally} report={report} onAnswered={toEnd} onDone={next} />
           ) : screen === 'listen' ? (
             <>
@@ -309,7 +365,7 @@ function Lesson({ stepId, episode, art, onExit }: { stepId: string; episode: Pat
           ) : screen === 'done' && celebration ? (
             <DoneStep stepId={stepId} episode={episode} celebration={celebration} right={score.current.right} total={score.current.total} onExit={onExit} />
           ) : null}
-        </PageIn>
+        </StepEntrance>
       </KeyboardScroll>
       <SheetHost api={sheetApi} bottomInset={insets.bottom} />
       {inLesson ? <RewardLayer /> : null}
@@ -552,122 +608,6 @@ function FeedbackPanel({ ok, helped, sub, label, onNext, floating }: { ok: boole
 
 /** "word = meaning", or just the word for English speakers. */
 const wordLine = (w: PathWord) => (gloss(w.native) ? `${w.en} = ${gloss(w.native)}` : w.en);
-
-/**
- * A short screen before each part: the three part badges (finished ones gold, this one big and glowing), the
- * part's name and one line about it. It moves on by itself; a tap moves on at once.
- */
-function PartIntro({ part, minutes, onGo }: { part: number; minutes: number; onGo: () => void }) {
-  const { height } = useWindowDimensions();
-  const gone = useRef(false);
-  const go = () => {
-    if (gone.current) return;
-    gone.current = true;
-    onGo();
-  };
-  useEffect(() => {
-    const id = setTimeout(go, 1500);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const titles = [t("Yeni kelimeler"), t("Yeni dil bilgisi"), t("Pratik zamanı")];
-  const lines = [
-    t("Resimlerle tanış, dinle, yaz."),
-    t("Kuralı gör, kalıbı tamamla, cümle kur."),
-    t("Hikâyeyi oku, dinle ve Mivo'yla konuş."),
-  ];
-  return (
-    <Pressable onPress={go} style={[styles.intro, { minHeight: height * 0.62 }]} accessibilityRole="button">
-      <PopIn onShow={() => playSfx('star')}>
-        <Image source={partBadgeImages.gold[part]} style={styles.introBadge} resizeMode="contain" />
-      </PopIn>
-      <FadeIn delay={160} style={{ alignItems: 'center' }}>
-        <Text style={styles.introKicker}>{t("Kısım {{n}}/3 · ~{{m}} dk", { n: part + 1, m: minutes })}</Text>
-        <Text style={styles.introTitle}>{titles[part]}</Text>
-        <Text style={styles.introLine}>{lines[part]}</Text>
-      </FadeIn>
-    </Pressable>
-  );
-}
-
-/* ---------------- Cover ---------------- */
-
-function CoverStep({ episode, art, partsDone, onStart }: { episode: PathEpisode; art?: number; partsDone: number; onStart: (part: number) => void }) {
-  const { width, height } = useWindowDimensions();
-  const heroH = Math.round(Math.min(height * 0.44, width * 1.02));
-  // The home's round medallion opens into the full-width picture.
-  const open = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(open, { toValue: 1, duration: 620, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [open]);
-  const drift = useLoop(true, 12000, true);
-  const nextPart = Math.min(partsDone, 2);
-  const allDone = partsDone >= 3;
-  const names = PART_NAMES();
-  const minutes = partMinutes(episode);
-
-  return (
-    <>
-      <View style={[styles.hero, { height: heroH }]}>
-        <Animated.View
-          style={[
-            styles.heroClip,
-            {
-              borderRadius: open.interpolate({ inputRange: [0, 1], outputRange: [heroH / 2, 0] }),
-              transform: [{ scale: open.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
-            },
-          ]}
-        >
-          {art ? (
-            <Animated.Image
-              source={art}
-              style={{ width, height: heroH, transform: [{ scale: drift.interpolate({ inputRange: [0, 1], outputRange: [1.02, 1.08] }) }] }}
-              resizeMode="cover"
-            />
-          ) : (
-            <LinearGradient colors={LT.grad} style={[StyleSheet.absoluteFill, styles.coverFallback]}>
-              <Image source={mivoHomeImages.lessonGuide} style={{ width: heroH * 0.7, height: heroH * 0.7 }} resizeMode="contain" />
-            </LinearGradient>
-          )}
-        </Animated.View>
-        {/* the picture melts into the floor */}
-        <LinearGradient colors={['rgba(255,255,255,0)', FLOOR]} style={[styles.heroFade, { height: heroH * 0.32 }]} />
-      </View>
-
-      <FadeIn delay={260} style={styles.coverText}>
-        <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
-        <Text style={styles.coverTitle}>{loc(episode.title)}</Text>
-        <Text style={styles.coverLine} numberOfLines={2}>
-          {loc(episode.grammar)} · {t("~{{n}} dk", { n: episode.minutes })}
-        </Text>
-      </FadeIn>
-
-      {/* the three parts as stops on a line */}
-      <FadeIn delay={420}>
-        <View style={styles.stops}>
-          <View style={styles.stopsLine} />
-          {[0, 1, 2].map((i) => {
-            const done = i < partsDone;
-            const now = !allDone && i === nextPart;
-            return (
-              <View key={i} style={styles.stop}>
-                <View style={[styles.stopBadge, now && styles.stopBadgeNow]}>
-                  <Image source={done ? partBadgeImages.gold[i] : partBadgeImages.grey[i]} style={styles.stopImg} resizeMode="contain" />
-                </View>
-                <Text style={[styles.stopName, (done || now) && { color: LT.ink }]}>{names[i]}</Text>
-                <Text style={styles.stopMin}>{done ? t("Tamam") : t("{{n}} dk", { n: minutes[i] })}</Text>
-              </View>
-            );
-          })}
-        </View>
-      </FadeIn>
-
-      <FadeIn delay={560}>
-        <NextButton label={allDone ? t("Baştan başla") : partsDone > 0 ? t("Devam et") : t("Hadi başlayalım!")} onPress={() => onStart(allDone ? 0 : nextPart)} />
-      </FadeIn>
-    </>
-  );
-}
 
 /* ---------------- ⭐1 Words ---------------- */
 
@@ -2292,71 +2232,6 @@ function CelebrationHero({ celebration, size }: { celebration: Celebration; size
   );
 }
 
-function celebrationReveal(progress: Animated.Value, start: number, end: number, distance: number) {
-  const inputRange = [start, (start + end) / 2, end];
-  return {
-    opacity: progress.interpolate({ inputRange, outputRange: [0, 0.75, 1], extrapolate: 'clamp' }),
-    transform: [
-      { translateY: progress.interpolate({ inputRange, outputRange: [distance, distance * 0.25, 0], extrapolate: 'clamp' }) },
-    ],
-  };
-}
-
-/** A full-screen interlude after words or grammar. */
-function PartCard({ celebration, part, nextMinutes, onNext, onLater }: { celebration: Celebration; part: number; nextMinutes: number; onNext: () => void; onLater: () => void }) {
-  const { width, height } = useWindowDimensions();
-  const progress = useRef(new Animated.Value(0)).current;
-  const [actionsReady, setActionsReady] = useState(false);
-  const copyStart = celebration.after > celebration.before ? REWARD_DELAY + 300 : 500;
-  const actionsStart = copyStart + 220;
-  const duration = actionsStart + 260;
-  useEffect(() => {
-    const entrance = Animated.timing(progress, { toValue: duration, duration, easing: Easing.linear, useNativeDriver: true });
-    entrance.start(({ finished }) => {
-      if (finished) setActionsReady(true);
-    });
-    return () => entrance.stop();
-  }, [duration, progress]);
-
-  const names = PART_NAMES();
-  const titles = [t("Kelimeler cebinde!"), t("Dil bilgisi tamam!")];
-  return (
-    <View style={styles.container}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, celebrationReveal(progress, 0, 300, 32)]}>
-        <LinearGradient colors={['#FFE4D2', '#FFF5EA', '#FFFCF7']} style={StyleSheet.absoluteFill} />
-      </Animated.View>
-      <SafeAreaView style={styles.celebrationSafeArea}>
-        <ScrollView contentContainerStyle={styles.celebrationContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.celebrationMain}>
-            <CelebrationHero celebration={celebration} size={Math.min(324, width - 48, height * 0.45)} />
-            <Animated.View style={[styles.celebrationCopy, celebrationReveal(progress, copyStart, copyStart + 260, 16)]}>
-              <Text accessibilityRole="header" style={styles.celebrationTitle}>{titles[part - 1]}</Text>
-              <Text style={styles.celebrationSub}>{t("Sırada: {{name}} · ~{{n}} dk", { name: names[part], n: nextMinutes })}</Text>
-              {part === 2 ? (
-                <View style={styles.celebrationNote}>
-                  <Ionicons name="lock-open" size={15} color="#15803D" />
-                  <Text style={styles.celebrationNoteText}>{t("Bir sonraki bölümün kilidi açıldı.")}</Text>
-                </View>
-              ) : null}
-            </Animated.View>
-          </View>
-          <Animated.View
-            style={[styles.celebrationActions, celebrationReveal(progress, actionsStart, duration, 20)]}
-            pointerEvents={actionsReady ? 'auto' : 'none'}
-            importantForAccessibility={actionsReady ? 'auto' : 'no-hide-descendants'}
-            accessibilityElementsHidden={!actionsReady}
-          >
-            <NextButton label={t("Devam et")} onPress={onNext} />
-            <Pressable onPress={onLater} style={styles.celebrationLater} accessibilityRole="button">
-              <Text style={styles.celebrationLaterText}>{t("Sonra devam ederim")}</Text>
-            </Pressable>
-          </Animated.View>
-        </ScrollView>
-      </SafeAreaView>
-    </View>
-  );
-}
-
 /** A number that counts up from 0 (the XP won). */
 export function CountUp({ to, delay = 0, style }: { to: number; delay?: number; style?: StyleProp<TextStyle> }) {
   const [n, setN] = useState(0);
@@ -2555,6 +2430,7 @@ const styles = StyleSheet.create({
   talkSub: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: LT.accentDeep, marginTop: 1 },
   talkMic: { width: 42, height: 42, borderRadius: 21, backgroundColor: LT.accent, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: FLOOR },
+  loading: { flex: 1, backgroundColor: FLOOR, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 10, paddingTop: 6, paddingBottom: 10, minHeight: 50 },
   bar: { flex: 1, height: 12, borderRadius: 6, backgroundColor: LT.line, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 6, backgroundColor: '#FBBF24' },
@@ -2575,28 +2451,7 @@ const styles = StyleSheet.create({
   heardText: { fontFamily: fonts.bodyRegular, fontSize: 14, color: LT.muted, textAlign: 'center', fontStyle: 'italic' },
   skip: { fontFamily: fonts.bodyMedium, fontSize: 14, color: LT.muted, textAlign: 'center', textDecorationLine: 'underline' },
 
-  hero: { marginHorizontal: -spacing.md, marginTop: -6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  heroClip: { width: '100%', height: '100%', overflow: 'hidden' },
-  heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  coverFallback: { alignItems: 'center', justifyContent: 'flex-end' },
-  coverText: { alignItems: 'center', marginTop: -28 },
   coverKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 1.2, color: LT.accent, textTransform: 'uppercase' },
-  coverTitle: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, lineHeight: 38, color: LT.ink, textAlign: 'center', marginTop: 4 },
-  coverLine: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 22, color: LT.muted, textAlign: 'center', marginTop: 4 },
-  stops: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8 },
-  stopsLine: { position: 'absolute', top: 29, left: '16%', right: '16%', height: 3, borderRadius: 2, backgroundColor: LT.lineSoft },
-  stop: { flex: 1, alignItems: 'center', gap: 2 },
-  stopBadge: { width: 60, height: 60, borderRadius: 30, backgroundColor: LT.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
-  stopBadgeNow: { backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: LT.accentLine },
-  stopImg: { width: 50, height: 50 },
-  stopName: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.muted, marginTop: 2 },
-  stopMin: { fontFamily: fonts.bodyMedium, fontSize: 12, color: LT.muted },
-  intro: { alignItems: 'center', justifyContent: 'center', gap: 18 },
-  introBadge: { width: 96, height: 96 },
-  introKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 1.1, color: LT.accent, textTransform: 'uppercase' },
-  introTitle: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, color: LT.ink, textAlign: 'center', marginTop: 6 },
-  introLine: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 23, color: LT.muted, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 },
-
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stepIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: LT.accentTint, alignItems: 'center', justifyContent: 'center' },
   stepMivo: { width: 56, height: 56, marginVertical: -6 },
@@ -2785,27 +2640,8 @@ const styles = StyleSheet.create({
   shareBtn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 6 },
   shareText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.accent },
   doneStatLabel: { fontFamily: fonts.bodyMedium, fontSize: 12, color: LT.muted, marginTop: 2 },
-  celebrationSafeArea: { flex: 1 },
-  celebrationContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 12,
-    gap: 24,
-  },
-  celebrationMain: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   celebrationHalo: { position: 'absolute', alignSelf: 'center', borderWidth: 1, borderColor: '#EDBB984D', padding: 14 },
   celebrationHaloFill: { flex: 1, borderRadius: 999, backgroundColor: '#FFDABF80' },
-  celebrationCopy: { alignItems: 'center', gap: 8 },
-  celebrationTitle: { fontFamily: fonts.headingBold, fontSize: 32, letterSpacing: -0.6, color: LT.ink, textAlign: 'center' },
-  celebrationSub: { fontFamily: fonts.bodyMedium, fontSize: 16, color: '#664B52', textAlign: 'center' },
-  celebrationNote: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8,
-  },
-  celebrationNoteText: { flexShrink: 1, fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#15803D' },
-  celebrationActions: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 4 },
-  celebrationLater: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  celebrationLaterText: { fontFamily: fonts.headingSemiBold, fontSize: 16, color: '#664B52', textAlign: 'center' },
   audioCard: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 20, borderWidth: 1, borderColor: LT.accentTint },
   audioIcon: { width: 58, height: 58, borderRadius: 29, backgroundColor: LT.accent, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 4, borderBottomColor: LT.accentDeep },
   wave: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 40 },
