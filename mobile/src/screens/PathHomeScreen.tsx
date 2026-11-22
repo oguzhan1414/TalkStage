@@ -14,7 +14,7 @@ import LottieView from 'lottie-react-native';
 import { lottieAnims } from '../assets/lottie';
 import { FadeIn } from '../components/path/anim';
 import { LetterNode, LetterSheet, letterFor, type LetterContent } from '../components/path/UnitLetter';
-import { IslandBase, layoutRoad, RoadGap, RoadRibbon, StepIsland } from '../components/path/IslandRoad';
+import { IslandBase, layoutRoad, RoadGap, StepIsland, UnitCard } from '../components/path/IslandRoad';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
 import { flatSteps, loc, PATH_LEVELS, pathLevel, stepTitle, stepType, type FlatStep, type PathStep } from '../data/path';
@@ -59,6 +59,8 @@ const TINT: Record<'reading' | 'vocab' | 'scene', { edge: string; bg: string }> 
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 const todayKey = () => localDay();
 const LETTERS_KEY = 'spekvia.letters.read';
+/** A folded unit card's height with its gap (components/path/IslandRoad.tsx UnitCard). */
+const UNIT_CARD_H = 74;
 type StarAward = { id: string; key: number; from: number; to: number };
 
 /**
@@ -125,13 +127,28 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   // Scroll so the open card sits in view.
   const scrollRef = useRef<ScrollView>(null);
   const roadW = winW - 40;
-  const road = useMemo(() => layoutRoad(steps, roadW), [steps, roadW]);
+  /**
+   * One unit is open at a time (the others fold into cards above and below it), so the road is one unit long. It
+   * follows the open step unless the learner picked another unit's card.
+   */
+  const [pickedUnit, setPickedUnit] = useState<string | null>(null);
+  const shownUnitId = pickedUnit ?? focused.unit.id;
+  const roadOf = (unitId: string) => {
+    const list = steps.filter((f) => f.unit.id === unitId);
+    const next = list.length ? steps[list[list.length - 1].index + 1] : undefined;
+    return layoutRoad(list, roadW, next ? next.index : null);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const road = useMemo(() => roadOf(shownUnitId), [shownUnitId, steps, roadW]);
   const resumeStepId = route.params?.resumeStepId;
   const scrollToStep = (i: number, animated: boolean) => {
-    const y = road.top[i];
+    const f = steps[i];
+    if (!f) return;
+    const y = roadOf(f.unit.id).top[i];
     if (y == null) return;
+    const cardsAbove = level.units.findIndex((u) => u.id === f.unit.id);
     // Keep a little of the step before it in view, so the road reads as a road.
-    scrollRef.current?.scrollTo({ y: Math.max(0, y - 120), animated });
+    scrollRef.current?.scrollTo({ y: Math.max(0, y + cardsAbove * UNIT_CARD_H - 120), animated });
   };
 
   // Show new stars in the open card before moving on to the next step.
@@ -160,6 +177,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     prevCurrentStepId.current = current.step.id;
     const open = (i: number, animated: boolean) => {
       setSelected(i);
+      setPickedUnit(null);
       requestAnimationFrame(() => scrollToStep(i, animated));
     };
     const award = (id: string) => {
@@ -370,7 +388,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   }, [progress, current]);
 
   // The head: the open step's unit, its steps as bars and its stars.
-  const unit = focused.unit;
+  const unit = level.units.find((u) => u.id === shownUnitId) ?? focused.unit;
   const unitStars = progress ? unit.steps.reduce((n, s) => n + Math.min(3, starsOf(progress, s.id)), 0) : 0;
   return (
     <View style={styles.container}>
@@ -442,89 +460,113 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
             showsVerticalScrollIndicator={false}
             onScrollBeginDrag={() => setCardOpen(false)}
           >
-            <View style={{ height: road.height }}>
-              {road.chain.slice(1).map((to, k) => (
-                <RoadGap key={`gap-${k}`} from={road.chain[k]} to={to} gold={to.step <= current.index} seed={k} width={roadW} />
-              ))}
-              {road.items.map((item) => {
-                if (item.kind === 'ribbon') return <RoadRibbon key={`ribbon-${item.index}`} unit={steps[item.index].unit} y={item.y} width={roadW} />;
-                if (item.kind === 'letter') {
-                  const done = steps[item.index - 1].unit;
-                  const finished = !!progress && done.steps.every((st) => isPassed(progress, st.id));
-                  const state = !finished ? 'locked' : readLetters.has(done.id) ? 'read' : 'ready';
-                  return (
-                    <View key={`letter-${item.index}`} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-                      <IslandBase x={item.x} y={item.y + 34} r={46} colors="letter" seed={item.index} />
-                      <View style={{ position: 'absolute', left: item.x - 90, width: 180, top: item.y - 66, alignItems: 'center' }}>
-                        <LetterNode
-                          state={state}
-                          onPress={() => {
-                            void haptics.light();
-                            if (state === 'locked') {
-                              mivoHint(t("Üniteyi bitirince Mivo'dan bir mektup var!"), 1800);
-                              return;
-                            }
-                            const stars = done.steps.reduce((n, st) => n + Math.min(3, starsOf(progress!, st.id)), 0);
-                            setLetter(letterFor(done, steps[item.index].unit, stars));
-                            markLetterRead(done.id);
-                          }}
-                        />
-                      </View>
-                    </View>
-                  );
-                }
-                const i = item.index;
-                const f = steps[i];
-                const locked = f.step.kind === 'soon' || i > current.index;
-                const stars = progress ? Math.min(3, starsOf(progress, f.step.id)) : 0;
-                const done = !!progress && isDone(progress, f.step.id);
+            {level.units.map((u, k) => {
+              if (u.id !== shownUnitId) {
+                const first = steps.find((f) => f.unit.id === u.id);
+                const unitLocked = !first || first.index > current.index;
+                const unitDone = !!progress && u.steps.every((st) => isPassed(progress, st.id));
+                const got = progress ? u.steps.reduce((n, st) => n + Math.min(3, starsOf(progress, st.id)), 0) : 0;
                 return (
-                  <StepIsland
-                    key={f.step.id}
-                    f={f}
-                    x={item.x}
-                    y={item.y}
-                    open={i === selected && cardOpen}
-                    isNext={i === current.index}
-                    locked={locked}
-                    stars={stars}
-                    starsNode={<Stars n={stars} size={18} award={celebrate?.id === f.step.id ? celebrate : null} />}
-                    cta={stepType(f.step) === 'scene' ? t("Konuş") : done ? t("Tekrarla") : stars > 0 ? t("Devam") : t("Başla")}
-                    still={!!reducedMotion}
-                    onStart={() => {
-                      cancelAdvance();
-                      setCelebrate(null);
-                      setSelected(i);
-                      openStep(f.step);
-                    }}
+                  <UnitCard
+                    key={u.id}
+                    unit={u}
+                    state={unitLocked ? 'locked' : unitDone ? 'done' : 'open'}
+                    stars={got}
+                    total={u.steps.length * 3}
                     onPress={() => {
-                      if (locked) {
-                        void haptics.light();
-                        mivoHint(
-                          f.step.kind === 'soon'
-                            ? t("Bu bölüm çok yakında geliyor!")
-                            : i === current.index + 1 && current.step.kind === 'reading'
-                              ? t("Bu bölümden 2 yıldız topla, sıradaki açılsın.")
-                              : t("Önce sıradaki bölümü bitir, yol buraya kadar açılır."),
-                          1800
-                        );
-                        return;
-                      }
                       void haptics.light();
-                      if (i !== selected) {
-                        cancelAdvance();
-                        setCelebrate(null);
-                        setCardOpen(true);
-                      } else {
-                        // A second tap on the open step folds its card away.
-                        setCardOpen((o) => !o);
-                      }
-                      setSelected(i);
+                      setCardOpen(false);
+                      setPickedUnit(u.id);
+                      requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: Math.max(0, k * UNIT_CARD_H - 8), animated: true }));
                     }}
                   />
                 );
-              })}
-            </View>
+              }
+              return (
+                <View key={u.id} style={{ height: road.height, marginBottom: 10 }}>
+                  {road.chain.slice(1).map((to, k) => (
+                    <RoadGap key={`gap-${k}`} from={road.chain[k]} to={to} gold={to.step <= current.index} seed={k} width={roadW} />
+                  ))}
+                  {road.items.map((item) => {
+                    if (item.kind === 'letter') {
+                      const done = steps[item.index - 1].unit;
+                      const finished = !!progress && done.steps.every((st) => isPassed(progress, st.id));
+                      const state = !finished ? 'locked' : readLetters.has(done.id) ? 'read' : 'ready';
+                      return (
+                        <View key={`letter-${item.index}`} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+                          <IslandBase x={item.x} y={item.y + 34} r={46} colors="letter" seed={item.index} />
+                          <View style={{ position: 'absolute', left: item.x - 90, width: 180, top: item.y - 66, alignItems: 'center' }}>
+                            <LetterNode
+                              state={state}
+                              onPress={() => {
+                                void haptics.light();
+                                if (state === 'locked') {
+                                  mivoHint(t("Üniteyi bitirince Mivo'dan bir mektup var!"), 1800);
+                                  return;
+                                }
+                                const stars = done.steps.reduce((n, st) => n + Math.min(3, starsOf(progress!, st.id)), 0);
+                                setLetter(letterFor(done, steps[item.index].unit, stars));
+                                markLetterRead(done.id);
+                              }}
+                            />
+                          </View>
+                        </View>
+                      );
+                    }
+                    const i = item.index;
+                    const f = steps[i];
+                    const locked = f.step.kind === 'soon' || i > current.index;
+                    const stars = progress ? Math.min(3, starsOf(progress, f.step.id)) : 0;
+                    const done = !!progress && isDone(progress, f.step.id);
+                    return (
+                      <StepIsland
+                        key={f.step.id}
+                        f={f}
+                        x={item.x}
+                        y={item.y}
+                        open={i === selected && cardOpen}
+                        isNext={i === current.index}
+                        locked={locked}
+                        stars={stars}
+                        starsNode={<Stars n={stars} size={18} award={celebrate?.id === f.step.id ? celebrate : null} />}
+                        cta={stepType(f.step) === 'scene' ? t("Konuş") : done ? t("Tekrarla") : stars > 0 ? t("Devam") : t("Başla")}
+                        still={!!reducedMotion}
+                        onStart={() => {
+                          cancelAdvance();
+                          setCelebrate(null);
+                          setSelected(i);
+                          openStep(f.step);
+                        }}
+                        onPress={() => {
+                          if (locked) {
+                            void haptics.light();
+                            mivoHint(
+                              f.step.kind === 'soon'
+                                ? t("Bu bölüm çok yakında geliyor!")
+                                : i === current.index + 1 && current.step.kind === 'reading'
+                                  ? t("Bu bölümden 2 yıldız topla, sıradaki açılsın.")
+                                  : t("Önce sıradaki bölümü bitir, yol buraya kadar açılır."),
+                              1800
+                            );
+                            return;
+                          }
+                          void haptics.light();
+                          if (i !== selected) {
+                            cancelAdvance();
+                            setCelebrate(null);
+                            setCardOpen(true);
+                          } else {
+                            // A second tap on the open step folds its card away.
+                            setCardOpen((o) => !o);
+                          }
+                          setSelected(i);
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+              );
+            })}
           </ScrollView>
           <LinearGradient pointerEvents="none" colors={['rgba(245,245,247,0)', C.floor]} locations={[0, 0.55]} style={[styles.bottomFade, { height: barTop + 150 }]} />
         </View>

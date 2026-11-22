@@ -22,8 +22,8 @@ const GOLD = '#F5A300';
 const MUTED = '#8A8A90';
 export const ROAD_TILE = 132;
 export const ROAD_TILE_BIG = 150;
-const ROW = 300;
-const COLS = [0.5, 0.3, 0.5, 0.7];
+const ROW = 312;
+const COLS = [0.5, 0.32, 0.5, 0.68];
 /** Island colours: each step gets the next one (pink, sky, coral, mint, lavender, peach); locked ones are grey. */
 const PALETTE = [
   { top: '#FFE1EC', edge: '#F2B6CC' },
@@ -36,45 +36,48 @@ const PALETTE = [
 const LOCKED_ISLAND = { top: '#ECECF0', edge: '#DCDCE2' };
 const LETTER_ISLAND = { top: '#FFEDE4', edge: '#F6D2C2' };
 type IslandColors = { top: string; edge: string };
-/** Island size under a tile, and where the road leaves (under the title and stars) and arrives (above the tile). */
-const islandR = (tile: number) => Math.round(tile * 0.47);
-const LEAVE_STEP = 26 + islandR(ROAD_TILE_BIG) * 0.62 + 14 + 70;
-const ARRIVE_STEP = ROAD_TILE_BIG / 2 + 10;
+/**
+ * The island under a tile: a wide, flat oval clearly bigger than the tile, its centre a little below the tile's
+ * middle. The title and stars sit under it; the road leaves right under the stars and arrives just above the next tile.
+ */
+const islandR = (tile: number) => Math.round(tile * 0.72);
+const ISLAND_SX = 1;
+const ISLAND_SY = 0.42;
+const islandDy = (tile: number) => Math.round(tile * 0.32);
+const labelTop = (tile: number) => islandDy(tile) + Math.round(islandR(tile) * ISLAND_SY * 1.12) + 12;
+const LEAVE_STEP = labelTop(ROAD_TILE_BIG) + 66;
+const ARRIVE_STEP = ROAD_TILE_BIG / 2 + 6;
 const LEAVE_LETTER = 104;
 const ARRIVE_LETTER = 74;
 
 export type RoadPoint = { x: number; y: number; step: number; letter?: boolean };
-export type RoadItem =
-  | { kind: 'step'; index: number; x: number; y: number }
-  | { kind: 'letter'; index: number; x: number; y: number }
-  | { kind: 'ribbon'; index: number; y: number };
+export type RoadItem = { kind: 'step'; index: number; x: number; y: number } | { kind: 'letter'; index: number; x: number; y: number };
 export type RoadLayout = { items: RoadItem[]; chain: RoadPoint[]; height: number; top: Record<number, number> };
 
-/** Where everything goes: steps zigzag down the columns; a unit change adds Mivo's letter island and the unit ribbon. */
-export function layoutRoad(steps: FlatStep[], width: number): RoadLayout {
+/**
+ * One unit's road: its steps zigzag down the columns, then (if another unit follows) Mivo's letter island. Indexes and
+ * `top` are the steps' level-wide indexes; the letter's index is the next unit's first step.
+ */
+export function layoutRoad(steps: FlatStep[], width: number, letterIndex: number | null): RoadLayout {
   const items: RoadItem[] = [];
   const chain: RoadPoint[] = [];
   const top: Record<number, number> = {};
-  let y = 96;
+  let y = ROAD_TILE_BIG / 2 + 16;
   steps.forEach((f, i) => {
-    if (i > 0 && f.unit.id !== steps[i - 1].unit.id) {
-      y += 300;
-      const lx = Math.round(width * 0.42);
-      items.push({ kind: 'letter', index: i, x: lx, y });
-      chain.push({ x: lx, y, step: i, letter: true });
-      y += 150;
-      items.push({ kind: 'ribbon', index: i, y });
-      top[i] = y - 40;
-      y += 190;
-    } else if (i > 0) {
-      y += ROW;
-    }
+    if (i > 0) y += ROW;
     const x = Math.round(width * COLS[i % COLS.length]);
-    items.push({ kind: 'step', index: i, x, y });
-    chain.push({ x, y, step: i });
-    if (top[i] == null) top[i] = y - ROAD_TILE_BIG / 2 - 20;
+    items.push({ kind: 'step', index: f.index, x, y });
+    chain.push({ x, y, step: f.index });
+    top[f.index] = y - ROAD_TILE_BIG / 2 - 16;
   });
-  return { items, chain, height: y + 190, top };
+  if (letterIndex != null && steps.length) {
+    y += 330;
+    const x = Math.round(width * 0.42);
+    items.push({ kind: 'letter', index: letterIndex, x, y });
+    chain.push({ x, y, step: letterIndex, letter: true });
+    y += 40;
+  }
+  return { items, chain, height: y + 150, top };
 }
 
 function blob(cx: number, cy: number, r: number, seed: number, sx = 1.15, sy = 0.62) {
@@ -99,14 +102,14 @@ function blob(cx: number, cy: number, r: number, seed: number, sx = 1.15, sy = 0
 }
 
 /** A small island under a tile (or the letter), drawn in its own little canvas centred on (x, y). */
-export function IslandBase({ x, y, r, colors, seed }: { x: number; y: number; r: number; colors: IslandColors | 'letter'; seed: number }) {
-  const w = Math.ceil(r * 1.15 * 1.2 * 2);
-  const h = Math.ceil(r * 0.62 * 1.2 * 2) + 12;
+export function IslandBase({ x, y, r, colors, seed, sx = 1.15, sy = 0.62 }: { x: number; y: number; r: number; colors: IslandColors | 'letter'; seed: number; sx?: number; sy?: number }) {
+  const w = Math.ceil(r * sx * 1.2 * 2);
+  const h = Math.ceil(r * sy * 1.2 * 2) + 14;
   const { top, edge } = colors === 'letter' ? LETTER_ISLAND : colors;
   return (
     <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: x - w / 2, top: y - h / 2 + 6 }}>
-      <Path d={blob(w / 2, h / 2 + 3, r, seed)} fill={edge} />
-      <Path d={blob(w / 2, h / 2 - 3, r, seed)} fill={top} />
+      <Path d={blob(w / 2, h / 2 + 4, r, seed, sx, sy)} fill={edge} />
+      <Path d={blob(w / 2, h / 2 - 4, r, seed, sx, sy)} fill={top} />
     </Svg>
   );
 }
@@ -166,32 +169,47 @@ export function RoadGap({ from, to, gold, seed, width }: { from: RoadPoint; to: 
   return (
     <Svg pointerEvents="none" width={width} height={h} style={{ position: 'absolute', left: 0, top: from.y }}>
       <Decor kind={seed % 6} x={decoX} y={mid} />
-      <Path d={d} fill="none" stroke={gold ? '#F3C66B' : '#E3DAD0'} strokeWidth={22} strokeLinecap="round" />
-      <Path d={d} fill="none" stroke={gold ? '#FFE3A3' : '#EFE8E0'} strokeWidth={16} strokeLinecap="round" />
-      <Path d={d} fill="none" stroke="#FFFFFF" strokeWidth={3} strokeDasharray="9 11" strokeLinecap="round" opacity={0.95} />
+      <Path d={d} fill="none" stroke={gold ? '#F3C66B' : '#E3DAD0'} strokeWidth={30} strokeLinecap="round" />
+      <Path d={d} fill="none" stroke={gold ? '#FFE3A3' : '#EFE8E0'} strokeWidth={22} strokeLinecap="round" />
+      <Path d={d} fill="none" stroke="#FFFFFF" strokeWidth={3.5} strokeDasharray="10 12" strokeLinecap="round" opacity={0.95} />
     </Svg>
   );
 }
 
-/** The next unit's ribbon, with the Clifton bridge drawn faintly behind it. */
-export function RoadRibbon({ unit, y, width }: { unit: PathUnit; y: number; width: number }) {
+/**
+ * A folded unit: number, title and stars (done), or a lock (to come). The open unit's road sits between the units
+ * before it and the ones after it, so the screen is one unit long instead of the whole level.
+ */
+export function UnitCard({ unit, state, stars, total, onPress }: { unit: PathUnit; state: 'done' | 'open' | 'locked'; stars: number; total: number; onPress: () => void }) {
+  const locked = state === 'locked';
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, width, top: y - 30, height: 60, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={width} height={60} style={StyleSheet.absoluteFill} opacity={0.35}>
-        <Path d={`M8 48 H ${width - 8}`} stroke="#C9C9D1" strokeWidth={3} />
-        <Rect x={width * 0.2} y={8} width={9} height={40} rx={2} fill="#C9C9D1" />
-        <Rect x={width * 0.8 - 9} y={8} width={9} height={40} rx={2} fill="#C9C9D1" />
-        <Path d={`M8 16 Q ${width * 0.2} 12 ${width * 0.2 + 4} 9 Q ${width * 0.5} 64 ${width * 0.8 - 4} 9 Q ${width * 0.8} 12 ${width - 8} 16`} fill="none" stroke="#C9C9D1" strokeWidth={2} />
-      </Svg>
-      <View style={styles.ribbon}>
-        <View style={styles.ribbonNum}>
-          <Text style={styles.ribbonNumText}>{unit.number}</Text>
-        </View>
-        <Text style={styles.ribbonText} numberOfLines={1}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.unitCard, locked && styles.unitCardLocked, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${t("Ünite {{n}}", { n: unit.number })}: ${loc(unit.title)}`}
+    >
+      <View style={[styles.unitNum, state === 'done' && { backgroundColor: '#FFF4D6' }]}>
+        {state === 'done' ? <Ionicons name="checkmark" size={16} color={GOLD} /> : <Text style={styles.unitNumText}>{unit.number}</Text>}
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.unitKicker}>{t("Ünite {{n}}", { n: unit.number })}</Text>
+        <Text style={[styles.unitTitle, locked && { color: MUTED }]} numberOfLines={1}>
           {loc(unit.title)}
         </Text>
       </View>
-    </View>
+      {locked ? (
+        <Ionicons name="lock-closed" size={16} color="#9A9AA0" />
+      ) : (
+        <View style={styles.unitStars}>
+          <Ionicons name="star" size={14} color={GOLD} />
+          <Text style={styles.unitStarsText}>
+            {stars}/{total}
+          </Text>
+        </View>
+      )}
+      <Ionicons name="chevron-down" size={16} color={locked ? '#C4C4CA' : MUTED} />
+    </Pressable>
   );
 }
 
@@ -272,7 +290,7 @@ export function StepIsland({
   const edge = open || (isNext && !locked);
   return (
     <>
-      <IslandBase x={x} y={y + 26} r={r} colors={colors} seed={f.index * 1.7} />
+      <IslandBase x={x} y={y + islandDy(size)} r={r} colors={colors} seed={f.index * 1.7} sx={ISLAND_SX} sy={ISLAND_SY} />
       <View style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, transform: [{ rotate }] }}>
         {isNext && !locked ? <Halo size={size} still={still} rotate="0deg" color={colors.edge} /> : null}
         <Pressable
@@ -309,7 +327,7 @@ export function StepIsland({
           </Pressable>
         ) : null}
       </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: x - 90, width: 180, top: y + 26 + r * 0.62 + 14, alignItems: 'center', gap: 5 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: x - 90, width: 180, top: y + labelTop(size), alignItems: 'center', gap: 5 }}>
         <Text style={[styles.title, big && styles.titleBig, locked && { color: MUTED }]} numberOfLines={2}>
           {stepTitle(s)}
         </Text>
@@ -355,23 +373,26 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.headingSemiBold, fontSize: 15, lineHeight: 19, color: INK, textAlign: 'center' },
   titleBig: { fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20 },
   pressed: { transform: [{ scale: 0.97 }] },
-  ribbon: {
-    height: 36,
-    paddingLeft: 7,
-    paddingRight: 16,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
+  unitCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    maxWidth: '80%',
+    gap: 12,
+    height: 64,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    marginBottom: 10,
     shadowColor: '#000000',
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.05,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 2,
   },
-  ribbonNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' },
-  ribbonNumText: { fontFamily: fonts.headingBold, fontSize: 12, color: '#6B6B6B' },
-  ribbonText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 14, color: INK },
+  unitCardLocked: { backgroundColor: 'rgba(255,255,255,0.6)', shadowOpacity: 0, elevation: 0 },
+  unitNum: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' },
+  unitNumText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#6B6B6B' },
+  unitKicker: { fontFamily: fonts.headingSemiBold, fontSize: 10, letterSpacing: 1, color: MUTED, textTransform: 'uppercase' },
+  unitTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: INK },
+  unitStars: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  unitStarsText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#6B6B6B' },
 });
