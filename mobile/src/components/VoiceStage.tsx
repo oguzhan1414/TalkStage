@@ -224,22 +224,25 @@ export function VoiceStage({
   const question = useMemo(() => questionOf(lastAssistant?.text ?? ''), [lastAssistant?.text]);
   const learnerTurn = turnPhase === 'thinking_time' || turnPhase === 'recording' || turnPhase === 'reviewing';
 
-  // The answer card: from the moment the learner's sentence lands until a little after Mivo starts talking.
+  // The answer card: from the moment the learner hands their sentence over until a little after Mivo starts talking.
+  // The sentence only joins `turns` when Mivo's whole reply is done (turn.complete); until then it is the final
+  // transcript (interimText) with the live correction.
   const [answerHeld, setAnswerHeld] = useState(false);
-  useEffect(() => {
-    if (lastUserIndex < 0) return;
-    setAnswerHeld(true);
-  }, [lastUserIndex]);
-  useEffect(() => {
-    if (turnPhase !== 'ai_speaking' || !answerHeld) return;
-    const id = setTimeout(() => setAnswerHeld(false), ANSWER_HOLD_MS);
-    return () => clearTimeout(id);
-  }, [turnPhase, answerHeld]);
+  const wasLearnerTurn = useRef(learnerTurn);
   useEffect(() => {
     if (learnerTurn) setAnswerHeld(false);
+    else if (wasLearnerTurn.current) setAnswerHeld(true);
+    wasLearnerTurn.current = learnerTurn;
   }, [learnerTurn]);
-  const showAnswer = !!lastUser && answerHeld && (turnPhase === 'ai_thinking' || turnPhase === 'ai_speaking');
-  const fix = lastUser?.correction ?? (showAnswer ? correction : null);
+  const answer = !learnerTurn && interimText ? { text: interimText, correction } : lastUser ? { text: lastUser.text, correction: lastUser.correction ?? null } : null;
+  const fix = answer?.correction ?? null;
+  useEffect(() => {
+    if (turnPhase !== 'ai_speaking' || !answerHeld) return;
+    // A correction that lands late restarts the clock, so there is time to read it.
+    const id = setTimeout(() => setAnswerHeld(false), ANSWER_HOLD_MS);
+    return () => clearTimeout(id);
+  }, [turnPhase, answerHeld, fix?.corrected]);
+  const showAnswer = !!answer && answerHeld && (turnPhase === 'ai_thinking' || turnPhase === 'ai_speaking');
 
   // Translation of the question, on demand only.
   const [translation, setTranslation] = useState<string | null>(null);
@@ -370,10 +373,10 @@ export function VoiceStage({
           />
         ) : null}
 
-        {showAnswer && lastUser ? (
-          <FadeIn key={`a-${lastUserIndex}`} from={12} duration={260} style={{ gap: 10 }}>
+        {showAnswer && answer ? (
+          <FadeIn key={`a-${answer.text}`} from={12} duration={260} style={{ gap: 10 }}>
             <View style={styles.answerRow}>
-              <Text style={styles.answerText}>{lastUser.text}</Text>
+              <Text style={styles.answerText}>{answer.text}</Text>
             </View>
             {fix?.has_error && fix.corrected ? (
               <FadeIn from={8} duration={240}>
