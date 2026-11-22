@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import LottieView from 'lottie-react-native';
 import { lottieAnims } from '../assets/lottie';
 import { FadeIn } from '../components/path/anim';
 import { LetterNode, LetterSheet, letterFor, type LetterContent } from '../components/path/UnitLetter';
+import { IslandBase, layoutRoad, RoadGap, RoadRibbon, StepIsland } from '../components/path/IslandRoad';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
 import { flatSteps, loc, PATH_LEVELS, pathLevel, stepTitle, stepType, type FlatStep, type PathStep } from '../data/path';
@@ -47,13 +48,6 @@ const C = {
   coral: '#FF385C',
   art: '#ECEEF2',
 };
-/** The ticket line: the rail's column on the left, where the line and its stations sit. */
-const RAIL_W = 48;
-const RAIL_X = 18;
-const TICKET_H = 112;
-const TICKET_H_OPEN = 128;
-const STUB_W = 70;
-const ROW_GAP = 16;
 const CARD_STAR = 32;
 const CARD_STAR_SLOT = 44;
 /** A little colour per step type: the picture's edge and backing, and the soft glow behind the open step. */
@@ -68,10 +62,10 @@ const LETTERS_KEY = 'spekvia.letters.read';
 type StarAward = { id: string; key: number; from: number; to: number };
 
 /**
- * Today: the level's road as a ticket line. A fixed head (the unit, its steps and stars), then a thick rail on the
- * left (gold as far as the learner got, grey after) with one ticket per step: picture, kind, title, stars, and a torn-off
- * stub that says the state (done, the next step's start button, or a lock). Each unit ends at a "post stop" with Mivo's
- * letter. Tapping a ticket opens the step card above the tab bar; the next step's stub starts it right away.
+ * Today: the level's road. A two-row head (unit title and level, then the Pro badge, today's goal, streak and the
+ * unit's stars), then the steps as tiles on small islands joined by footprints (components/path/IslandRoad.tsx), with
+ * Mivo's letter island and the next unit's ribbon at each unit change. The next step's black tag starts it; a tap on a
+ * tile opens the step card above the tab bar.
  */
 export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>) {
   const { transitionTo } = useMivoTransition();
@@ -130,19 +124,14 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
 
   // Scroll so the open card sits in view.
   const scrollRef = useRef<ScrollView>(null);
-  const nodeY = useRef<Record<number, number>>({});
-  /** A scroll asked for before the step was laid out: done once it is. */
-  const pendingScroll = useRef<number | null>(null);
+  const roadW = winW - 40;
+  const road = useMemo(() => layoutRoad(steps, roadW), [steps, roadW]);
   const resumeStepId = route.params?.resumeStepId;
   const scrollToStep = (i: number, animated: boolean) => {
-    const y = nodeY.current[i];
-    if (y == null) {
-      pendingScroll.current = i;
-      return;
-    }
-    pendingScroll.current = null;
-    // Keep the step before it in view too (the ticket above), so the line reads as a line, not a lone ticket.
-    scrollRef.current?.scrollTo({ y: Math.max(0, y - (TICKET_H + ROW_GAP + 24)), animated });
+    const y = road.top[i];
+    if (y == null) return;
+    // Keep a little of the step before it in view, so the road reads as a road.
+    scrollRef.current?.scrollTo({ y: Math.max(0, y - 120), animated });
   };
 
   // Show new stars in the open card before moving on to the next step.
@@ -383,7 +372,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   // The head: the open step's unit, its steps as bars and its stars.
   const unit = focused.unit;
   const unitStars = progress ? unit.steps.reduce((n, s) => n + Math.min(3, starsOf(progress, s.id)), 0) : 0;
-  const unitPassed = progress ? unit.steps.filter((s) => isPassed(progress, s.id)).length : 0;
   return (
     <View style={styles.container}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
@@ -409,6 +397,13 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
             <View style={styles.chip} accessibilityLabel={`${profile?.streak_count ?? 0} ${t("gün serisi")}`}>
               <Ionicons name="flame" size={16} color={C.coral} />
               <Text style={styles.chipText}>{profile?.streak_count ?? 0}</Text>
+            </View>
+            <View style={{ flex: 1 }} />
+            <View style={styles.unitStars} accessibilityLabel={t("{{n}} / {{total}} yıldız", { n: unitStars, total: unit.steps.length * 3 })}>
+              <Ionicons name="star" size={13} color={C.gold} />
+              <Text style={styles.stat}>
+                {unitStars} / {unit.steps.length * 3}
+              </Text>
             </View>
           </View>
         </View>
@@ -438,101 +433,63 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
               </Pressable>
             </View>
           </View>
-        ) : (
-          <View style={styles.headCard}>
-            <View style={styles.bars}>
-              {unit.steps.map((s) => {
-                const share = progress ? Math.min(3, starsOf(progress, s.id)) / 3 : 0;
-                const passed = progress ? isPassed(progress, s.id) : false;
-                const fill = passed && share === 0 ? 1 : share;
-                return (
-                  <View key={s.id} style={styles.bar}>
-                    <View style={[styles.barFill, { width: `${Math.round(fill * 100)}%` }]} />
-                  </View>
-                );
-              })}
-            </View>
-            <View style={styles.headStats}>
-              <Text style={styles.stat}>{t("{{n}} / {{total}} adım", { n: unitPassed, total: unit.steps.length })}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Ionicons name="star" size={13} color={C.gold} />
-                <Text style={styles.stat}>{t("{{n}} / {{total}} yıldız", { n: unitStars, total: unit.steps.length * 3 })}</Text>
-              </View>
-            </View>
-          </View>
-        )}
+        ) : null}
 
         <View style={{ flex: 1 }}>
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: barTop + 150 }}
+            contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: barTop + 120 }}
             showsVerticalScrollIndicator={false}
             onScrollBeginDrag={() => setCardOpen(false)}
           >
-            {steps.map((f, i) => {
-              const newUnit = i > 0 && f.unit.id !== steps[i - 1].unit.id;
-              const locked = f.step.kind === 'soon' || i > current.index;
-              // The rail is gold down to the next step's station, grey after it.
-              const reached = i <= current.index;
-              return (
-                <View key={f.step.id} onLayout={(e) => {
-                    nodeY.current[i] = e.nativeEvent.layout.y;
-                    if (pendingScroll.current === i) scrollToStep(i, false);
-                  }}>
-                  {newUnit ? (
-                    <>
-                      <View style={styles.railRow}>
-                        <Rail top={reached} bottom={reached} y={52}>
-                          <View style={[styles.stationMail, reached && styles.stationMailOn]}>
-                            <Ionicons name="mail" size={12} color={reached ? '#FFFFFF' : '#9A9AA0'} />
-                          </View>
-                        </Rail>
-                        {(() => {
-                          const done = steps[i - 1].unit;
-                          const finished = !!progress && done.steps.every((st) => isPassed(progress, st.id));
-                          const state = !finished ? 'locked' : readLetters.has(done.id) ? 'read' : 'ready';
-                          return (
-                            <LetterNode
-                              row
-                              state={state}
-                              onPress={() => {
-                                void haptics.light();
-                                if (state === 'locked') {
-                                  mivoHint(t("Üniteyi bitirince Mivo'dan bir mektup var!"), 1800);
-                                  return;
-                                }
-                                const stars = done.steps.reduce((n, st) => n + Math.min(3, starsOf(progress!, st.id)), 0);
-                                setLetter(letterFor(done, f.unit, stars));
-                                markLetterRead(done.id);
-                              }}
-                            />
-                          );
-                        })()}
+            <View style={{ height: road.height }}>
+              {road.chain.slice(1).map((to, k) => (
+                <RoadGap key={`gap-${k}`} from={road.chain[k]} to={to} gold={to.step <= current.index} seed={k} width={roadW} />
+              ))}
+              {road.items.map((item) => {
+                if (item.kind === 'ribbon') return <RoadRibbon key={`ribbon-${item.index}`} unit={steps[item.index].unit} y={item.y} width={roadW} />;
+                if (item.kind === 'letter') {
+                  const done = steps[item.index - 1].unit;
+                  const finished = !!progress && done.steps.every((st) => isPassed(progress, st.id));
+                  const state = !finished ? 'locked' : readLetters.has(done.id) ? 'read' : 'ready';
+                  return (
+                    <View key={`letter-${item.index}`} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+                      <IslandBase x={item.x} y={item.y + 34} r={46} state="letter" seed={item.index} />
+                      <View style={{ position: 'absolute', left: item.x - 90, width: 180, top: item.y - 66, alignItems: 'center' }}>
+                        <LetterNode
+                          state={state}
+                          onPress={() => {
+                            void haptics.light();
+                            if (state === 'locked') {
+                              mivoHint(t("Üniteyi bitirince Mivo'dan bir mektup var!"), 1800);
+                              return;
+                            }
+                            const stars = done.steps.reduce((n, st) => n + Math.min(3, starsOf(progress!, st.id)), 0);
+                            setLetter(letterFor(done, steps[item.index].unit, stars));
+                            markLetterRead(done.id);
+                          }}
+                        />
                       </View>
-                      <View style={[styles.railRow, { paddingBottom: 12 }]}>
-                        <Rail top={reached} bottom={reached} y={26}>
-                          <View style={[styles.stationUnit, reached && { borderColor: C.gold }]}>
-                            <Text style={[styles.stationUnitText, reached && { color: C.ink }]}>{f.unit.number}</Text>
-                          </View>
-                        </Rail>
-                        <View style={{ height: 52, justifyContent: 'center' }}>
-                          <Text style={styles.unitKicker}>{t("Ünite {{n}}", { n: f.unit.number })}</Text>
-                          <Text style={styles.unitTitle} numberOfLines={1}>
-                            {loc(f.unit.title)}
-                          </Text>
-                        </View>
-                      </View>
-                    </>
-                  ) : null}
-                  <TicketRow
+                    </View>
+                  );
+                }
+                const i = item.index;
+                const f = steps[i];
+                const locked = f.step.kind === 'soon' || i > current.index;
+                const stars = progress ? Math.min(3, starsOf(progress, f.step.id)) : 0;
+                const done = !!progress && isDone(progress, f.step.id);
+                return (
+                  <StepIsland
+                    key={f.step.id}
                     f={f}
-                    progress={progress}
-                    open={i === selected}
+                    x={item.x}
+                    y={item.y}
+                    open={i === selected && cardOpen}
                     isNext={i === current.index}
-                    railTop={reached}
-                    railBottom={i < current.index}
-                    award={celebrate?.id === f.step.id ? celebrate : null}
                     locked={locked}
+                    stars={stars}
+                    starsNode={<Stars n={stars} size={18} award={celebrate?.id === f.step.id ? celebrate : null} />}
+                    cta={stepType(f.step) === 'scene' ? t("Konuş") : done ? t("Tekrarla") : stars > 0 ? t("Devam") : t("Başla")}
                     still={!!reducedMotion}
                     onStart={() => {
                       cancelAdvance();
@@ -565,9 +522,9 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                       setSelected(i);
                     }}
                   />
-                </View>
-              );
-            })}
+                );
+              })}
+            </View>
           </ScrollView>
           <LinearGradient pointerEvents="none" colors={['rgba(245,245,247,0)', C.floor]} locations={[0, 0.55]} style={[styles.bottomFade, { height: barTop + 150 }]} />
         </View>
@@ -721,212 +678,6 @@ function Stars({ n, size, award }: { n: number; size: number; award?: StarAward 
   );
 }
 
-/** The rail beside a row: gold above and/or below the station, with the station drawn on it at height `y`. */
-function Rail({ top, bottom, y, children }: { top: boolean; bottom: boolean; y: number; children: ReactNode }) {
-  return (
-    <View pointerEvents="none" style={styles.railCol}>
-      <View style={[styles.railLine, { top: 0, height: y, backgroundColor: top ? C.gold : C.rail }]} />
-      <View style={[styles.railLine, { top: y, bottom: 0, backgroundColor: bottom ? C.gold : C.rail }]} />
-      <View style={[styles.station, { top: y - 30 }]}>{children}</View>
-    </View>
-  );
-}
-
-/** The next step's station breathes: a soft peach halo behind the black dot. */
-function PulseHalo({ still }: { still: boolean }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [still, v]);
-  return (
-    <Animated.View
-      style={[
-        styles.halo,
-        { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1.08] }) }] },
-      ]}
-    />
-  );
-}
-
-/**
- * One step as a ticket on the line: the station on the rail, then the ticket (picture, kind, title, a short state line
- * and the stars) with a torn-off stub on the right: gold "Tamam" when done, black with the start button on the next
- * step, a grey lock when locked. The open step (its card is up) wears a black edge.
- */
-function TicketRow({
-  f,
-  progress,
-  open,
-  isNext,
-  railTop,
-  railBottom,
-  award,
-  locked,
-  still,
-  onPress,
-  onStart,
-}: {
-  f: FlatStep;
-  progress: PathProgress | null;
-  open: boolean;
-  isNext: boolean;
-  railTop: boolean;
-  railBottom: boolean;
-  award: StarAward | null;
-  locked: boolean;
-  still: boolean;
-  onPress: () => void;
-  onStart: () => void;
-}) {
-  const s = f.step;
-  const type = stepType(s);
-  const art = stepArt(f);
-  const fallback = type === 'scene' ? mivoVoiceImages.speak : mivoHomeImages.lessonGuide;
-  const stars = progress ? Math.min(3, starsOf(progress, s.id)) : 0;
-  const done = !!progress && isDone(progress, s.id);
-  const soon = s.kind === 'soon';
-  const big = open || isNext;
-  const h = big ? TICKET_H_OPEN : TICKET_H;
-  const pic = big ? 84 : 72;
-  const nextPart = Math.min(stars, 2);
-  const kind =
-    soon ? t("Yakında") : type === 'scene' ? t("Mivo ile prova") : s.kind === 'room' ? t("Kelime odası") : type === 'vocab' ? t("Kelimeler") : t("Okuma");
-  const kicker = s.kind === 'reading' ? `${t("Bölüm {{n}}", { n: s.episode.number })} · ${kind}` : kind;
-  const sub = locked
-    ? soon
-      ? s.grammar
-        ? loc(s.grammar)
-        : t("Yakında")
-      : t("Önceki bölüm bitince açılır")
-    : done
-      ? stars >= 3
-        ? t("3 kısım tamam")
-        : t("{{n}} / 3 yıldız", { n: stars })
-      : s.kind === 'reading'
-        ? `${PART_NAMES()[nextPart]} · ${t("~{{n}} dk", { n: s.episode.minutes })}`
-        : s.kind === 'vocab'
-          ? t("{{n}} kelime", { n: s.words.length })
-          : type === 'scene'
-            ? t("Gerçek hayata hazırlık")
-            : '';
-  const cta = type === 'scene' ? t("Konuş") : done ? t("Tekrarla") : stars > 0 ? t("Devam et") : t("Başla");
-  const stub = locked ? 'locked' : isNext && !done ? 'next' : done ? 'done' : 'next';
-
-  return (
-    <View style={[styles.railRow, { paddingBottom: ROW_GAP }]}>
-      <Rail top={railTop} bottom={railBottom} y={h / 2}>
-        {isNext && !locked ? (
-          <>
-            <PulseHalo still={still} />
-            <View style={styles.stationNow} />
-          </>
-        ) : !locked ? (
-          <View style={styles.stationDone}>
-            <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-          </View>
-        ) : (
-          <View style={styles.stationLocked} />
-        )}
-      </Rail>
-      <View style={{ height: h }}>
-        <Pressable
-          onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={`${stepTitle(s)}. ${sub}`}
-          accessibilityState={{ disabled: locked, selected: open }}
-          // The shadow sits on this outer view and the rounded clip on the inner one: on Android a single view with both
-          // elevation and overflow:hidden can draw blank.
-          style={({ pressed }) => [styles.ticket, open && styles.ticketOpen, locked && styles.ticketLocked, pressed && !locked && styles.pressed]}
-        >
-          <View style={styles.ticketClip}>
-          <View style={styles.ticketBody}>
-            <View style={[styles.ticketPic, { width: pic, height: pic, backgroundColor: locked ? C.art : TINT[type].bg }]}>
-              <Image
-                source={art ?? fallback}
-                // Locked: a soft, blurred glimpse of what comes (colour kept), not a grey stamp.
-                blurRadius={locked && art ? 7 : 0}
-                style={art ? { width: pic, height: pic, opacity: locked ? 0.85 : 1 } : { width: pic * 0.7, height: pic * 0.7, opacity: locked ? 0.4 : 1 }}
-                resizeMode={art ? 'cover' : 'contain'}
-              />
-              {locked ? (
-                <>
-                  <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.lockVeil]} />
-                  <View style={styles.lock}>
-                    <Ionicons name="lock-closed" size={13} color={C.ink} />
-                  </View>
-                </>
-              ) : null}
-            </View>
-            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <Text style={styles.ticketKicker} numberOfLines={1}>
-                {kicker}
-              </Text>
-              <Text style={[styles.ticketTitle, big && styles.ticketTitleBig, locked && { color: C.muted }]} numberOfLines={2}>
-                {stepTitle(s)}
-              </Text>
-              {sub ? (
-                <Text style={styles.ticketSub} numberOfLines={1}>
-                  {sub}
-                </Text>
-              ) : null}
-              {!locked ? (
-                <View style={{ marginTop: 2 }}>
-                  <Stars n={stars} size={16} award={award} />
-                </View>
-              ) : null}
-            </View>
-          </View>
-          {stub !== 'next' ? (
-            // The perforation between ticket and stub, drawn as dots (a one-side dashed border is unreliable on Android).
-            <View pointerEvents="none" style={styles.perf}>
-              {Array.from({ length: 9 }, (_, k) => (
-                <View key={k} style={styles.perfDot} />
-              ))}
-            </View>
-          ) : null}
-          {stub === 'next' ? (
-            <Pressable
-              onPress={onStart}
-              hitSlop={4}
-              style={({ pressed }) => [styles.stub, styles.stubNext, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-              accessibilityLabel={`${cta}: ${stepTitle(s)}`}
-            >
-              <View style={styles.stubPlay}>
-                <Ionicons name={type === 'scene' ? 'mic' : done ? 'refresh' : 'play'} size={15} color={C.ink} />
-              </View>
-              <Text style={styles.stubNextText} numberOfLines={1}>
-                {cta}
-              </Text>
-            </Pressable>
-          ) : stub === 'done' ? (
-            <View style={[styles.stub, styles.stubDone]}>
-              <Ionicons name="checkmark-circle" size={22} color={C.gold} />
-              <Text style={styles.stubDoneText}>{t("Tamam")}</Text>
-            </View>
-          ) : (
-            <View style={[styles.stub, styles.stubLocked]}>
-              <Ionicons name="lock-closed" size={17} color="#9A9AA0" />
-            </View>
-          )}
-          </View>
-        </Pressable>
-        {/* The torn edge: two half-moons cut out where the stub meets the ticket. */}
-        <View pointerEvents="none" style={[styles.notch, { top: -9 }]} />
-        <View pointerEvents="none" style={[styles.notch, { bottom: -9 }]} />
-      </View>
-    </View>
-  );
-}
-
 /** The open step's card under its picture: the step, its parts as a starred stepper, one button. */
 /**
  * The open step's card, floating right above the tab bar (like a music app's mini player): picture, what comes
@@ -1062,6 +813,7 @@ const styles = StyleSheet.create({
   kicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.6, color: C.muted },
   title: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: C.ink },
   headChips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  unitStars: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { fontFamily: fonts.headingBold, fontSize: 14, color: C.ink },
   headCard: { marginHorizontal: 20, marginTop: 14, marginBottom: 4, backgroundColor: C.card, borderRadius: 16, padding: 16, gap: 10 },
@@ -1082,40 +834,6 @@ const styles = StyleSheet.create({
   unitSepLine: { flex: 1, height: 1, backgroundColor: C.line },
   unitSepText: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.4, color: C.muted, maxWidth: '70%' },
 
-  railRow: { paddingLeft: RAIL_W },
-  railCol: { position: 'absolute', left: 0, top: 0, bottom: 0, width: RAIL_W },
-  railLine: { position: 'absolute', left: RAIL_X - 3, width: 6, borderRadius: 3 },
-  station: { position: 'absolute', left: RAIL_X - 30, width: 60, height: 60, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', width: 50, height: 50, borderRadius: 25, backgroundColor: '#FFE3D6' },
-  stationNow: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.ink, borderWidth: 5, borderColor: C.card },
-  stationDone: { width: 26, height: 26, borderRadius: 13, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.floor },
-  stationLocked: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.card, borderWidth: 4, borderColor: C.rail },
-  stationMail: { width: 30, height: 30, borderRadius: 9, backgroundColor: C.card, borderWidth: 3, borderColor: C.rail, alignItems: 'center', justifyContent: 'center' },
-  stationMailOn: { backgroundColor: C.gold, borderColor: C.floor },
-  stationUnit: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.card, borderWidth: 3, borderColor: C.rail, alignItems: 'center', justifyContent: 'center' },
-  stationUnitText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#9A9AA0' },
-  unitKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1, color: C.muted, textTransform: 'uppercase' },
-  unitTitle: { fontFamily: fonts.headingBold, fontSize: 18, letterSpacing: -0.3, color: C.ink },
-  ticket: { flex: 1, borderRadius: 20, backgroundColor: C.card, ...shadow },
-  ticketClip: { flex: 1, flexDirection: 'row', borderRadius: 20, overflow: 'hidden' },
-  perf: { width: 2, alignSelf: 'stretch', justifyContent: 'space-evenly', alignItems: 'center', backgroundColor: C.card },
-  perfDot: { width: 2, height: 5, borderRadius: 1, backgroundColor: '#E2DCD5' },
-  ticketOpen: { borderWidth: 2, borderColor: C.ink, shadowOpacity: 0.12 },
-  ticketLocked: { shadowOpacity: 0.03, elevation: 1 },
-  ticketBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minWidth: 0 },
-  ticketPic: { borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  ticketKicker: { fontFamily: fonts.headingSemiBold, fontSize: 10, letterSpacing: 1.1, color: '#8A8A90', textTransform: 'uppercase' },
-  ticketTitle: { fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: C.ink, letterSpacing: -0.2 },
-  ticketTitleBig: { fontSize: 16, lineHeight: 20 },
-  ticketSub: { fontFamily: fonts.bodyMedium, fontSize: 12, color: C.muted },
-  stub: { width: STUB_W, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  stubNext: { backgroundColor: C.ink },
-  stubPlay: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  stubNextText: { fontFamily: fonts.headingBold, fontSize: 12, color: '#FFFFFF', maxWidth: STUB_W - 8 },
-  stubDone: { backgroundColor: C.goldTint },
-  stubDoneText: { fontFamily: fonts.headingBold, fontSize: 11, letterSpacing: 0.6, color: '#9A6200' },
-  stubLocked: { backgroundColor: C.floor },
-  notch: { position: 'absolute', right: STUB_W - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: C.floor },
   hintWrap: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 340, paddingVertical: 8, paddingLeft: 6, paddingRight: 14, borderRadius: 22, backgroundColor: C.card, shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   hintFace: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.goldTint },
