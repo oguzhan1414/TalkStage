@@ -10,6 +10,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { mivoHomeImages, mivoVoiceImages } from '../assets/images';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
+import { BUDDY_H, BUDDY_W, MivoBuddy, type BuddyMood } from '../components/path/MivoBuddy';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
 import { flatSteps, loc, PATH_LEVELS, pathLevel, stepTitle, stepType, type FlatStep, type PathStep } from '../data/path';
@@ -83,6 +84,18 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const current = progress ? currentStep(level, progress) : steps[0];
   /** The step whose card is open: the next step, or a finished one the learner tapped. */
   const [selected, setSelected] = useState(current.index);
+  /** Mivo stands beside this step (the next one); he walks on when the road moves on. */
+  const [buddyAt, setBuddyAt] = useState(current.index);
+  const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
+  const [buddyLine, setBuddyLine] = useState<string | null>(null);
+  const buddyTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const buddyMoment = (mood: BuddyMood, line: string | null, ms: number) => {
+    buddyTimers.current.forEach(clearTimeout);
+    setBuddyMood(mood);
+    setBuddyLine(line);
+    buddyTimers.current = [setTimeout(() => setBuddyMood('idle'), ms), setTimeout(() => setBuddyLine(null), ms + 900)];
+  };
+  useEffect(() => () => buddyTimers.current.forEach(clearTimeout), []);
   const focused = steps[selected] ?? current;
   useEffect(() => {
     const id = setTimeout(() => preloadStep(focused), 400);
@@ -92,6 +105,19 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   // Scroll so the open card sits in view.
   const scrollRef = useRef<ScrollView>(null);
   const nodeY = useRef<Record<number, number>>({});
+  /** Where each step's picture starts inside its row (under the dotted link or the unit line). */
+  const nodeOff = useRef<Record<number, number>>({});
+  // Re-render once after layout changes (the open card moves the rows), so Mivo finds his step again.
+  const [, setLayoutTick] = useState(0);
+  const tickQueued = useRef(false);
+  const layoutChanged = () => {
+    if (tickQueued.current) return;
+    tickQueued.current = true;
+    requestAnimationFrame(() => {
+      tickQueued.current = false;
+      setLayoutTick((n) => n + 1);
+    });
+  };
   /** A scroll asked for before the step was laid out: done once it is. */
   const pendingScroll = useRef<number | null>(null);
   const resumeStepId = route.params?.resumeStepId;
@@ -131,6 +157,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     prevCurrentStepId.current = current.step.id;
     const open = (i: number, animated: boolean) => {
       setSelected(i);
+      setBuddyAt(i);
       requestAnimationFrame(() => scrollToStep(i, animated));
     };
     const award = (id: string) => {
@@ -139,6 +166,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
       if (!prev || from >= to) return;
       if (reducedMotion) playSfx('star');
       else setCelebrate({ id, from, to, key: Date.now() });
+      buddyMoment('cheer', t("Süper! Yeni yıldızlar geldi!"), 1700);
     };
     if (resumeStepId) {
       const resume = steps.find(({ step }) => step.id === resumeStepId && step.kind === 'reading');
@@ -345,6 +373,41 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const unitPassed = progress ? unit.steps.filter((s) => isPassed(progress, s.id)).length : 0;
   const colX = (i: number) => Math.round(winW * COLUMNS[i % COLUMNS.length]);
 
+  // Mivo beside the next step: on the side with room, his feet level with the bottom of the picture.
+  const buddy = (() => {
+    if (!progress) return null;
+    const i = Math.min(buddyAt, steps.length - 1);
+    const top = nodeY.current[i];
+    const off = nodeOff.current[i];
+    if (top == null || off == null) return null;
+    const ring = i === selected ? NODE_NOW + 16 : NODE + 10;
+    const blockW = 230;
+    const cx = Math.max(8, Math.min(winW - blockW - 8, colX(i) - blockW / 2)) + blockW / 2;
+    const onRight = cx <= winW / 2 + 1;
+    const bx = Math.max(4, Math.min(winW - BUDDY_W - 4, onRight ? cx + ring / 2 + 4 : cx - ring / 2 - 4 - BUDDY_W));
+    return { x: Math.round(bx), y: Math.round(top + off + ring - BUDDY_H + 6) };
+  })();
+  /** A tap on Mivo: a hop, a wave and one short line about the day. */
+  const tapBuddy = () => {
+    void haptics.light();
+    playSfx('tap');
+    const lines = [t("Hadi, sıradaki bölüm seni bekliyor!"), t("Buradayım, birlikte devam edelim."), t("Bugün bir bölüm daha bitirelim mi?")];
+    if (profile?.streak_count) lines.push(t("{{n}} günlük seri, harikasın!", { n: profile.streak_count }));
+    if (goalDone) lines.push(t("Bugünkü hedefin tamam!"));
+    buddyMoment('wave', lines[Math.floor(Math.random() * lines.length)], 1600);
+  };
+  // He waves hello when the road opens.
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (!progress || greeted.current) return;
+    greeted.current = true;
+    const id = setTimeout(() => {
+      if (!celebrate) buddyMoment('wave', null, 1500);
+    }, 500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!progress]);
+
   return (
     <View style={styles.container}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
@@ -437,6 +500,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                 <View key={f.step.id} onLayout={(e) => {
                     nodeY.current[i] = e.nativeEvent.layout.y;
                     if (pendingScroll.current === i) scrollToStep(i, false);
+                    layoutChanged();
                   }}>
                   {newUnit ? (
                     <View style={styles.unitSep}>
@@ -458,7 +522,10 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                       />
                     </Svg>
                   ) : null}
-                  <View>
+                  <View onLayout={(e) => {
+                      nodeOff.current[i] = e.nativeEvent.layout.y;
+                      layoutChanged();
+                    }}>
                     <StepNode
                       f={f}
                       x={x}
@@ -504,6 +571,9 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                 </View>
               );
             })}
+            {buddy ? (
+              <MivoBuddy x={buddy.x} y={buddy.y} mood={buddyMood} line={buddyLine} still={!!reducedMotion} screenW={winW} onPress={tapBuddy} />
+            ) : null}
           </ScrollView>
           <LinearGradient pointerEvents="none" colors={['rgba(245,245,247,0)', C.floor]} locations={[0, 0.7]} style={styles.bottomFade} />
         </View>
