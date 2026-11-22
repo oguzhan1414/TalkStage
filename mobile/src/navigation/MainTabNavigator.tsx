@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useEffect, useRef, type ComponentType } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWindowDimensions } from 'react-native';
 
 import { t } from '../i18n';
 import { PathHomeScreen } from '../screens/PathHomeScreen';
@@ -14,6 +15,7 @@ import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const BAR_HEIGHT = 72;
+const BAR_PAD = 8;
 type TabIconComponent = ComponentType<{ fill: string; ink: string; size?: number }>;
 
 /** Each tab has its own colour, the same family as the islands on Today: peach, lavender, mint, sky. */
@@ -28,6 +30,9 @@ export function MainTabNavigator() {
   const insets = useSafeAreaInsets();
   const bottomMargin = Math.max(insets.bottom, 16);
   const sideMargin = Math.max(insets.left, insets.right) + 14;
+  const { width: winW } = useWindowDimensions();
+  /** Four equal slots, measured, so the tiles sit at exactly the same distance from each other. */
+  const slotW = Math.floor((winW - sideMargin * 2 - BAR_PAD * 2) / 4);
 
   return (
     <Tab.Navigator
@@ -69,7 +74,7 @@ export function MainTabNavigator() {
                     accessibilityRole="tab"
                     accessibilityState={{ selected: isFocused }}
                     accessibilityLabel={config.label}
-                    style={({ pressed }) => [styles.tabItem, isFocused && styles.tabItemActive, pressed && styles.tabItemPressed]}
+                    style={({ pressed }) => [styles.tabItem, { width: slotW }, pressed && styles.tabItemPressed]}
                   >
                     <TabTile config={config} focused={isFocused} />
                   </Pressable>
@@ -126,8 +131,8 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
+    justifyContent: 'center',
+    paddingHorizontal: BAR_PAD,
     ...Platform.select({
       ios: {
         shadowColor: '#000000',
@@ -144,14 +149,12 @@ const styles = StyleSheet.create({
     }),
   },
   tabItem: {
-    flex: 1,
     height: 58,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
     borderRadius: 24,
   },
-  tabItemActive: {},
   tile: {
     width: 46,
     height: 36,
