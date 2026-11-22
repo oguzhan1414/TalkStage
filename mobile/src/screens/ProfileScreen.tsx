@@ -33,6 +33,7 @@ import type { MainTabScreenProps } from '../navigation/types';
 import { colors, fonts, spacing } from '../theme/tokens';
 import type { GrammarMistakeOut, ProfileOut, ProfileUpdate } from '../types/api';
 import { KeyboardSafe } from '../components/KeyboardSafe';
+import { MivoKnowsCard } from '../components/MivoKnowsCard';
 
 /** The warm floor shared with the home and the lessons. */
 const FLOOR = '#FBF7F1';
@@ -255,6 +256,9 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
             <Stat icon="sparkles" color={VP.mintDeep} value={stats.words} label={t("Kelime")} />
           </Pressable>
         </View>
+
+        {/* What the learner has built up with Mivo (all real), so it is visible what they would leave behind */}
+        <MivoKnowsCard episodes={stats.episodes} onOpen={() => navigation.navigate('MivoMemory')} />
 
         {/* Learning */}
         <Text style={styles.groupTitle}>{t("Öğrenme")}</Text>

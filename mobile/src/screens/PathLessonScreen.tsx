@@ -45,7 +45,7 @@ import { MivoFace } from '../components/MivoFace';
 import { mivoReact } from '../lib/mivoBus';
 import { ROLE_COLORS, TapSentenceOrder } from '../components/reading/TapSentenceOrder';
 import { ACTIVITY_XP } from '../constants/xp';
-import { findStep, flatSteps, gloss, loc, PATH_LEVELS, pathLevel, type Loc, type PathEpisode, type PathPractice, type PathQuestion, type PathSentence, type PathStep, type PathTable, type PathWord } from '../data/path';
+import { findStep, flatSteps, gloss, loc, PATH_LEVELS, pathLevel, stepTitle, type FlatStep, type Loc, type PathEpisode, type PathPractice, type PathQuestion, type PathSentence, type PathStep, type PathTable, type PathWord } from '../data/path';
 import { bare, buildDrills, lessonWordsIn, mivoSentence, sameSentence, sentenceRoles, type WordRole } from '../data/path/drills';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { t } from '../i18n';
@@ -55,6 +55,8 @@ import { postQueued } from '../lib/outbox';
 import { stepArt } from '../lib/pathArt';
 import { nextStepOf, preloadStep } from '../lib/pathPreload';
 import { usePathVoice, warmTexts } from '../lib/pathVoice';
+import { drawSurprise, type Surprise } from '../data/surprises';
+import { SurpriseCard } from '../components/path/SurpriseCard';
 import { playSfx, preloadSfx, useSfxMuted } from '../lib/sfx';
 import { closeWord, tokens } from '../lib/speechMatch';
 import { noteLessonFinished } from '../lib/storeReview';
@@ -129,12 +131,14 @@ export function PathLessonScreen({ navigation, route }: PathLessonScreenProps) {
       art={stepArt(found)}
       onExit={() => navigation.goBack()}
       onLater={() => navigation.popTo('Main', { screen: 'Home', params: { resumeStepId: found.step.id } })}
+      // Straight on to the next lesson or word step (no stop on the path in between).
+      onNext={(next) => navigation.replace(next.step.kind === 'reading' ? 'PathLesson' : 'PathVocab', { stepId: next.step.id })}
     />
   );
 }
 
-function Lesson({ stepId, episode, art, onExit, onLater }: {
-  stepId: string; episode: PathEpisode; art?: number; onExit: () => void; onLater: () => void;
+function Lesson({ stepId, episode, art, onExit, onLater, onNext }: {
+  stepId: string; episode: PathEpisode; art?: number; onExit: () => void; onLater: () => void; onNext: (next: FlatStep) => void;
 }) {
   const insets = useSafeAreaInsets();
   const phases = useMemo(() => partPhases(episode), [episode]);
@@ -363,7 +367,7 @@ function Lesson({ stepId, episode, art, onExit, onLater }: {
           ) : screen === 'mivo' ? (
             <MivoSayStep sentence={mivoSentence(episode)} report={report} onNext={next} />
           ) : screen === 'done' && celebration ? (
-            <DoneStep stepId={stepId} episode={episode} celebration={celebration} right={score.current.right} total={score.current.total} onExit={onExit} />
+            <DoneStep stepId={stepId} episode={episode} celebration={celebration} right={score.current.right} total={score.current.total} onExit={onExit} onNext={onNext} />
           ) : null}
         </StepEntrance>
       </KeyboardScroll>
@@ -2254,7 +2258,12 @@ export function CountUp({ to, delay = 0, style }: { to: number; delay?: number; 
   return <Text style={style}>+{n}</Text>;
 }
 
-function DoneStep({ stepId, episode, celebration, right, total, onExit }: { stepId: string; episode: PathEpisode; celebration: Celebration; right: number; total: number; onExit: () => void }) {
+/**
+ * The lesson end: the stars land, Mivo's one line, four small numbers (right answers, XP, new words, streak), now and
+ * then a surprise from Mivo, and one big black button straight to the next step (no dead end). Talking about the
+ * episode with Mivo and going back to Today stay as smaller ways out.
+ */
+function DoneStep({ stepId, episode, celebration, right, total, onExit, onNext }: { stepId: string; episode: PathEpisode; celebration: Celebration; right: number; total: number; onExit: () => void; onNext: (next: FlatStep) => void }) {
   const { width, height } = useWindowDimensions();
   const queryClient = useQueryClient();
   const saved = useRef(false);
@@ -2333,25 +2342,41 @@ function DoneStep({ stepId, episode, celebration, right, total, onExit }: { step
       }),
     });
 
+  // What comes next on the path, and Mivo's surprise (most lesson ends have none: that keeps it a surprise).
+  const next = useMemo(() => nextStepOf(stepId), [stepId]);
+  const [surprise, setSurprise] = useState<Surprise | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void drawSurprise(episode).then((x) => alive && setSurprise(x));
+    return () => {
+      alive = false;
+    };
+  }, [episode]);
+  const nextReady = !!next && next.step.kind !== 'soon';
+  const goesStraight = nextReady && (next!.step.kind === 'reading' || next!.step.kind === 'vocab');
+  const nextLabel = !nextReady
+    ? t("Yola dön")
+    : next!.step.kind === 'reading'
+      ? t("Sonraki bölüm")
+      : next!.step.kind === 'vocab'
+        ? t("Sıradaki: kelimeler")
+        : next!.step.kind === 'scene'
+          ? t("Sıradaki: Mivo ile prova")
+          : t("Sıradaki adım");
+  const goNext = () => {
+    if (goesStraight) {
+      trackEvent('lesson_next_tapped', { from: stepId, to: next!.step.id });
+      setTimeout(() => void noteLessonFinished(), 900);
+      onNext(next!);
+      return;
+    }
+    // The rehearsal and the word rooms start from the path (Pro check, Mivo's set-up), where they wait as the next step.
+    finish();
+  };
+
   return (
     <View style={styles.done}>
-      {/* Top: what was earned on the left, share and close on the right (no scrolling, no big button) */}
       <View style={styles.doneTop}>
-        <FadeIn delay={1700} style={styles.doneTopChips}>
-          <View style={[styles.doneChip, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
-            <Ionicons name="sparkles" size={14} color="#D97706" />
-            <CountUp to={ACTIVITY_XP} delay={1800} style={[styles.doneChipText, { color: '#B45309' }]} />
-            <Text style={[styles.doneChipText, { color: '#B45309' }]}>XP</Text>
-          </View>
-          {total > 0 ? (
-            <View style={styles.doneChip}>
-              <Ionicons name="checkmark-circle" size={15} color={colors.success} />
-              <Text style={styles.doneChipText}>
-                {right}/{total}
-              </Text>
-            </View>
-          ) : null}
-        </FadeIn>
         <View style={{ flex: 1 }} />
         <Pressable onPress={share} style={styles.doneTopBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Paylaş")}>
           <Ionicons name="share-social" size={19} color={LT.ink} />
@@ -2361,41 +2386,71 @@ function DoneStep({ stepId, episode, celebration, right, total, onExit }: { step
         </Pressable>
       </View>
 
-      <CelebrationHero celebration={celebration} size={Math.min(268, width - 48, height * 0.39)} />
-      <FadeIn delay={REWARD_DELAY + 300} style={{ alignItems: 'center' }}>
+      <CelebrationHero celebration={celebration} size={Math.min(230, width - 60, height * 0.3)} />
+      <FadeIn delay={REWARD_DELAY + 300} style={{ alignItems: 'center', gap: 4 }}>
         <Text style={styles.coverKicker}>{t("Bölüm {{n}}", { n: episode.number })}</Text>
-        <Text style={styles.doneTitle}>{t("Tamamlandı!")}</Text>
+        <Text style={styles.doneTitle}>{t("Bölüm bitti!")}</Text>
+        <Text style={styles.doneLine}>{t("Harika iş! \"{{grammar}}\" artık senin.", { grammar: loc(episode.grammar) })}</Text>
       </FadeIn>
 
-      {/* Progress in the unit: bars rise and the unit bar fills to where this episode brought you */}
-      {unitInfo && unitDone ? (
-        <FadeIn delay={1300} style={styles.bigCard}>
-          <LottieMoment source={lottieAnims.levelUp} size={74} style={{ marginVertical: -8 }} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.bigKicker}>{t("ÜNİTE {{n}}", { n: unitInfo.number })}</Text>
-            <Text style={styles.bigTitle}>{unitComplete ? t("Ünite tamamlandı!") : t("{{done}}/{{total}} adım", { done: unitDone.now, total: unitInfo.ids.length })}</Text>
-            <View style={styles.bigTrack}>
-              <Animated.View style={[styles.bigFill, { width: unitFill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-            </View>
-          </View>
-        </FadeIn>
-      ) : null}
-
-      {/* The streak, big: the flame burns next to the day count */}
-      {profile?.streak_count ? (
-        <FadeIn delay={1500} style={[styles.bigCard, styles.streakCard]}>
-          <LottieMoment source={lottieAnims.streak} size={80} loop style={{ marginVertical: -10 }} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.streakNum}>
-              {profile.streak_count} <Text style={styles.streakUnit}>{t("günlük seri")}</Text>
+      {/* Four small numbers, all real */}
+      <FadeIn delay={1300} style={styles.endGrid}>
+        {total > 0 ? (
+          <View style={styles.endCell}>
+            <Text style={styles.endLabel}>{t("Doğru")}</Text>
+            <Text style={styles.endValue}>
+              {right}/{total}
             </Text>
-            <Text style={styles.streakSub}>{t("Yarın da gel, alev sönmesin!")}</Text>
           </View>
+        ) : null}
+        <View style={styles.endCell}>
+          <Text style={styles.endLabel}>XP</Text>
+          <CountUp to={ACTIVITY_XP} delay={1500} style={[styles.endValue, { color: '#B45309' }]} />
+        </View>
+        <View style={styles.endCell}>
+          <Text style={styles.endLabel}>{t("Yeni kelime")}</Text>
+          <Text style={styles.endValue}>{episode.words.length}</Text>
+        </View>
+        {profile?.streak_count ? (
+          <View style={styles.endCell}>
+            <Text style={styles.endLabel}>{t("Seri")}</Text>
+            <Text style={[styles.endValue, { color: '#E11D48' }]}>
+              {profile.streak_count} <Text style={styles.endUnit}>{t("gün")}</Text>
+            </Text>
+          </View>
+        ) : null}
+      </FadeIn>
+
+      {unitComplete && unitInfo ? (
+        <FadeIn delay={1500} style={styles.unitDone}>
+          <Ionicons name="mail" size={18} color="#A2462A" />
+          <Text style={styles.unitDoneText}>{t("Ünite {{n}} tamamlandı! Mivo'nun mektubu Bugün'de seni bekliyor.", { n: unitInfo.number })}</Text>
         </FadeIn>
       ) : null}
 
-      {/* Talk about this very episode with Mivo, while it is fresh */}
-      <FadeIn delay={1900} style={{ alignSelf: 'stretch' }}>
+      {surprise ? (
+        <FadeIn delay={1900} style={{ alignSelf: 'stretch' }}>
+          <SurpriseCard surprise={surprise} />
+        </FadeIn>
+      ) : null}
+
+      {/* The way on: one big black button straight to the next step */}
+      <FadeIn delay={1700} style={{ alignSelf: 'stretch', gap: 12 }}>
+        <Pressable onPress={goNext} style={({ pressed }) => [styles.nextBtn, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button" accessibilityLabel={nextLabel}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.nextKicker}>{nextLabel}</Text>
+            {nextReady ? (
+              <Text style={styles.nextTitle} numberOfLines={1}>
+                {next!.step.kind === 'reading' ? `${t("Bölüm {{n}}", { n: next!.step.episode.number })} · ` : ''}
+                {stepTitle(next!.step)}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.nextArrow}>
+            <Ionicons name="arrow-forward" size={20} color={LT.ink} />
+          </View>
+        </Pressable>
+
         <Pressable onPress={talkWithMivo} style={({ pressed }) => [styles.talkCard, pressed && { opacity: 0.9 }]} accessibilityRole="button">
           <Image source={mivoHomeImages.fab} style={styles.talkFace} resizeMode="cover" />
           <View style={{ flex: 1 }}>
@@ -2408,12 +2463,32 @@ function DoneStep({ stepId, episode, celebration, right, total, onExit }: { step
             <Ionicons name="mic" size={20} color="#FFFFFF" />
           </View>
         </Pressable>
+
+        {goesStraight ? (
+          <Pressable onPress={finish} hitSlop={8} style={styles.backLink} accessibilityRole="button">
+            <Text style={styles.backLinkText}>{t("Bugün'e dön")}</Text>
+          </Pressable>
+        ) : null}
       </FadeIn>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  doneLine: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: LT.body, textAlign: 'center', marginTop: 2, paddingHorizontal: 12 },
+  endGrid: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 18, marginBottom: 12 },
+  endCell: { flexGrow: 1, flexBasis: '45%', paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: LT.lineSoft, gap: 2 },
+  endLabel: { fontFamily: fonts.headingSemiBold, fontSize: 11.5, letterSpacing: 0.6, color: LT.muted, textTransform: 'uppercase' },
+  endValue: { fontFamily: fonts.headingBold, fontSize: 22, color: LT.ink },
+  endUnit: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.muted },
+  unitDone: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 12, borderRadius: 16, backgroundColor: LT.accentTint, borderWidth: 1, borderColor: LT.accentLine },
+  unitDoneText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 13.5, lineHeight: 19, color: LT.peachInk },
+  nextBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingLeft: 20, paddingRight: 12, paddingVertical: 12, borderRadius: 36, backgroundColor: LT.ink, marginTop: 12 },
+  nextKicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.8, color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' },
+  nextTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: '#FFFFFF', marginTop: 2 },
+  nextArrow: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  backLink: { alignSelf: 'center', paddingVertical: 6 },
+  backLinkText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: LT.muted },
   talkCard: {
     flexDirection: 'row',
     alignItems: 'center',
