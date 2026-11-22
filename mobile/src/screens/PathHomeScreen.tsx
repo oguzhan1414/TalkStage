@@ -14,7 +14,7 @@ import LottieView from 'lottie-react-native';
 import { lottieAnims } from '../assets/lottie';
 import { FadeIn } from '../components/path/anim';
 import { LetterNode, LetterSheet, letterFor, type LetterContent } from '../components/path/UnitLetter';
-import { IslandBase, layoutRoad, RoadGap, StepIsland, UnitCard } from '../components/path/IslandRoad';
+import { IslandBase, layoutRoad, NextUnitButton, RoadGap, StepIsland, UnitStrip, type UnitTab } from '../components/path/IslandRoad';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
 import { flatSteps, loc, PATH_LEVELS, pathLevel, stepTitle, stepType, type FlatStep, type PathStep } from '../data/path';
@@ -59,8 +59,6 @@ const TINT: Record<'reading' | 'vocab' | 'scene', { edge: string; bg: string }> 
 const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 const todayKey = () => localDay();
 const LETTERS_KEY = 'spekvia.letters.read';
-/** A folded unit card's height with its gap (components/path/IslandRoad.tsx UnitCard). */
-const UNIT_CARD_H = 74;
 type StarAward = { id: string; key: number; from: number; to: number };
 
 /**
@@ -128,8 +126,8 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const scrollRef = useRef<ScrollView>(null);
   const roadW = winW - 40;
   /**
-   * One unit is open at a time (the others fold into cards above and below it), so the road is one unit long. It
-   * follows the open step unless the learner picked another unit's card.
+   * One unit is open at a time (the units sit in a row of small cards under the head), so the road is one unit long.
+   * It follows the open step unless the learner picked another unit.
    */
   const [pickedUnit, setPickedUnit] = useState<string | null>(null);
   const shownUnitId = pickedUnit ?? focused.unit.id;
@@ -146,9 +144,8 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     if (!f) return;
     const y = roadOf(f.unit.id).top[i];
     if (y == null) return;
-    const cardsAbove = level.units.findIndex((u) => u.id === f.unit.id);
     // Keep a little of the step before it in view, so the road reads as a road.
-    scrollRef.current?.scrollTo({ y: Math.max(0, y + cardsAbove * UNIT_CARD_H - 120), animated });
+    scrollRef.current?.scrollTo({ y: Math.max(0, y - 120), animated });
   };
 
   // Show new stars in the open card before moving on to the next step.
@@ -389,6 +386,25 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
 
   // The head: the open step's unit, its steps as bars and its stars.
   const unit = level.units.find((u) => u.id === shownUnitId) ?? focused.unit;
+  const unitTabs: UnitTab[] = level.units.map((u) => {
+    const list = steps.filter((f) => f.unit.id === u.id);
+    const first = list[0];
+    return {
+      unit: u,
+      cover: list.find((f) => f.step.kind === 'reading') ?? first,
+      state: !first || first.index > current.index ? 'locked' : progress && u.steps.every((st) => isPassed(progress, st.id)) ? 'done' : 'open',
+      passed: progress ? u.steps.filter((st) => isPassed(progress, st.id)).length : 0,
+      total: u.steps.length,
+    };
+  });
+  const pickUnit = (unitId: string) => {
+    void haptics.light();
+    setCardOpen(false);
+    setPickedUnit(unitId);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
+  };
+  const unitAt = level.units.findIndex((u) => u.id === shownUnitId);
+  const nextUnitTab = unitTabs[unitAt + 1];
   const unitStars = progress ? unit.steps.reduce((n, s) => n + Math.min(3, starsOf(progress, s.id)), 0) : 0;
   return (
     <View style={styles.container}>
@@ -426,6 +442,10 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
           </View>
         </View>
 
+        <View style={{ marginTop: 12 }}>
+          <UnitStrip tabs={unitTabs} openId={shownUnitId} onPick={pickUnit} />
+        </View>
+
         {levelDone ? (
           <View style={styles.headCard}>
             <Text style={styles.doneTitle}>{loc(level.story.title)} ✓</Text>
@@ -460,30 +480,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
             showsVerticalScrollIndicator={false}
             onScrollBeginDrag={() => setCardOpen(false)}
           >
-            {level.units.map((u, k) => {
-              if (u.id !== shownUnitId) {
-                const first = steps.find((f) => f.unit.id === u.id);
-                const unitLocked = !first || first.index > current.index;
-                const unitDone = !!progress && u.steps.every((st) => isPassed(progress, st.id));
-                const got = progress ? u.steps.reduce((n, st) => n + Math.min(3, starsOf(progress, st.id)), 0) : 0;
-                return (
-                  <UnitCard
-                    key={u.id}
-                    unit={u}
-                    state={unitLocked ? 'locked' : unitDone ? 'done' : 'open'}
-                    stars={got}
-                    total={u.steps.length * 3}
-                    onPress={() => {
-                      void haptics.light();
-                      setCardOpen(false);
-                      setPickedUnit(u.id);
-                      requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: Math.max(0, k * UNIT_CARD_H - 8), animated: true }));
-                    }}
-                  />
-                );
-              }
-              return (
-                <View key={u.id} style={{ height: road.height, marginBottom: 10 }}>
+                <View style={{ height: road.height }}>
                   {road.chain.slice(1).map((to, k) => (
                     <RoadGap key={`gap-${k}`} from={road.chain[k]} to={to} gold={to.step <= current.index} seed={k} width={roadW} />
                   ))}
@@ -565,8 +562,11 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                     );
                   })}
                 </View>
-              );
-            })}
+                {nextUnitTab ? (
+                  <View style={{ marginTop: 8 }}>
+                    <NextUnitButton unit={nextUnitTab.unit} locked={nextUnitTab.state === 'locked'} onPress={() => pickUnit(nextUnitTab.unit.id)} />
+                  </View>
+                ) : null}
           </ScrollView>
           <LinearGradient pointerEvents="none" colors={['rgba(245,245,247,0)', C.floor]} locations={[0, 0.55]} style={[styles.bottomFade, { height: barTop + 150 }]} />
         </View>

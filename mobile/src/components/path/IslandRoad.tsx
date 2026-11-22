@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import { mivoHomeImages, mivoVoiceImages } from '../../assets/images';
@@ -176,39 +176,78 @@ export function RoadGap({ from, to, gold, seed, width }: { from: RoadPoint; to: 
   );
 }
 
+export type UnitTab = { unit: PathUnit; cover: FlatStep | undefined; state: 'done' | 'open' | 'locked'; passed: number; total: number };
+const TAB_W = 156;
+const TAB_GAP = 8;
+
 /**
- * A folded unit: number, title and stars (done), or a lock (to come). The open unit's road sits between the units
- * before it and the ones after it, so the screen is one unit long instead of the whole level.
+ * The level's units as a row of small cards under the head: cover picture, "Ünite n", title and a thin progress bar
+ * (a gold tick when done, a lock while locked). The open unit wears a black edge; a tap opens another unit's road.
+ * The row keeps the open unit in view.
  */
-export function UnitCard({ unit, state, stars, total, onPress }: { unit: PathUnit; state: 'done' | 'open' | 'locked'; stars: number; total: number; onPress: () => void }) {
-  const locked = state === 'locked';
+export function UnitStrip({ tabs, openId, onPick }: { tabs: UnitTab[]; openId: string; onPick: (unitId: string) => void }) {
+  const ref = useRef<ScrollView>(null);
+  const at = Math.max(0, tabs.findIndex((tab) => tab.unit.id === openId));
+  useEffect(() => {
+    const id = setTimeout(() => ref.current?.scrollTo({ x: Math.max(0, at * (TAB_W + TAB_GAP) - 40), animated: true }), 60);
+    return () => clearTimeout(id);
+  }, [at]);
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.unitCard, locked && styles.unitCardLocked, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={`${t("Ünite {{n}}", { n: unit.number })}: ${loc(unit.title)}`}
-    >
-      <View style={[styles.unitNum, state === 'done' && { backgroundColor: '#FFF4D6' }]}>
-        {state === 'done' ? <Ionicons name="checkmark" size={16} color={GOLD} /> : <Text style={styles.unitNumText}>{unit.number}</Text>}
-      </View>
+    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+      {tabs.map(({ unit, cover, state, passed, total }) => {
+        const open = unit.id === openId;
+        const locked = state === 'locked';
+        const art = cover ? stepArt(cover) : undefined;
+        return (
+          <Pressable
+            key={unit.id}
+            onPress={() => onPick(unit.id)}
+            style={({ pressed }) => [styles.tab, open && styles.tabOpen, locked && !open && styles.tabLocked, pressed && styles.pressed]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: open }}
+            accessibilityLabel={`${t("Ünite {{n}}", { n: unit.number })}: ${loc(unit.title)}`}
+          >
+            <View style={styles.tabCover}>
+              <Image source={art ?? mivoHomeImages.lessonGuide} blurRadius={locked && art ? 5 : 0} style={[styles.tabCoverImg, locked && { opacity: 0.6 }]} resizeMode="cover" />
+              {state === 'done' ? (
+                <View style={styles.tabBadge}>
+                  <Ionicons name="checkmark" size={11} color="#FFFFFF" />
+                </View>
+              ) : locked ? (
+                <View style={[styles.tabBadge, { backgroundColor: '#FFFFFF' }]}>
+                  <Ionicons name="lock-closed" size={10} color={INK} />
+                </View>
+              ) : null}
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text style={styles.tabKicker}>{t("Ünite {{n}}", { n: unit.number })}</Text>
+              <Text style={[styles.tabTitle, locked && !open && { color: MUTED }]} numberOfLines={1}>
+                {loc(unit.title)}
+              </Text>
+              <View style={styles.tabBar}>
+                <View style={[styles.tabBarFill, { width: `${total ? Math.round((passed / total) * 100) : 0}%` }]} />
+              </View>
+            </View>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** At the end of a unit's road: the way on to the next unit (open, or locked until this one is done). */
+export function NextUnitButton({ unit, locked, onPress }: { unit: PathUnit; locked: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.next, locked && styles.nextLocked, pressed && styles.pressed]} accessibilityRole="button">
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.unitKicker}>{t("Ünite {{n}}", { n: unit.number })}</Text>
-        <Text style={[styles.unitTitle, locked && { color: MUTED }]} numberOfLines={1}>
-          {loc(unit.title)}
+        <Text style={[styles.nextKicker, locked && { color: MUTED }]}>{locked ? t("Ünite bitince açılır") : t("Sonraki ünite")}</Text>
+        <Text style={[styles.nextTitle, locked && { color: INK }]} numberOfLines={1}>
+          {t("Ünite {{n}}", { n: unit.number })} · {loc(unit.title)}
         </Text>
       </View>
-      {locked ? (
-        <Ionicons name="lock-closed" size={16} color="#9A9AA0" />
-      ) : (
-        <View style={styles.unitStars}>
-          <Ionicons name="star" size={14} color={GOLD} />
-          <Text style={styles.unitStarsText}>
-            {stars}/{total}
-          </Text>
-        </View>
-      )}
-      <Ionicons name="chevron-down" size={16} color={locked ? '#C4C4CA' : MUTED} />
+      <View style={[styles.nextArrow, locked && { backgroundColor: '#F5F5F7' }]}>
+        <Ionicons name={locked ? 'lock-closed' : 'arrow-forward'} size={16} color={locked ? '#9A9AA0' : INK} />
+      </View>
     </Pressable>
   );
 }
@@ -373,26 +412,40 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.headingSemiBold, fontSize: 15, lineHeight: 19, color: INK, textAlign: 'center' },
   titleBig: { fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20 },
   pressed: { transform: [{ scale: 0.97 }] },
-  unitCard: {
+  strip: { paddingHorizontal: 20, gap: TAB_GAP, paddingVertical: 4 },
+  tab: {
+    width: TAB_W,
+    height: 68,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  tabOpen: { borderColor: INK },
+  tabLocked: { backgroundColor: 'rgba(255,255,255,0.55)' },
+  tabCover: { width: 44, height: 44 },
+  tabCoverImg: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFF0EA' },
+  tabBadge: { position: 'absolute', right: -4, top: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
+  tabKicker: { fontFamily: fonts.headingSemiBold, fontSize: 10, letterSpacing: 1, color: MUTED, textTransform: 'uppercase' },
+  tabTitle: { fontFamily: fonts.headingBold, fontSize: 13, color: INK },
+  tabBar: { height: 4, borderRadius: 2, backgroundColor: '#ECECF0', overflow: 'hidden' },
+  tabBarFill: { height: 4, borderRadius: 2, backgroundColor: GOLD },
+  next: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 64,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    marginBottom: 10,
-    shadowColor: '#000000',
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
+    height: 68,
+    paddingLeft: 18,
+    paddingRight: 12,
+    borderRadius: 34,
+    backgroundColor: INK,
   },
-  unitCardLocked: { backgroundColor: 'rgba(255,255,255,0.6)', shadowOpacity: 0, elevation: 0 },
-  unitNum: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' },
-  unitNumText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#6B6B6B' },
-  unitKicker: { fontFamily: fonts.headingSemiBold, fontSize: 10, letterSpacing: 1, color: MUTED, textTransform: 'uppercase' },
-  unitTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: INK },
-  unitStars: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  unitStarsText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#6B6B6B' },
+  nextLocked: { backgroundColor: '#FFFFFF' },
+  nextKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 0.8, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase' },
+  nextTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
+  nextArrow: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 });
