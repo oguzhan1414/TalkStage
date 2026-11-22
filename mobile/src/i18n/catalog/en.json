@@ -3931,5 +3931,14 @@
   "Bugün bir bölüm daha bitirelim mi?": "Shall we finish one more episode today?",
   "{{n}} günlük seri, harikasın!": "{{n}}-day streak, you're amazing!",
   "Bugünkü hedefin tamam!": "Today's goal is done!",
-  "Bölüm kartını aç": "Open the episode card"
+  "Bölüm kartını aç": "Open the episode card",
+  "dk": "min",
+  "Sal": "Tue",
+  "Per": "Thu",
+  "Cmt": "Sat",
+  "Paz": "Sun",
+  "Bugünkü hedef: {{m}} / {{t}} dakika": "Today's goal: {{m}} / {{t}} minutes",
+  "Bu bölüm çok yakında geliyor!": "This episode is coming very soon!",
+  "Bu bölümden 2 yıldız topla, sıradaki açılsın.": "Get 2 stars here to open the next one.",
+  "Önce sıradaki bölümü bitir, yol buraya kadar açılır.": "Finish your next episode first and the road opens up to here."
 }

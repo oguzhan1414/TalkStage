@@ -3954,5 +3954,14 @@
   "Bugün bir bölüm daha bitirelim mi?": "Schaffen wir heute noch eine Folge?",
   "{{n}} günlük seri, harikasın!": "{{n}} Tage in Folge, du bist klasse!",
   "Bugünkü hedefin tamam!": "Dein Tagesziel ist geschafft!",
-  "Bölüm kartını aç": "Folgenkarte öffnen"
+  "Bölüm kartını aç": "Folgenkarte öffnen",
+  "dk": "Min.",
+  "Sal": "Di",
+  "Per": "Do",
+  "Cmt": "Sa",
+  "Paz": "So",
+  "Bugünkü hedef: {{m}} / {{t}} dakika": "Heutiges Ziel: {{m}} / {{t}} Minuten",
+  "Bu bölüm çok yakında geliyor!": "Diese Folge kommt ganz bald!",
+  "Bu bölümden 2 yıldız topla, sıradaki açılsın.": "Hol dir hier 2 Sterne, dann öffnet sich die nächste.",
+  "Önce sıradaki bölümü bitir, yol buraya kadar açılır.": "Schließ zuerst deine nächste Folge ab, dann öffnet sich der Weg bis hierher."
 }

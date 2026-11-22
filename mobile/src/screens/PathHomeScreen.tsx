@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -442,6 +442,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                 <Text style={styles.chipText}>PRO</Text>
               </Pressable>
             ) : null}
+            <GoalChip minutes={todayMinutes} target={target} />
             <View style={styles.chip} accessibilityLabel={`${profile?.streak_count ?? 0} ${t("gün serisi")}`}>
               <Ionicons name="flame" size={16} color={C.coral} />
               <Text style={styles.chipText}>{profile?.streak_count ?? 0}</Text>
@@ -476,6 +477,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
           </View>
         ) : (
           <View style={styles.headCard}>
+            <WeekStrip practice={practice ?? []} target={target} />
             <View style={styles.bars}>
               {unit.steps.map((s) => {
                 const share = progress ? Math.min(3, starsOf(progress, s.id)) / 3 : 0;
@@ -551,6 +553,15 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                       onPress={() => {
                         if (f.step.kind === 'soon' || i > current.index) {
                           void haptics.light();
+                          buddyMoment(
+                            'idle',
+                            f.step.kind === 'soon'
+                              ? t("Bu bölüm çok yakında geliyor!")
+                              : i === current.index + 1 && current.step.kind === 'reading'
+                                ? t("Bu bölümden 2 yıldız topla, sıradaki açılsın.")
+                                : t("Önce sıradaki bölümü bitir, yol buraya kadar açılır."),
+                            1800
+                          );
                           return;
                         }
                         void haptics.light();
@@ -638,6 +649,99 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         // Nothing done in this level yet: the button opens the first lesson (right after onboarding).
         onStart={progress && current.index === 0 && starsOf(progress, current.step.id) === 0 ? () => openStep(current.step) : undefined}
       />
+    </View>
+  );
+}
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/**
+ * Today's goal as a small ring next to the streak: it fills with the minutes practised today and turns gold with a
+ * pop when the daily target is reached ("3/10 dk" → "10/10 dk").
+ */
+function GoalChip({ minutes, target }: { minutes: number; target: number }) {
+  const share = target > 0 ? Math.min(1, minutes / target) : 0;
+  const done = share >= 1;
+  const fill = useRef(new Animated.Value(share)).current;
+  const pop = useRef(new Animated.Value(1)).current;
+  const wasDone = useRef(done);
+  useEffect(() => {
+    Animated.timing(fill, { toValue: share, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    if (done && !wasDone.current) {
+      pop.setValue(0.7);
+      Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+    }
+    wasDone.current = done;
+  }, [share, done, fill, pop]);
+  const size = 20;
+  const stroke = 3;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <View style={styles.chip} accessibilityLabel={t("Bugünkü hedef: {{m}} / {{t}} dakika", { m: Math.round(minutes), t: target })}>
+      <Animated.View style={{ width: size, height: size, transform: [{ scale: pop }] }}>
+        <Svg width={size} height={size}>
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.line} strokeWidth={stroke} fill="none" />
+          <AnimatedCircle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={done ? C.gold : C.ink}
+            strokeWidth={stroke}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={`${c} ${c}`}
+            strokeDashoffset={fill.interpolate({ inputRange: [0, 1], outputRange: [c, 0] })}
+            rotation={-90}
+            origin={`${size / 2}, ${size / 2}`}
+          />
+        </Svg>
+        {done ? (
+          <View style={styles.goalTick}>
+            <Ionicons name="checkmark" size={11} color={C.gold} />
+          </View>
+        ) : null}
+      </Animated.View>
+      <Text style={[styles.chipText, done && { color: '#9A6200' }]}>
+        {Math.round(Math.min(minutes, 999))}/{target} {t("dk")}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * This week, Monday to Sunday, as a chain: a gold dot with a tick for a day with practice, today ringed in ink until
+ * something is done, the days to come light grey. Keeping the chain unbroken is the point.
+ */
+function WeekStrip({ practice, target }: { practice: ProgressOut[]; target: number }) {
+  const now = new Date();
+  const mondayOffset = (now.getDay() + 6) % 7;
+  const labels = [t("Pzt"), t("Sal"), t("Çar"), t("Per"), t("Cum"), t("Cmt"), t("Paz")];
+  const byDay = new Map(practice.map((p) => [p.practice_date, p.minutes_practiced ?? 0]));
+  return (
+    <View style={styles.week}>
+      {labels.map((label, k) => {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + k);
+        const key = localDay(day);
+        const minutes = byDay.get(key) ?? 0;
+        const isToday = k === mondayOffset;
+        const future = k > mondayOffset;
+        const did = minutes > 0;
+        const full = minutes >= target;
+        return (
+          <View key={label} style={styles.weekDay}>
+            <Text style={[styles.weekLabel, isToday && { color: C.ink, fontFamily: fonts.headingBold }]}>{label}</Text>
+            <View
+              style={[
+                styles.weekDot,
+                did ? (full ? styles.weekDotFull : styles.weekDotSome) : isToday ? styles.weekDotToday : future ? styles.weekDotFuture : styles.weekDotMissed,
+              ]}
+            >
+              {did ? <Ionicons name="checkmark" size={13} color={full ? '#FFFFFF' : '#9A6200'} /> : null}
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -739,13 +843,18 @@ function StepNode({
         <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: locked ? C.art : tint.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Image
             source={art ?? fallback}
-            style={art ? { width: size, height: size, opacity: locked ? 0.45 : 1 } : { width: size * 0.7, height: size * 0.7, opacity: locked ? 0.4 : 1 }}
+            // Locked: a soft, blurred glimpse of what comes (colour kept), not a grey stamp.
+            blurRadius={locked && art ? 7 : 0}
+            style={art ? { width: size, height: size, opacity: locked ? 0.85 : 1 } : { width: size * 0.7, height: size * 0.7, opacity: locked ? 0.4 : 1 }}
             resizeMode={art ? 'cover' : 'contain'}
           />
           {locked ? (
-            <View style={styles.lock}>
-              <Ionicons name="lock-closed" size={14} color={C.muted} />
-            </View>
+            <>
+              <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.lockVeil]} />
+              <View style={styles.lock}>
+                <Ionicons name="lock-closed" size={14} color={C.ink} />
+              </View>
+            </>
           ) : null}
         </View>
       </Pressable>
@@ -911,7 +1020,18 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', top: -24 },
   nodeRing: { alignItems: 'center', justifyContent: 'center' },
   nodeRingNow: { backgroundColor: C.card, ...shadow, shadowOpacity: 0.12 },
-  lock: { position: 'absolute', width: 28, height: 28, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  lock: { position: 'absolute', width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
+  lockVeil: { backgroundColor: 'rgba(255,255,255,0.18)' },
+  goalTick: { position: 'absolute', left: 0, top: 0, width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  week: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 2 },
+  weekDay: { alignItems: 'center', gap: 5, width: 36 },
+  weekLabel: { fontFamily: fonts.headingSemiBold, fontSize: 11, color: C.muted },
+  weekDot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  weekDotFull: { backgroundColor: C.gold },
+  weekDotSome: { backgroundColor: C.goldTint, borderWidth: 1.5, borderColor: C.gold },
+  weekDotToday: { borderWidth: 2, borderColor: C.ink, borderStyle: 'dashed' },
+  weekDotFuture: { backgroundColor: C.floor },
+  weekDotMissed: { backgroundColor: C.line },
   nodeTitle: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 18, color: C.ink, textAlign: 'center' },
   nodeTitleOpen: { fontFamily: fonts.headingBold, fontSize: 15 },
   starRow: { flexDirection: 'row', gap: 5 },
