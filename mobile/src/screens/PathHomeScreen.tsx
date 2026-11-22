@@ -90,6 +90,8 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const current = progress ? currentStep(level, progress) : steps[0];
   /** The step whose card is open: the next step, or a finished one the learner tapped. */
   const [selected, setSelected] = useState(current.index);
+  /** The step card above the tab bar is open only when asked for (a tap on a step or on the small pill). */
+  const [cardOpen, setCardOpen] = useState(false);
   /** Mivo stands beside this step (the next one); he walks on when the road moves on. */
   const [buddyAt, setBuddyAt] = useState(current.index);
   const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
@@ -497,7 +499,12 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         )}
 
         <View style={{ flex: 1 }}>
-          <ScrollView ref={scrollRef} contentContainerStyle={{ paddingTop: 8, paddingBottom: barTop + 150 }} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={{ paddingTop: 8, paddingBottom: barTop + 150 }}
+            showsVerticalScrollIndicator={false}
+            onScrollBeginDrag={() => setCardOpen(false)}
+          >
             {steps.map((f, i) => {
               const prevX = i > 0 ? colX(i - 1) : colX(i);
               const x = colX(i);
@@ -550,6 +557,10 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                         if (i !== selected) {
                           cancelAdvance();
                           setCelebrate(null);
+                          setCardOpen(true);
+                        } else {
+                          // A second tap on the open step folds its card away.
+                          setCardOpen((o) => !o);
                         }
                         setSelected(i);
                       }}
@@ -566,9 +577,9 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         </View>
       </SafeAreaView>
 
-      {progress ? (
+      {progress && cardOpen ? (
         <View pointerEvents="box-none" style={[styles.nowWrap, { bottom: barTop + 10 }]}>
-          <FadeIn key={focused.step.id} from={12} duration={260}>
+          <FadeIn key={focused.step.id} from={14} duration={240}>
             <NowCard
               f={focused}
               progress={progress}
@@ -584,7 +595,38 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                 await skipStep(focused.step.id);
                 reload();
               }}
+              onClose={() => setCardOpen(false)}
             />
+          </FadeIn>
+        </View>
+      ) : progress ? (
+        // Folded: a small pill on the right that always leads back to the open step.
+        <View pointerEvents="box-none" style={[styles.pillWrap, { bottom: barTop + 10 }]}>
+          <FadeIn key={`pill-${focused.step.id}`} from={10} duration={220}>
+            <Pressable
+              onPress={() => {
+                void haptics.light();
+                setCardOpen(true);
+              }}
+              style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={stepTitle(focused.step)}
+              accessibilityHint={t("Bölüm kartını aç")}
+            >
+              <View style={[styles.pillThumb, { backgroundColor: TINT[stepType(focused.step)].bg }]}>
+                <Image source={stepArt(focused) ?? mivoHomeImages.lessonGuide} style={styles.pillThumbImg} resizeMode="cover" />
+              </View>
+              <Text style={styles.pillText} numberOfLines={1}>
+                {isDone(progress, focused.step.id)
+                  ? t("Tekrarla")
+                  : stepType(focused.step) === 'scene'
+                    ? t("Konuş")
+                    : starsOf(progress, focused.step.id) > 0
+                      ? t("Devam et")
+                      : t("Başla")}
+              </Text>
+              <Ionicons name="chevron-up" size={16} color="#FFFFFF" />
+            </Pressable>
           </FadeIn>
         </View>
       ) : null}
@@ -728,6 +770,7 @@ function NowCard({
   onOpen,
   onGuide,
   onSkip,
+  onClose,
 }: {
   f: FlatStep;
   progress: PathProgress;
@@ -736,6 +779,7 @@ function NowCard({
   onOpen: () => void;
   onGuide: () => void;
   onSkip: () => void;
+  onClose: () => void;
 }) {
   const s = f.step;
   const type = stepType(s);
@@ -778,6 +822,9 @@ function NowCard({
 
   return (
     <View style={styles.now}>
+      <Pressable onPress={onClose} hitSlop={{ top: 10, bottom: 6, left: 40, right: 40 }} style={styles.nowGrab} accessibilityRole="button" accessibilityLabel={t("Kapat")}>
+        <View style={styles.nowGrabBar} />
+      </Pressable>
       <View style={styles.nowRow}>
         <View style={[styles.nowThumb, { backgroundColor: TINT[type].bg }]}>
           <Image source={art ?? fallback} style={art ? styles.nowThumbImg : styles.nowThumbFallback} resizeMode={art ? 'cover' : 'contain'} />
@@ -899,6 +946,13 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.97 }] },
   bottomFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 },
   nowWrap: { position: 'absolute', left: 14, right: 14 },
+  pillWrap: { position: 'absolute', right: 14 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingLeft: 6, paddingRight: 14, borderRadius: 24, backgroundColor: C.ink, shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  pillThumb: { width: 36, height: 36, borderRadius: 18, overflow: 'hidden' },
+  pillThumbImg: { width: 36, height: 36 },
+  pillText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF', maxWidth: 120 },
+  nowGrab: { alignSelf: 'center', paddingVertical: 2, marginTop: -4, marginBottom: -4 },
+  nowGrabBar: { width: 36, height: 4, borderRadius: 2, backgroundColor: C.line },
   now: { backgroundColor: C.card, borderRadius: 24, paddingVertical: 10, paddingLeft: 10, paddingRight: 10, gap: 10, shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
   nowRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   nowThumb: { width: 54, height: 54, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
