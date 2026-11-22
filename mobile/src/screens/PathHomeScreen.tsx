@@ -388,12 +388,12 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     <View style={styles.container}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <View style={styles.head}>
-          <Pressable onPress={() => setIntroOpen(true)} style={{ flexShrink: 1 }} accessibilityRole="button" accessibilityHint={loc(level.story.title)}>
-            <Text style={styles.kicker}>
-              {level.id} · {t("Ünite {{n}}", { n: unit.number })}
-            </Text>
+          <Pressable onPress={() => setIntroOpen(true)} style={styles.headTitleRow} accessibilityRole="button" accessibilityHint={loc(level.story.title)}>
             <Text style={styles.title} numberOfLines={1}>
               {loc(unit.title)}
+            </Text>
+            <Text style={styles.kicker} numberOfLines={1}>
+              {level.id} · {t("Ünite {{n}}", { n: unit.number })}
             </Text>
           </Pressable>
           <View style={styles.headChips}>
@@ -595,40 +595,10 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
             />
           </FadeIn>
         </View>
-      ) : progress ? (
-        // Folded: a small pill on the right that always leads back to the open step.
-        <View pointerEvents="box-none" style={[styles.pillWrap, { bottom: barTop + 10 }]}>
-          <FadeIn key={`pill-${focused.step.id}`} from={10} duration={220}>
-            <Pressable
-              onPress={() => {
-                void haptics.light();
-                setCardOpen(true);
-              }}
-              style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={stepTitle(focused.step)}
-              accessibilityHint={t("Bölüm kartını aç")}
-            >
-              <View style={[styles.pillThumb, { backgroundColor: TINT[stepType(focused.step)].bg }]}>
-                <Image source={stepArt(focused) ?? mivoHomeImages.lessonGuide} style={styles.pillThumbImg} resizeMode="cover" />
-              </View>
-              <Text style={styles.pillText} numberOfLines={1}>
-                {isDone(progress, focused.step.id)
-                  ? t("Tekrarla")
-                  : stepType(focused.step) === 'scene'
-                    ? t("Konuş")
-                    : starsOf(progress, focused.step.id) > 0
-                      ? t("Devam et")
-                      : t("Başla")}
-              </Text>
-              <Ionicons name="chevron-up" size={16} color="#FFFFFF" />
-            </Pressable>
-          </FadeIn>
-        </View>
       ) : null}
 
       {hint ? (
-        <View pointerEvents="none" style={[styles.hintWrap, { bottom: barTop + (cardOpen ? 132 : 70) }]}>
+        <View pointerEvents="none" style={[styles.hintWrap, { bottom: barTop + (cardOpen ? 132 : 14) }]}>
           <FadeIn key={hint} from={8} duration={200}>
             <View style={styles.hint}>
               <Image source={mivoHomeImages.lessonGuide} style={styles.hintFace} resizeMode="contain" />
@@ -872,8 +842,11 @@ function TicketRow({
           accessibilityRole="button"
           accessibilityLabel={`${stepTitle(s)}. ${sub}`}
           accessibilityState={{ disabled: locked, selected: open }}
+          // The shadow sits on this outer view and the rounded clip on the inner one: on Android a single view with both
+          // elevation and overflow:hidden can draw blank.
           style={({ pressed }) => [styles.ticket, open && styles.ticketOpen, locked && styles.ticketLocked, pressed && !locked && styles.pressed]}
         >
+          <View style={styles.ticketClip}>
           <View style={styles.ticketBody}>
             <View style={[styles.ticketPic, { width: pic, height: pic, backgroundColor: locked ? C.art : TINT[type].bg }]}>
               <Image
@@ -911,6 +884,14 @@ function TicketRow({
               ) : null}
             </View>
           </View>
+          {stub !== 'next' ? (
+            // The perforation between ticket and stub, drawn as dots (a one-side dashed border is unreliable on Android).
+            <View pointerEvents="none" style={styles.perf}>
+              {Array.from({ length: 9 }, (_, k) => (
+                <View key={k} style={styles.perfDot} />
+              ))}
+            </View>
+          ) : null}
           {stub === 'next' ? (
             <Pressable
               onPress={onStart}
@@ -936,6 +917,7 @@ function TicketRow({
               <Ionicons name="lock-closed" size={17} color="#9A9AA0" />
             </View>
           )}
+          </View>
         </Pressable>
         {/* The torn edge: two half-moons cut out where the stub meets the ticket. */}
         <View pointerEvents="none" style={[styles.notch, { top: -9 }]} />
@@ -1075,13 +1057,14 @@ const shadow = {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.floor },
-  head: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, gap: 12 },
+  head: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
+  headTitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   kicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.6, color: C.muted },
-  title: { fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: C.ink, marginTop: 2 },
-  headChips: { flexDirection: 'row', gap: 6, marginBottom: 2 },
+  title: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: C.ink },
+  headChips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { fontFamily: fonts.headingBold, fontSize: 14, color: C.ink },
-  headCard: { marginHorizontal: 20, marginTop: 16, marginBottom: 4, backgroundColor: C.card, borderRadius: 16, padding: 16, gap: 10 },
+  headCard: { marginHorizontal: 20, marginTop: 14, marginBottom: 4, backgroundColor: C.card, borderRadius: 16, padding: 16, gap: 10 },
   bars: { flexDirection: 'row', gap: 4 },
   bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: C.ink },
@@ -1093,8 +1076,8 @@ const styles = StyleSheet.create({
   smallBtnText: { fontFamily: fonts.headingBold, fontSize: 14, color: C.ink },
 
   unitSepWrap: { alignItems: 'center', paddingTop: 18, gap: 0 },
-  proBadge: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', marginVertical: -10 },
-  proLottie: { width: 66, height: 66 },
+  proBadge: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginVertical: -6, marginLeft: -6 },
+  proLottie: { width: 58, height: 58 },
   unitSep: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 24 },
   unitSepLine: { flex: 1, height: 1, backgroundColor: C.line },
   unitSepText: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.4, color: C.muted, maxWidth: '70%' },
@@ -1113,7 +1096,10 @@ const styles = StyleSheet.create({
   stationUnitText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#9A9AA0' },
   unitKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1, color: C.muted, textTransform: 'uppercase' },
   unitTitle: { fontFamily: fonts.headingBold, fontSize: 18, letterSpacing: -0.3, color: C.ink },
-  ticket: { flex: 1, flexDirection: 'row', borderRadius: 20, backgroundColor: C.card, overflow: 'hidden', ...shadow },
+  ticket: { flex: 1, borderRadius: 20, backgroundColor: C.card, ...shadow },
+  ticketClip: { flex: 1, flexDirection: 'row', borderRadius: 20, overflow: 'hidden' },
+  perf: { width: 2, alignSelf: 'stretch', justifyContent: 'space-evenly', alignItems: 'center', backgroundColor: C.card },
+  perfDot: { width: 2, height: 5, borderRadius: 1, backgroundColor: '#E2DCD5' },
   ticketOpen: { borderWidth: 2, borderColor: C.ink, shadowOpacity: 0.12 },
   ticketLocked: { shadowOpacity: 0.03, elevation: 1 },
   ticketBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minWidth: 0 },
@@ -1122,8 +1108,8 @@ const styles = StyleSheet.create({
   ticketTitle: { fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: C.ink, letterSpacing: -0.2 },
   ticketTitleBig: { fontSize: 16, lineHeight: 20 },
   ticketSub: { fontFamily: fonts.bodyMedium, fontSize: 12, color: C.muted },
-  stub: { width: STUB_W, alignItems: 'center', justifyContent: 'center', gap: 6, borderLeftWidth: 2, borderStyle: 'dashed', borderLeftColor: '#E6E1DA' },
-  stubNext: { backgroundColor: C.ink, borderLeftColor: C.ink },
+  stub: { width: STUB_W, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  stubNext: { backgroundColor: C.ink },
   stubPlay: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   stubNextText: { fontFamily: fonts.headingBold, fontSize: 12, color: '#FFFFFF', maxWidth: STUB_W - 8 },
   stubDone: { backgroundColor: C.goldTint },
