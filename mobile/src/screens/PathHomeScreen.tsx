@@ -141,7 +141,8 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
       return;
     }
     pendingScroll.current = null;
-    scrollRef.current?.scrollTo({ y: Math.max(0, y - 40), animated });
+    // Keep the step before it in view too (the ticket above), so the line reads as a line, not a lone ticket.
+    scrollRef.current?.scrollTo({ y: Math.max(0, y - (TICKET_H + ROW_GAP + 24)), animated });
   };
 
   // Show new stars in the open card before moving on to the next step.
