@@ -1,6 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import type { ComponentType } from 'react';
-import { LayoutAnimation, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useEffect, useRef, type ComponentType } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '../i18n';
@@ -58,8 +58,6 @@ export function MainTabNavigator() {
                   });
 
                   if (!isFocused && !event.defaultPrevented) {
-                    // The black pill slides over to the new tab.
-                    LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.scaleXY));
                     navigation.navigate(route.name);
                   }
                 };
@@ -73,25 +71,7 @@ export function MainTabNavigator() {
                     accessibilityLabel={config.label}
                     style={({ pressed }) => [styles.tabItem, isFocused && styles.tabItemActive, pressed && styles.tabItemPressed]}
                   >
-                    {isFocused ? (
-                      // The open tab: a black pill with its icon (coloured fill, white line) and its name.
-                      <>
-                        <config.Icon fill={config.deep} ink="#FFFFFF" size={24} />
-                        <Text style={styles.tabLabelActive} numberOfLines={1}>
-                          {config.label}
-                        </Text>
-                      </>
-                    ) : (
-                      // The others: the icon on a soft tile in the tab's colour, the name always under it.
-                      <>
-                        <View style={[styles.tile, { backgroundColor: config.tint }]}>
-                          <config.Icon fill={config.deep} ink="#111111" size={22} />
-                        </View>
-                        <Text style={styles.tabLabel} numberOfLines={1}>
-                          {config.label}
-                        </Text>
-                      </>
-                    )}
+                    <TabTile config={config} focused={isFocused} />
                   </Pressable>
                 );
               })}
@@ -105,6 +85,34 @@ export function MainTabNavigator() {
       <Tab.Screen name="Vocab" component={VocabScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
+  );
+}
+
+/**
+ * One tab: its icon on a soft tile in the tab's colour and its name under it. The open tab's tile fills with the
+ * deeper colour (white icon), grows a little with a spring and its name turns bold ink.
+ */
+function TabTile({ config, focused }: { config: (typeof TAB_CONFIG)[keyof MainTabParamList]; focused: boolean }) {
+  const grow = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(grow, { toValue: focused ? 1 : 0, duration: 260, easing: Easing.out(Easing.back(2)), useNativeDriver: true }).start();
+  }, [focused, grow]);
+  return (
+    <>
+      <Animated.View
+        style={[
+          styles.tile,
+          { backgroundColor: focused ? config.deep : config.tint },
+          focused && [styles.tileOn, { shadowColor: config.deep }],
+          { transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }, { translateY: grow.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }] },
+        ]}
+      >
+        <config.Icon fill={focused ? 'rgba(255,255,255,0.35)' : config.deep} ink={focused ? '#FFFFFF' : '#111111'} size={22} />
+      </Animated.View>
+      <Text style={[styles.tabLabel, focused && styles.tabLabelOn]} numberOfLines={1}>
+        {config.label}
+      </Text>
+    </>
   );
 }
 
@@ -143,17 +151,10 @@ const styles = StyleSheet.create({
     gap: 4,
     borderRadius: 24,
   },
-  tabItemActive: {
-    flex: 1.45,
-    height: 54,
-    flexDirection: 'row',
-    gap: 8,
-    backgroundColor: '#111111',
-    paddingHorizontal: 10,
-  },
+  tabItemActive: {},
   tile: {
-    width: 44,
-    height: 34,
+    width: 46,
+    height: 36,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -163,11 +164,15 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#6B6B6B',
   },
-  tabLabelActive: {
-    flexShrink: 1,
+  tabLabelOn: {
     fontFamily: fonts.headingBold,
-    fontSize: 14,
-    color: '#FFFFFF',
+    color: '#111111',
+  },
+  tileOn: {
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   tabItemPressed: {
     transform: [{ scale: 0.95 }],
