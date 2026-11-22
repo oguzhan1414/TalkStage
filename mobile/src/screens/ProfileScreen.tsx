@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing.md, paddingTop: 6, paddingBottom: 10 },
   headerTitle: { fontFamily: fonts.headingBold, fontSize: 28, lineHeight: 34, color: colors.textHeading },
   // Room for the floating tab bar.
-  scroll: { paddingHorizontal: spacing.md, paddingBottom: 130, gap: 12 },
+  scroll: { paddingHorizontal: spacing.md, paddingBottom: 146, gap: 12 },
 
   vipWrap: { borderRadius: 20 },
   vip: { borderRadius: 20, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },

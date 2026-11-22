@@ -72,7 +72,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const { width: winW } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   /** The tab bar floats this high; the step card sits right above it. */
-  const barTop = Math.max(insets.bottom, 16) + 56;
+  const barTop = Math.max(insets.bottom, 16) + 72;
   const reducedMotion = useReducedMotion();
   const { progress, reload } = usePathProgress();
 

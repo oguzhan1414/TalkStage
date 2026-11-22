@@ -1689,7 +1689,7 @@ const styles = StyleSheet.create({
   shortcutSub: { fontFamily: fonts.bodyRegular, fontSize: 11, lineHeight: 14, color: VP.inkSoft, marginTop: 1 },
 
   // Dashboard fits one screen: hero, the chest, two rows of tiles; the tiles share what is left above the tab bar.
-  home: { flex: 1, paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: 100, gap: 12 },
+  home: { flex: 1, paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: 116, gap: 12 },
   grid: { flex: 1, gap: 12 },
   formTagWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   formTagNewRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

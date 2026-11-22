@@ -7,7 +7,7 @@ import { colors, radii, spacing, typography } from '../theme/tokens';
 
 // Keep in sync with the floating tab bar in navigation/MainTabNavigator.tsx
 // (a 64px pill floated `max(safe-area bottom, 16)` above the screen edge).
-const TAB_BAR_HEIGHT = 64;
+const TAB_BAR_HEIGHT = 72;
 const TAB_BAR_MIN_MARGIN = 16;
 const GAP_ABOVE_TAB_BAR = 14;
 

@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
   cinemaScrollContent: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-    paddingBottom: 110,
+    paddingBottom: 126,
   },
   container: {
     flex: 1,
