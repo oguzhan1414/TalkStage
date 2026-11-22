@@ -3956,5 +3956,14 @@
   "Mivo ile prova": "Rehearsal with Mivo",
   "Önceki bölüm bitince açılır": "Opens after the previous episode",
   "3 kısım tamam": "All 3 parts done",
-  "Sonraki ünite": "Next unit"
+  "Sonraki ünite": "Next unit",
+  "Daha doğal": "More natural",
+  "Dinliyorum… bitince dokun": "Listening… tap when you're done",
+  "Harika, doğru söyledin!": "Great, you said it right!",
+  "Konuşmak için dokun": "Tap to speak",
+  "Ne desem?": "What do I say?",
+  "Sohbet geçmişi": "Conversation so far",
+  "{{aiName}} bitince sıra sende": "Your turn when {{aiName}} is done",
+  "{{aiName}} düşünüyor": "{{aiName}} is thinking",
+  "{{aiName}} soruyor": "{{aiName}} asks"
 }

@@ -475,7 +475,7 @@ function ConfidenceWords({
   );
 }
 
-function TranscriptReviewCard({
+export function TranscriptReviewCard({
   pendingTranscript,
   pendingWords,
   pendingConfidence,
@@ -562,7 +562,7 @@ function TranscriptReviewCard({
 type TextPart = { quote: boolean; text: string };
 
 /** Splits Mivo's message into narration and the English lines she quotes ("..." or “...”). */
-function splitQuotes(text: string): TextPart[] {
+export function splitQuotes(text: string): TextPart[] {
   const parts: TextPart[] = [];
   const re = /["“]([^"“”]{2,}?)["”]/g;
   let last = 0;
@@ -834,7 +834,7 @@ export const voiceRoomStyles = StyleSheet.create({
   suggestionCardListenText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.brand },
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F5F5F7',
   },
   header: {
     flexDirection: 'row',

@@ -1,4 +1,5 @@
-import { VoiceRoomBanner, VoiceRoomControls, VoiceRoomThread, voiceRoomStyles, type DisplayBubble } from '../components/VoiceRoomUI';
+import { voiceRoomStyles, type DisplayBubble } from '../components/VoiceRoomUI';
+import { VoiceStage } from '../components/VoiceStage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -471,16 +472,6 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
         </View>
       ) : (
         <View style={styles.mainLayout}>
-          <VoiceRoomBanner
-            phase={turnPhase}
-            aiName={aiName}
-            aiRole={aiRole}
-            onReplay={voice.hasReplayableAudio ? voice.replayAiAudio : undefined}
-            timeWarning={timeWarning}
-            celebrate={sceneCompleteSummary != null}
-            messageCount={displayBubbles.length}
-          />
-
           {/* The room's language deal, until the first answer: Mivo explains in your language, you answer in English. */}
           {getLocale() !== 'en' && !turns.some((turn) => turn.role === 'user') ? (
             <View style={styles.langNote}>
@@ -527,11 +518,15 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
             </View>
           ) : null}
 
-          <VoiceRoomThread bubbles={displayBubbles} aiName={aiName} onWordPress={(word, sentence) => setWordSheet({ word, sentence })} onListen={pronounce} voice={voice} pronounce={pronounce} />
-
-          <View style={styles.bottomDock}>
-            <VoiceRoomControls voice={voice} aiName={aiName} pronounce={pronounce} />
-          </View>
+          <VoiceStage
+            voice={voice}
+            aiName={aiName}
+            bubbles={displayBubbles}
+            pronounce={pronounce}
+            onWordPress={(word, sentence) => setWordSheet({ word, sentence })}
+            celebrate={sceneCompleteSummary != null}
+            timeWarning={timeWarning}
+          />
         </View>
       )}
 

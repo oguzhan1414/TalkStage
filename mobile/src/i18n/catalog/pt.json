@@ -3979,5 +3979,14 @@
   "Mivo ile prova": "Ensaio com o Mivo",
   "Önceki bölüm bitince açılır": "Abre ao terminar o episódio anterior",
   "3 kısım tamam": "As 3 partes concluídas",
-  "Sonraki ünite": "Próxima unidade"
+  "Sonraki ünite": "Próxima unidade",
+  "Daha doğal": "Mais natural",
+  "Dinliyorum… bitince dokun": "Estou ouvindo… toque quando terminar",
+  "Harika, doğru söyledin!": "Ótimo, você disse certo!",
+  "Konuşmak için dokun": "Toque para falar",
+  "Ne desem?": "O que eu digo?",
+  "Sohbet geçmişi": "Histórico da conversa",
+  "{{aiName}} bitince sıra sende": "Sua vez quando {{aiName}} terminar",
+  "{{aiName}} düşünüyor": "{{aiName}} está pensando",
+  "{{aiName}} soruyor": "{{aiName}} pergunta"
 }

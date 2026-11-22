@@ -1,4 +1,5 @@
-import { VoiceRoomBanner, VoiceRoomControls, VoiceRoomThread, voiceRoomStyles, type DisplayBubble } from '../components/VoiceRoomUI';
+import { voiceRoomStyles, type DisplayBubble } from '../components/VoiceRoomUI';
+import { VoiceStage } from '../components/VoiceStage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -466,13 +467,6 @@ export function LiveConversationRoomScreen({ navigation, route }: LiveConversati
           {/* Turn-state banner — always visible, impossible to miss. The mic
               genuinely isn't transmitted outside "listening" (see
               useConversationSocket's handleBuffer), this just finally says so. */}
-          <VoiceRoomBanner
-            phase={turnPhase}
-            aiName={aiName}
-            aiRole={aiRole}
-            onReplay={voice.hasReplayableAudio ? voice.replayAiAudio : undefined}
-            timeWarning={voice.timeWarning}
-          />
 
           {/* Soft "you can wrap up now" nudge — the model judged the
               scenario's objectives meaningfully covered (backend Ek 32).
@@ -504,7 +498,6 @@ export function LiveConversationRoomScreen({ navigation, route }: LiveConversati
           {/* Chat Transcript — real chat-bubble thread instead of two
               separate "latest AI text" / "latest your text" boxes, so the
               conversation reads like a messaging app. */}
-          <VoiceRoomThread bubbles={displayBubbles} aiName={aiName} onWordPress={handleSaveWord} onListen={pronounce} voice={voice} pronounce={pronounce} />
 
           {/* Collapsible secondary info — situation, starter phrases, target
               vocab, live telemetry. All real and useful, but shown on demand
@@ -605,8 +598,10 @@ export function LiveConversationRoomScreen({ navigation, route }: LiveConversati
             </View>
           )}
 
-          {/* Pinned Bottom Audio Controller */}
-          <View style={styles.bottomDock}>
+          <VoiceStage voice={voice} aiName={aiName} bubbles={displayBubbles} pronounce={pronounce} onWordPress={handleSaveWord} timeWarning={voice.timeWarning} />
+
+          {/* Accolades float over the stage's mic dock */}
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 150, alignItems: 'center' }} pointerEvents="none">
             {/* Floating Accolade Spark Banner */}
             {activeAccolade && (
               <Animated.View
@@ -645,7 +640,6 @@ export function LiveConversationRoomScreen({ navigation, route }: LiveConversati
                 (onPressOut) land on the SAME component instance instead of
                 racing a remount between two separate buttons. Mic is only
                 ever actually on while held (turnPhase === 'recording'). */}
-            <VoiceRoomControls voice={voice} aiName={aiName} pronounce={pronounce} />
           </View>
         </View>
       )}
