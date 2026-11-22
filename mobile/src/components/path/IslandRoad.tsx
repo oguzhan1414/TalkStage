@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import { mivoHomeImages, mivoVoiceImages } from '../../assets/images';
 import { loc, stepTitle, stepType, type FlatStep, type PathUnit } from '../../data/path';
@@ -11,7 +11,8 @@ import { fonts } from '../../theme/tokens';
 
 /**
  * Today's road: each step a slightly tilted rounded-square tile standing on a small coloured island (peach when done,
- * lavender for the next one, grey when locked), the islands joined by footprints (gold behind the learner, grey ahead),
+ * a colour of its own from a small palette, grey when locked), the islands joined by a soft road (gold where the
+ * learner walked, sand ahead) that leaves under each title and arrives at the next tile,
  * faint Bristol figures in the background (clouds, balloons, birds, plants, waves, the bridge at a unit change), lots of
  * room around everything. The layout is computed, not measured, so the screen knows every position up front.
  */
@@ -19,19 +20,30 @@ import { fonts } from '../../theme/tokens';
 const INK = '#111111';
 const GOLD = '#F5A300';
 const MUTED = '#8A8A90';
-export const ROAD_TILE = 104;
-export const ROAD_TILE_BIG = 124;
-const ROW = 214;
-const COLS = [0.5, 0.26, 0.5, 0.74];
-const ISLAND: Record<IslandState, { top: string; edge: string }> = {
-  done: { top: '#FFE6D9', edge: '#F4C3AE' },
-  now: { top: '#ECE7FF', edge: '#CDBFFF' },
-  locked: { top: '#ECECF0', edge: '#DCDCE2' },
-  letter: { top: '#FFEDE4', edge: '#F6D2C2' },
-};
-type IslandState = 'done' | 'now' | 'locked' | 'letter';
+export const ROAD_TILE = 132;
+export const ROAD_TILE_BIG = 150;
+const ROW = 300;
+const COLS = [0.5, 0.3, 0.5, 0.7];
+/** Island colours: each step gets the next one (pink, sky, coral, mint, lavender, peach); locked ones are grey. */
+const PALETTE = [
+  { top: '#FFE1EC', edge: '#F2B6CC' },
+  { top: '#DDEEFF', edge: '#A9CFF2' },
+  { top: '#FFE0DA', edge: '#F2AC9F' },
+  { top: '#DDF4E7', edge: '#A6DABD' },
+  { top: '#ECE7FF', edge: '#CBBDFF' },
+  { top: '#FFE8D6', edge: '#F3C39F' },
+];
+const LOCKED_ISLAND = { top: '#ECECF0', edge: '#DCDCE2' };
+const LETTER_ISLAND = { top: '#FFEDE4', edge: '#F6D2C2' };
+type IslandColors = { top: string; edge: string };
+/** Island size under a tile, and where the road leaves (under the title and stars) and arrives (above the tile). */
+const islandR = (tile: number) => Math.round(tile * 0.47);
+const LEAVE_STEP = 26 + islandR(ROAD_TILE_BIG) * 0.62 + 14 + 70;
+const ARRIVE_STEP = ROAD_TILE_BIG / 2 + 10;
+const LEAVE_LETTER = 104;
+const ARRIVE_LETTER = 74;
 
-export type RoadPoint = { x: number; y: number; step: number };
+export type RoadPoint = { x: number; y: number; step: number; letter?: boolean };
 export type RoadItem =
   | { kind: 'step'; index: number; x: number; y: number }
   | { kind: 'letter'; index: number; x: number; y: number }
@@ -43,17 +55,17 @@ export function layoutRoad(steps: FlatStep[], width: number): RoadLayout {
   const items: RoadItem[] = [];
   const chain: RoadPoint[] = [];
   const top: Record<number, number> = {};
-  let y = 84;
+  let y = 96;
   steps.forEach((f, i) => {
     if (i > 0 && f.unit.id !== steps[i - 1].unit.id) {
-      y += 176;
+      y += 300;
       const lx = Math.round(width * 0.42);
       items.push({ kind: 'letter', index: i, x: lx, y });
-      chain.push({ x: lx, y, step: i });
-      y += 128;
+      chain.push({ x: lx, y, step: i, letter: true });
+      y += 150;
       items.push({ kind: 'ribbon', index: i, y });
       top[i] = y - 40;
-      y += 156;
+      y += 190;
     } else if (i > 0) {
       y += ROW;
     }
@@ -62,10 +74,10 @@ export function layoutRoad(steps: FlatStep[], width: number): RoadLayout {
     chain.push({ x, y, step: i });
     if (top[i] == null) top[i] = y - ROAD_TILE_BIG / 2 - 20;
   });
-  return { items, chain, height: y + 150, top };
+  return { items, chain, height: y + 190, top };
 }
 
-function blob(cx: number, cy: number, r: number, seed: number, sx = 1.25, sy = 0.62) {
+function blob(cx: number, cy: number, r: number, seed: number, sx = 1.15, sy = 0.62) {
   const n = 10;
   const pts: [number, number][] = [];
   for (let i = 0; i < n; i++) {
@@ -87,21 +99,16 @@ function blob(cx: number, cy: number, r: number, seed: number, sx = 1.25, sy = 0
 }
 
 /** A small island under a tile (or the letter), drawn in its own little canvas centred on (x, y). */
-export function IslandBase({ x, y, r, state, seed }: { x: number; y: number; r: number; state: IslandState; seed: number }) {
-  const w = Math.ceil(r * 1.25 * 1.2 * 2);
+export function IslandBase({ x, y, r, colors, seed }: { x: number; y: number; r: number; colors: IslandColors | 'letter'; seed: number }) {
+  const w = Math.ceil(r * 1.15 * 1.2 * 2);
   const h = Math.ceil(r * 0.62 * 1.2 * 2) + 12;
-  const { top, edge } = ISLAND[state];
+  const { top, edge } = colors === 'letter' ? LETTER_ISLAND : colors;
   return (
     <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: x - w / 2, top: y - h / 2 + 6 }}>
       <Path d={blob(w / 2, h / 2 + 3, r, seed)} fill={edge} />
       <Path d={blob(w / 2, h / 2 - 3, r, seed)} fill={top} />
     </Svg>
   );
-}
-
-function cubic(p: number[][], tt: number) {
-  const u = 1 - tt;
-  return [0, 1].map((k) => u * u * u * p[0][k] + 3 * u * u * tt * p[1][k] + 3 * u * tt * tt * p[2][k] + tt * tt * tt * p[3][k]);
 }
 
 /** One faint figure in the empty side of a gap: cloud, balloon, plant, waves, birds or a sparkle. */
@@ -143,43 +150,25 @@ function Decor({ kind, x, y }: { kind: number; x: number; y: number }) {
   }
 }
 
-/** The way from one island to the next: footprints (gold if the learner walked it) and one faint figure beside it. */
+/**
+ * The way from one island to the next: a soft road with a dashed white middle line, gold where the learner walked and
+ * sand ahead. It leaves under the title and stars and arrives just above the next tile, so it never runs through text.
+ * One faint figure sits in the empty side of the gap.
+ */
 export function RoadGap({ from, to, gold, seed, width }: { from: RoadPoint; to: RoadPoint; gold: boolean; seed: number; width: number }) {
   const h = to.y - from.y;
-  const a = [from.x, 0];
-  const b = [to.x, h];
-  const pts = [a, [a[0], h * 0.5], [b[0], h * 0.5], b];
-  const prints: { x: number; y: number; deg: number }[] = [];
-  let prev = cubic(pts, 0);
-  let acc = 0;
-  let side = 1;
-  for (let i = 1; i <= 160; i++) {
-    const p = cubic(pts, i / 160);
-    acc += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
-    if (acc >= 20) {
-      acc = 0;
-      const nearA = Math.hypot(p[0] - a[0], p[1] - a[1]);
-      const nearB = Math.hypot(p[0] - b[0], p[1] - b[1]);
-      if (nearA > 92 && nearB > 92) {
-        const ang = Math.atan2(p[1] - prev[1], p[0] - prev[0]);
-        prints.push({ x: p[0] - Math.sin(ang) * 7 * side, y: p[1] + Math.cos(ang) * 7 * side, deg: (ang * 180) / Math.PI + 90 });
-        side = -side;
-      }
-    }
-    prev = p;
-  }
+  const ay = from.letter ? LEAVE_LETTER : LEAVE_STEP;
+  const by = h - (to.letter ? ARRIVE_LETTER : ARRIVE_STEP);
+  const mid = (ay + by) / 2;
+  const d = `M ${from.x} ${ay} C ${from.x} ${mid}, ${to.x} ${mid}, ${to.x} ${by}`;
   const midX = (from.x + to.x) / 2;
-  const decoX = midX < width / 2 ? width - 36 : 36;
-  const col = gold ? GOLD : '#C6C6CD';
+  const decoX = midX < width / 2 ? width - 34 : 34;
   return (
     <Svg pointerEvents="none" width={width} height={h} style={{ position: 'absolute', left: 0, top: from.y }}>
-      <Decor kind={seed % 6} x={decoX} y={h * 0.5} />
-      {prints.map((p, k) => (
-        <G key={k} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.deg.toFixed(1)})`}>
-          <Ellipse cx={0} cy={1.5} rx={4.2} ry={6} fill={col} />
-          <Circle cx={0} cy={-7} r={2.5} fill={col} />
-        </G>
-      ))}
+      <Decor kind={seed % 6} x={decoX} y={mid} />
+      <Path d={d} fill="none" stroke={gold ? '#F3C66B' : '#E3DAD0'} strokeWidth={22} strokeLinecap="round" />
+      <Path d={d} fill="none" stroke={gold ? '#FFE3A3' : '#EFE8E0'} strokeWidth={16} strokeLinecap="round" />
+      <Path d={d} fill="none" stroke="#FFFFFF" strokeWidth={3} strokeDasharray="9 11" strokeLinecap="round" opacity={0.95} />
     </Svg>
   );
 }
@@ -207,7 +196,7 @@ export function RoadRibbon({ unit, y, width }: { unit: PathUnit; y: number; widt
 }
 
 /** The next step's tile breathes: a soft lavender halo behind it. */
-function Halo({ size, still, rotate }: { size: number; still: boolean; rotate: string }) {
+function Halo({ size, still, rotate, color }: { size: number; still: boolean; rotate: string; color: string }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (still) return;
@@ -230,7 +219,7 @@ function Halo({ size, still, rotate }: { size: number; still: boolean; rotate: s
         width: size + 32,
         height: size + 32,
         borderRadius: 44,
-        backgroundColor: 'rgba(205,191,255,0.45)',
+        backgroundColor: color,
         opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
         transform: [{ rotate }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.06] }) }],
       }}
@@ -277,24 +266,24 @@ export function StepIsland({
   const big = isNext || open;
   const size = big ? ROAD_TILE_BIG : ROAD_TILE;
   const inner = size - 12;
-  const r = big ? 66 : 58;
+  const r = islandR(size);
+  const colors = locked ? LOCKED_ISLAND : PALETTE[f.index % PALETTE.length];
   const rotate = f.index % 2 ? '-3deg' : '3deg';
-  const state: IslandState = locked ? 'locked' : isNext ? 'now' : 'done';
   const edge = open || (isNext && !locked);
   return (
     <>
-      <IslandBase x={x} y={y + 26} r={r} state={state} seed={f.index * 1.7} />
+      <IslandBase x={x} y={y + 26} r={r} colors={colors} seed={f.index * 1.7} />
       <View style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, transform: [{ rotate }] }}>
-        {isNext && !locked ? <Halo size={size} still={still} rotate="0deg" /> : null}
+        {isNext && !locked ? <Halo size={size} still={still} rotate="0deg" color={colors.edge} /> : null}
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={`${stepTitle(s)}. ${t("{{n}} / 3 yıldız", { n: stars })}`}
           accessibilityState={{ disabled: locked, selected: open }}
           // Shadow on this view, rounded clip on the inner one (Android can draw a view with both blank).
-          style={({ pressed }) => [styles.tile, { borderRadius: big ? 36 : 32 }, edge && styles.tileEdge, pressed && !locked && styles.pressed]}
+          style={({ pressed }) => [styles.tile, { borderRadius: big ? 40 : 36 }, edge && styles.tileEdge, pressed && !locked && styles.pressed]}
         >
-          <View style={[styles.tileClip, { width: inner, height: inner, borderRadius: big ? 30 : 26, backgroundColor: locked ? '#ECEEF2' : '#FFF0EA' }]}>
+          <View style={[styles.tileClip, { width: inner, height: inner, borderRadius: big ? 33 : 30, backgroundColor: locked ? '#ECEEF2' : '#FFF0EA' }]}>
             <Image
               source={art ?? fallback}
               blurRadius={locked && art ? 7 : 0}
@@ -363,8 +352,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   goText: { fontFamily: fonts.headingBold, fontSize: 12, color: '#FFFFFF', maxWidth: 90 },
-  title: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 18, color: INK, textAlign: 'center' },
-  titleBig: { fontFamily: fonts.headingBold, fontSize: 15 },
+  title: { fontFamily: fonts.headingSemiBold, fontSize: 15, lineHeight: 19, color: INK, textAlign: 'center' },
+  titleBig: { fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20 },
   pressed: { transform: [{ scale: 0.97 }] },
   ribbon: {
     height: 36,

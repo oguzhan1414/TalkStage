@@ -454,7 +454,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                   const state = !finished ? 'locked' : readLetters.has(done.id) ? 'read' : 'ready';
                   return (
                     <View key={`letter-${item.index}`} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-                      <IslandBase x={item.x} y={item.y + 34} r={46} state="letter" seed={item.index} />
+                      <IslandBase x={item.x} y={item.y + 34} r={46} colors="letter" seed={item.index} />
                       <View style={{ position: 'absolute', left: item.x - 90, width: 180, top: item.y - 66, alignItems: 'center' }}>
                         <LetterNode
                           state={state}
