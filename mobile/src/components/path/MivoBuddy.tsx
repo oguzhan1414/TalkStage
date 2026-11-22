@@ -10,7 +10,7 @@ export type BuddyMood = 'idle' | 'wave' | 'cheer';
 
 export const BUDDY_W = 84;
 export const BUDDY_H = 112;
-const BUBBLE_W = 168;
+const BUBBLE_W = 210;
 
 const POSES: Record<BuddyMood, number> = {
   idle: mivoImages.idle,
@@ -133,7 +133,9 @@ export function MivoBuddy({
           },
         ]}
       >
-        <Text style={styles.bubbleText}>{line ?? ''}</Text>
+        <Text style={styles.bubbleText} numberOfLines={4}>
+          {line ?? ''}
+        </Text>
         <View style={[styles.bubbleTail, { left: BUBBLE_W / 2 - 6 - shift }]} />
       </Animated.View>
       <Pressable onPress={tap} hitSlop={6} accessibilityRole="button" accessibilityLabel={t("Mivo")}>

@@ -5,11 +5,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { mivoHomeImages, mivoVoiceImages } from '../assets/images';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
+import { FadeIn } from '../components/path/anim';
 import { BUDDY_H, BUDDY_W, MivoBuddy, type BuddyMood } from '../components/path/MivoBuddy';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
@@ -46,6 +47,8 @@ const C = {
 };
 const NODE = 140;
 const NODE_NOW = 164;
+/** Room around the picture for the three-part ring (one arc per part). */
+const RING_PAD = 10;
 const CARD_STAR = 32;
 const CARD_STAR_SLOT = 44;
 /** A little colour per step type: the picture's edge and backing, and the soft glow behind the open step. */
@@ -70,6 +73,9 @@ type StarAward = { id: string; key: number; from: number; to: number };
 export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>) {
   const { transitionTo } = useMivoTransition();
   const { width: winW } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  /** The tab bar floats this high; the step card sits right above it. */
+  const barTop = Math.max(insets.bottom, 16) + 56;
   const reducedMotion = useReducedMotion();
   const { progress, reload } = usePathProgress();
 
@@ -380,7 +386,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     const top = nodeY.current[i];
     const off = nodeOff.current[i];
     if (top == null || off == null) return null;
-    const ring = i === selected ? NODE_NOW + 16 : NODE + 10;
+    const ring = (i === selected ? NODE_NOW : NODE) + RING_PAD * 2;
     const blockW = 230;
     const cx = Math.max(8, Math.min(winW - blockW - 8, colX(i) - blockW / 2)) + blockW / 2;
     const onRight = cx <= winW / 2 + 1;
@@ -391,7 +397,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const tapBuddy = () => {
     void haptics.light();
     playSfx('tap');
-    const lines = [t("Hadi, sıradaki bölüm seni bekliyor!"), t("Buradayım, birlikte devam edelim."), t("Bugün bir bölüm daha bitirelim mi?")];
+    const lines = [mivoSays(focused), mivoSays(focused), t("Hadi, sıradaki bölüm seni bekliyor!"), t("Buradayım, birlikte devam edelim.")];
     if (profile?.streak_count) lines.push(t("{{n}} günlük seri, harikasın!", { n: profile.streak_count }));
     if (goalDone) lines.push(t("Bugünkü hedefin tamam!"));
     buddyMoment('wave', lines[Math.floor(Math.random() * lines.length)], 1600);
@@ -491,7 +497,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         )}
 
         <View style={{ flex: 1 }}>
-          <ScrollView ref={scrollRef} contentContainerStyle={{ paddingTop: 8, paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
+          <ScrollView ref={scrollRef} contentContainerStyle={{ paddingTop: 8, paddingBottom: barTop + 150 }} showsVerticalScrollIndicator={false}>
             {steps.map((f, i) => {
               const prevX = i > 0 ? colX(i - 1) : colX(i);
               const x = colX(i);
@@ -532,6 +538,8 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                       winW={winW}
                       progress={progress}
                       open={i === selected}
+                      isNext={i === current.index}
+                      award={celebrate?.id === f.step.id ? celebrate : null}
                       locked={f.step.kind === 'soon' || i > current.index}
                       onPress={() => {
                         if (f.step.kind === 'soon' || i > current.index) {
@@ -547,27 +555,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                       }}
                     />
                   </View>
-                  {i === selected ? (
-                    <StepCard
-                      f={f}
-                      x={x}
-                      progress={progress}
-                      award={celebrate?.id === f.step.id ? celebrate : null}
-                      locked={f.step.kind === 'soon' || i > current.index}
-                      proLock={isPro === false && f.step.kind === 'scene' && f.unit.number !== 1}
-                      onOpen={() => {
-                        cancelAdvance();
-                        setCelebrate(null);
-                        openStep(f.step);
-                      }}
-                      mivo={mivoSays(f)}
-                      onGuide={() => navigation.navigate('PathGuide', { stepId: f.step.id })}
-                      onSkip={async () => {
-                        await skipStep(f.step.id);
-                        reload();
-                      }}
-                    />
-                  ) : null}
                 </View>
               );
             })}
@@ -575,9 +562,32 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
               <MivoBuddy x={buddy.x} y={buddy.y} mood={buddyMood} line={buddyLine} still={!!reducedMotion} screenW={winW} onPress={tapBuddy} />
             ) : null}
           </ScrollView>
-          <LinearGradient pointerEvents="none" colors={['rgba(245,245,247,0)', C.floor]} locations={[0, 0.7]} style={styles.bottomFade} />
+          <LinearGradient pointerEvents="none" colors={['rgba(245,245,247,0)', C.floor]} locations={[0, 0.55]} style={[styles.bottomFade, { height: barTop + 150 }]} />
         </View>
       </SafeAreaView>
+
+      {progress ? (
+        <View pointerEvents="box-none" style={[styles.nowWrap, { bottom: barTop + 10 }]}>
+          <FadeIn key={focused.step.id} from={12} duration={260}>
+            <NowCard
+              f={focused}
+              progress={progress}
+              locked={focused.step.kind === 'soon' || focused.index > current.index}
+              proLock={isPro === false && focused.step.kind === 'scene' && focused.unit.number !== 1}
+              onOpen={() => {
+                cancelAdvance();
+                setCelebrate(null);
+                openStep(focused.step);
+              }}
+              onGuide={() => navigation.navigate('PathGuide', { stepId: focused.step.id })}
+              onSkip={async () => {
+                await skipStep(focused.step.id);
+                reload();
+              }}
+            />
+          </FadeIn>
+        </View>
+      ) : null}
 
       <StoryIntroSheet
         level={level}
@@ -613,12 +623,43 @@ function Stars({ n, size, award }: { n: number; size: number; award?: StarAward 
 }
 
 /** One step on the road: its round picture, title and stars, centred on its column. */
+/** The step's progress around its picture: one arc per part, gold when earned, ink for the part that comes next. */
+function PartRing({ size, stars, next, locked, thick }: { size: number; stars: number; next: number | null; locked: boolean; thick: boolean }) {
+  const stroke = thick ? 7 : 5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const gap = 14;
+  const arc = c / 3 - gap;
+  return (
+    <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
+      {[0, 1, 2].map((k) => (
+        <Circle
+          key={k}
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={locked ? '#E6E6EA' : k < stars ? C.gold : k === next ? C.ink : '#DCDCE1'}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${arc} ${c}`}
+          rotation={-90 + ((gap / 2) / c) * 360 + k * 120}
+          origin={`${size / 2}, ${size / 2}`}
+        />
+      ))}
+    </Svg>
+  );
+}
+
+/** One step on the road: its round picture in the three-part ring, its title and stars, centred on its column. */
 function StepNode({
   f,
   x,
   winW,
   progress,
   open,
+  isNext,
+  award,
   locked,
   onPress,
 }: {
@@ -627,6 +668,9 @@ function StepNode({
   winW: number;
   progress: PathProgress | null;
   open: boolean;
+  /** The learner's next step: the ring shows the part that comes next. */
+  isNext: boolean;
+  award: StarAward | null;
   locked: boolean;
   onPress: () => void;
 }) {
@@ -634,26 +678,22 @@ function StepNode({
   const art = stepArt(f);
   const stars = progress ? Math.min(3, starsOf(progress, s.id)) : 0;
   const size = open ? NODE_NOW : NODE;
-  /** White edge (4) around the picture; the open step adds a black ring (3) outside it. */
-  const ring = size + (open ? 16 : 10);
+  const ring = size + RING_PAD * 2;
   const blockW = 230;
   const tint = TINT[stepType(s)];
   const left = Math.max(8, Math.min(winW - blockW - 8, x - blockW / 2));
   const fallback = stepType(s) === 'scene' ? mivoVoiceImages.speak : mivoHomeImages.lessonGuide;
   return (
     <View style={{ width: blockW, marginLeft: left, alignItems: 'center', gap: 8 }}>
-      {open ? <View pointerEvents="none" style={[styles.glow, { backgroundColor: tint.bg, left: (blockW - ring - 48) / 2, width: ring + 48, height: ring + 48, borderRadius: (ring + 48) / 2 }]} /> : null}
+      {open ? <View pointerEvents="none" style={[styles.glow, { backgroundColor: tint.bg, left: (blockW - ring - 40) / 2, width: ring + 40, height: ring + 40, borderRadius: (ring + 40) / 2 }]} /> : null}
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={stepTitle(s)}
+        accessibilityLabel={`${stepTitle(s)}. ${t("{{n}} / 3 yıldız", { n: stars })}`}
         accessibilityState={{ disabled: locked, selected: open }}
-        style={({ pressed }) => [
-          open ? styles.nodeRingNow : styles.nodeRing,
-          { width: ring, height: ring, borderRadius: ring / 2, backgroundColor: locked ? '#E9E9EC' : tint.edge },
-          pressed && !locked && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.nodeRing, open && styles.nodeRingNow, { width: ring, height: ring, borderRadius: ring / 2 }, pressed && !locked && styles.pressed]}
       >
+        <PartRing size={ring} stars={stars} next={isNext && !locked && stars < 3 ? stars : null} locked={locked} thick={open} />
         <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: locked ? C.art : tint.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Image
             source={art ?? fallback}
@@ -667,53 +707,52 @@ function StepNode({
           ) : null}
         </View>
       </Pressable>
-      {!open ? (
-        <>
-          <Text style={[styles.nodeTitle, locked && { color: C.muted }]} numberOfLines={2}>
-            {stepTitle(s)}
-          </Text>
-          {!locked ? <Stars n={stars} size={23} /> : null}
-        </>
-      ) : null}
+      <Text style={[styles.nodeTitle, open && styles.nodeTitleOpen, locked && { color: C.muted }]} numberOfLines={2}>
+        {stepTitle(s)}
+      </Text>
+      {!locked ? <Stars n={stars} size={23} award={award} /> : null}
     </View>
   );
 }
 
 /** The open step's card under its picture: the step, its parts as a starred stepper, one button. */
-function StepCard({
+/**
+ * The open step's card, floating right above the tab bar (like a music app's mini player): picture, what comes
+ * next, one button, and the three parts as a thin line. Picking another step on the road swaps it.
+ */
+function NowCard({
   f,
-  x,
   progress,
-  award,
   locked,
   proLock,
   onOpen,
-  mivo,
   onGuide,
   onSkip,
 }: {
   f: FlatStep;
-  x: number;
-  progress: PathProgress | null;
-  award: StarAward | null;
+  progress: PathProgress;
   locked: boolean;
   proLock: boolean;
   onOpen: () => void;
-  /** Mivo's report on this step. */
-  mivo: string;
   onGuide: () => void;
   onSkip: () => void;
 }) {
   const s = f.step;
   const type = stepType(s);
   const soon = s.kind === 'soon';
-  const stars = progress ? Math.min(3, starsOf(progress, s.id)) : 0;
-  const done = progress ? isDone(progress, s.id) : false;
-  const passed = progress ? isPassed(progress, s.id) : false;
+  const stars = Math.min(3, starsOf(progress, s.id));
+  const done = isDone(progress, s.id);
+  const passed = isPassed(progress, s.id);
   const parts = PART_NAMES();
-  const kicker =
-    s.kind === 'reading'
-      ? `${t("Bölüm {{n}}", { n: s.episode.number })} · ${t("~{{n}} dk", { n: s.episode.minutes })}`
+  const nextPart = Math.min(stars, 2);
+  const art = stepArt(f);
+  const fallback = type === 'scene' ? mivoVoiceImages.speak : mivoHomeImages.lessonGuide;
+  const kicker = locked
+    ? t("Kilitli")
+    : s.kind === 'reading'
+      ? done
+        ? `${t("Bölüm {{n}}", { n: s.episode.number })} · ${t("{{n}} / 3 yıldız", { n: stars })}`
+        : `${t("Bölüm {{n}}", { n: s.episode.number })} · ${parts[nextPart]} · ${t("~{{n}} dk", { n: s.episode.minutes })}`
       : s.kind === 'vocab'
         ? t("{{n}} kelime", { n: s.words.length })
         : type === 'scene'
@@ -721,7 +760,6 @@ function StepCard({
           : s.kind === 'soon' && s.grammar
             ? loc(s.grammar)
             : '';
-  const nextPart = Math.min(stars, 2);
   const cta = soon
     ? t("Yakında")
     : locked
@@ -732,97 +770,61 @@ function StepCard({
           : t("Konuş")
         : done
           ? t("Tekrarla")
-          : s.kind === 'reading' && stars > 0
-            ? t("Devam et · {{part}}", { part: parts[nextPart] })
-            : stars > 0
-              ? t("Devam et")
-              : t("Başla");
+          : stars > 0
+            ? t("Devam et")
+            : t("Başla");
   const replay = done && !locked && !proLock;
-  const pointerLeft = Math.max(24, x - 20 - 7);
-  const starCountLabel = t("{{n}} / 3 yıldız", { n: stars });
+  const off = locked || soon;
 
   return (
-    <View style={styles.card}>
-      <View style={[styles.pointer, { left: pointerLeft }]} />
-      <View style={{ alignItems: 'center', gap: 4 }}>
-        {kicker ? (
-          <Text style={styles.cardKicker} numberOfLines={1}>
-            {kicker}
-          </Text>
-        ) : null}
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {stepTitle(s)}
-        </Text>
-      </View>
-
-      {s.kind === 'reading' ? (
-        <View style={styles.stepper} accessible accessibilityLabel={done ? starCountLabel : `${starCountLabel}. ${parts[nextPart]}`}>
-          {parts.map((name, k) => {
-            const got = k < stars;
-            const now = !done && k === nextPart;
-            return (
-              <View key={name} style={{ flexDirection: 'row', flex: 1, alignItems: 'flex-start' }}>
-                {k > 0 ? <View style={[styles.stepLink, { backgroundColor: k <= stars ? C.ink : C.line }]} /> : null}
-                <View style={styles.stepItem}>
-                  <View style={[styles.stepDot, got ? styles.stepDotGot : now ? styles.stepDotNow : styles.stepDotTodo]}>
-                    <View style={styles.stepStar}>
-                      <AwardSlot index={k} earned={got} active={now} size={CARD_STAR} award={award} smiling={k === 2 && stars === 3} />
-                    </View>
-                  </View>
-                  <Text style={[styles.stepName, now && { fontFamily: fonts.headingBold }, !got && !now && { color: C.muted }]} numberOfLines={1}>
-                    {name}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
+    <View style={styles.now}>
+      <View style={styles.nowRow}>
+        <View style={[styles.nowThumb, { backgroundColor: TINT[type].bg }]}>
+          <Image source={art ?? fallback} style={art ? styles.nowThumbImg : styles.nowThumbFallback} resizeMode={art ? 'cover' : 'contain'} />
         </View>
-      ) : !locked && !soon ? (
-        <View style={{ alignItems: 'center' }}>
-          <Stars n={stars} size={28} award={award} />
-        </View>
-      ) : null}
-
-      {!locked && !soon ? (
-        // Mivo's report: the story so far or today's state, and the way into the guide.
-        <Pressable onPress={onGuide} style={({ pressed }) => [styles.mivoRow, pressed && styles.pressed]} accessibilityRole="button" accessibilityHint={s.kind === 'reading' ? t("Bölüm rehberini aç") : t("Ünite rehberini aç")}>
-          <Image source={mivoHomeImages.fab} style={styles.mivoFace} resizeMode="cover" />
-          <View style={[styles.mivoBubble, { backgroundColor: TINT[type].bg }]}>
-            <View style={[styles.mivoTail, { backgroundColor: TINT[type].bg }]} />
-            <Text style={styles.mivoText} numberOfLines={3}>
-              {mivo}
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          {kicker ? (
+            <Text style={styles.nowKicker} numberOfLines={1}>
+              {kicker}
             </Text>
-            <View style={styles.mivoLink}>
-              <Text style={styles.mivoLinkText}>{s.kind === 'reading' ? t("Bölüm rehberini aç") : t("Ünite rehberini aç")}</Text>
-              <Ionicons name="arrow-forward" size={13} color={C.ink} />
-            </View>
-          </View>
-        </Pressable>
-      ) : null}
-
-      <Pressable
-        onPress={onOpen}
-        disabled={locked || soon}
-        style={({ pressed }) => [styles.cta, replay && styles.ctaReplay, (locked || soon) && styles.ctaOff, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={cta}
-      >
-        {proLock ? <Ionicons name="lock-closed" size={15} color="#FFFFFF" /> : null}
-        <Text style={[styles.ctaText, replay && { color: C.ink }, (locked || soon) && { color: C.muted }]} numberOfLines={1}>
-          {cta}
-        </Text>
-      </Pressable>
-
-      {type === 'scene' && !locked && !passed ? (
-      <View style={styles.cardLinks}>
-        {type === 'scene' && !locked && !passed ? (
-          // The rehearsal is optional: the learner can go on reading without speaking.
-          <Pressable onPress={onSkip} hitSlop={8} style={styles.linkBtn} accessibilityRole="button" accessibilityLabel={t("Şimdilik geç, okumaya devam et")}>
-            <Text style={styles.linkText}>{t("Şimdilik geç")}</Text>
-            <Ionicons name="play-skip-forward" size={13} color={C.muted} />
+          ) : null}
+          <Text style={styles.nowTitle} numberOfLines={1}>
+            {stepTitle(s)}
+          </Text>
+        </View>
+        {!off ? (
+          <Pressable onPress={onGuide} hitSlop={6} style={({ pressed }) => [styles.nowGuide, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={s.kind === 'reading' ? t("Bölüm rehberini aç") : t("Ünite rehberini aç")}>
+            <Ionicons name="book-outline" size={18} color={C.ink} />
           </Pressable>
         ) : null}
+        <Pressable
+          onPress={onOpen}
+          disabled={off}
+          style={({ pressed }) => [styles.nowCta, replay && styles.nowCtaReplay, off && styles.nowCtaOff, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={cta}
+        >
+          <Ionicons name={proLock ? 'lock-closed' : off ? 'lock-closed' : replay ? 'refresh' : type === 'scene' ? 'mic' : 'play'} size={14} color={replay || off ? C.ink : '#FFFFFF'} />
+          <Text style={[styles.nowCtaText, (replay || off) && { color: off ? C.muted : C.ink }]} numberOfLines={1}>
+            {cta}
+          </Text>
+        </Pressable>
       </View>
+      {!off ? (
+        <View style={styles.nowFoot}>
+          <View style={styles.nowParts}>
+            {[0, 1, 2].map((k) => (
+              <View key={k} style={[styles.nowPart, { backgroundColor: k < stars ? C.gold : k === nextPart && !done ? C.ink : C.line }]} />
+            ))}
+          </View>
+          {type === 'scene' && !passed ? (
+            // The rehearsal is optional: the learner can go on reading without speaking.
+            <Pressable onPress={onSkip} hitSlop={8} style={styles.linkBtn} accessibilityRole="button" accessibilityLabel={t("Şimdilik geç, okumaya devam et")}>
+              <Text style={styles.linkText}>{t("Şimdilik geç")}</Text>
+              <Ionicons name="play-skip-forward" size={12} color={C.muted} />
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -861,9 +863,10 @@ const styles = StyleSheet.create({
 
   glow: { position: 'absolute', top: -24 },
   nodeRing: { alignItems: 'center', justifyContent: 'center' },
-  nodeRingNow: { borderWidth: 3, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', ...shadow, shadowOpacity: 0.14 },
+  nodeRingNow: { backgroundColor: C.card, ...shadow, shadowOpacity: 0.12 },
   lock: { position: 'absolute', width: 28, height: 28, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   nodeTitle: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 18, color: C.ink, textAlign: 'center' },
+  nodeTitleOpen: { fontFamily: fonts.headingBold, fontSize: 15 },
   starRow: { flexDirection: 'row', gap: 5 },
 
   card: { marginHorizontal: 20, marginTop: 16, backgroundColor: C.card, borderRadius: 20, padding: 16, gap: 16, ...shadow },
@@ -895,4 +898,20 @@ const styles = StyleSheet.create({
   linkText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: C.muted },
   pressed: { transform: [{ scale: 0.97 }] },
   bottomFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 },
+  nowWrap: { position: 'absolute', left: 14, right: 14 },
+  now: { backgroundColor: C.card, borderRadius: 24, paddingVertical: 10, paddingLeft: 10, paddingRight: 10, gap: 10, shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  nowRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  nowThumb: { width: 54, height: 54, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  nowThumbImg: { width: 54, height: 54 },
+  nowThumbFallback: { width: 40, height: 40 },
+  nowKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 0.6, color: C.muted, textTransform: 'uppercase' },
+  nowTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: C.ink },
+  nowGuide: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.floor, alignItems: 'center', justifyContent: 'center' },
+  nowCta: { height: 44, borderRadius: 22, backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, maxWidth: 150 },
+  nowCtaReplay: { backgroundColor: C.floor },
+  nowCtaOff: { backgroundColor: C.floor },
+  nowCtaText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
+  nowFoot: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
+  nowParts: { flex: 1, flexDirection: 'row', gap: 4 },
+  nowPart: { flex: 1, height: 4, borderRadius: 2 },
 });
