@@ -4081,5 +4081,11 @@
   "{{n}} · etiketlerin": "{{n}} · tus etiquetas",
   "← sola kaydır: tekrar · sağa kaydır: bildim →": "← desliza a la izquierda: repetir · a la derecha: la sabía →",
   "Gruplar": "Grupos",
-  "Kelimelerin yüklenemedi": "No se pudieron cargar tus palabras"
+  "Kelimelerin yüklenemedi": "No se pudieron cargar tus palabras",
+  "Anlamı (isteğe bağlı)": "Significado (opcional)",
+  "Daha fazla: seviye, tür, cümle, etiket": "Más: nivel, tipo, frase, etiquetas",
+  "Yükleniyor…": "Cargando…",
+  "Zorlandıkların": "Las difíciles",
+  "Örnek cümle (isteğe bağlı)": "Frase de ejemplo (opcional)",
+  "İngilizce kelime veya kalıp": "Palabra o frase en inglés"
 }

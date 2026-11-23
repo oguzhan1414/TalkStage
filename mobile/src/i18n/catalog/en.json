@@ -4058,5 +4058,11 @@
   "{{n}} · etiketlerin": "{{n}} · your tags",
   "← sola kaydır: tekrar · sağa kaydır: bildim →": "← swipe left: again · swipe right: knew it →",
   "Gruplar": "Groups",
-  "Kelimelerin yüklenemedi": "Your words could not be loaded"
+  "Kelimelerin yüklenemedi": "Your words could not be loaded",
+  "Anlamı (isteğe bağlı)": "Meaning (optional)",
+  "Daha fazla: seviye, tür, cümle, etiket": "More: level, kind, sentence, tags",
+  "Yükleniyor…": "Loading…",
+  "Zorlandıkların": "Your hard ones",
+  "Örnek cümle (isteğe bağlı)": "Example sentence (optional)",
+  "İngilizce kelime veya kalıp": "English word or phrase"
 }

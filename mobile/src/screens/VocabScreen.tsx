@@ -215,6 +215,8 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
   const [formLevel, setFormLevel] = useState<string>('A2');
   const [isSaving, setIsSaving] = useState(false);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
+  /** The add sheet shows the word and its meaning; level, kind, a sentence and tags fold under "Daha fazla". */
+  const [formMore, setFormMore] = useState(false);
   // Errors are shown inside the form (a toast would sit behind the modal and nobody would see it).
   const [termError, setTermError] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -379,6 +381,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
     setNewTagDraft('');
     setTermError(false);
     setFormError(null);
+    setFormMore(false);
     setModalVisible(true);
   };
 
@@ -404,6 +407,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
     setNewTagDraft('');
     setTermError(false);
     setFormError(null);
+    setFormMore(Boolean(card.example_sentence || (card.tags ?? []).length));
     setModalVisible(true);
   };
 
@@ -710,6 +714,28 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
         </View>
       </View>
 
+      {/* Sandığım: all saved words, a slim card on top (search, tags, groups inside) */}
+      <Pressable
+        onPress={() => {
+          setChestTab('all');
+          setMode('collection');
+        }}
+        style={({ pressed }) => [styles.v2ChestCard, pressed && { transform: [{ scale: 0.99 }] }]}
+        accessibilityRole="button"
+        accessibilityLabel={t("Sandığım")}
+      >
+        <Image source={vocabArt.emptyChest} style={styles.v2ChestArt} resizeMode="contain" />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.v2DoorTitle}>{t("Sandığım")}</Text>
+          <Text style={styles.v2DoorSub} numberOfLines={1}>
+            {allCards ? t("{{count}} kelime · ara, düzenle, etiketle", { count: totalCardsInChest }) : t("Yükleniyor…")}
+          </Text>
+        </View>
+        <View style={styles.v2ChestSearch}>
+          <Ionicons name="search" size={17} color="#111111" />
+        </View>
+      </Pressable>
+
       {/* Today's deck: the biggest thing on the page */}
       <View style={styles.v2Deck}>
         {(dueError && !dueCards) || (allError && !allCards) ? (
@@ -766,12 +792,16 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                 style={({ pressed }) => [styles.v2Start, pressed && { transform: [{ scale: 0.98 }] }]}
                 accessibilityRole="button"
               >
-                <Text style={styles.v2StartText}>{dueCount > 0 ? t("Başla") : totalCardsInChest === 0 ? t("Kütüphaneyi aç") : t("Serbest pratik")}</Text>
+                <Text style={styles.v2StartText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  {dueCount > 0 ? t("Başla") : totalCardsInChest === 0 ? t("Kütüphaneyi aç") : t("Serbest pratik")}
+                </Text>
                 <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
               </Pressable>
               {hardCards.length > 0 ? (
                 <Pressable onPress={startHardPractice} style={({ pressed }) => [styles.v2Hard, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-                  <Text style={styles.v2HardText}>🎯 {t("Zorlandıkların · {{n}}", { n: hardCards.length })}</Text>
+                  <Text style={styles.v2HardText} numberOfLines={1}>
+                    🎯 {hardCards.length}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -781,20 +811,6 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
 
       {/* Three doors */}
       <View style={styles.v2Doors}>
-        <Pressable
-          onPress={() => {
-            setChestTab('all');
-            setMode('collection');
-          }}
-          style={({ pressed }) => [styles.v2Door, pressed && styles.v2DoorPressed]}
-          accessibilityRole="button"
-        >
-          <Image source={vocabArt.emptyChest} style={styles.v2DoorArt} resizeMode="contain" />
-          <View>
-            <Text style={styles.v2DoorTitle}>{t("Sandığım")}</Text>
-            <Text style={styles.v2DoorSub} numberOfLines={1}>{t("{{n}} · etiketlerin", { n: totalCardsInChest })}</Text>
-          </View>
-        </Pressable>
         <Pressable onPress={() => navigation.navigate('VocabLibrary')} style={({ pressed }) => [styles.v2Door, pressed && styles.v2DoorPressed]} accessibilityRole="button">
           <Image source={vocabArt.iconLibrary} style={styles.v2DoorArt} resizeMode="contain" />
           <View>
@@ -807,6 +823,13 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
           <View>
             <Text style={styles.v2DoorTitle}>{t("Odalar")}</Text>
             <Text style={styles.v2DoorSub} numberOfLines={1}>{t("16 oda · oyun")}</Text>
+          </View>
+        </Pressable>
+        <Pressable onPress={() => navigation.navigate('MispronouncedWords')} style={({ pressed }) => [styles.v2Door, pressed && styles.v2DoorPressed]} accessibilityRole="button">
+          <Image source={vocabArt.iconPronunciation} style={styles.v2DoorArt} resizeMode="contain" />
+          <View>
+            <Text style={styles.v2DoorTitle}>{t("Telaffuz")}</Text>
+            <Text style={styles.v2DoorSub} numberOfLines={1}>{t("Zorlandıkların")}</Text>
           </View>
         </Pressable>
       </View>
@@ -838,11 +861,6 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
               </Pressable>
             ))}
           </View>
-          <Pressable onPress={() => navigation.navigate('MispronouncedWords')} style={styles.v2Link} accessibilityRole="button">
-            <Ionicons name="mic-outline" size={15} color="#6B6B6B" />
-            <Text style={styles.v2LinkText}>{t("Telaffuzda zorlandığın kelimeler")}</Text>
-            <Ionicons name="chevron-forward" size={14} color="#9A9AA0" />
-          </Pressable>
         </View>
       ) : null}
     </ScrollView>
@@ -1222,47 +1240,31 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
         visible={modalVisible}
         animationType="slide"
         transparent={true}
+        // Drawn under the system bars so the keyboard handling inside the sheet measures the real screen (Android).
+        statusBarTranslucent
+        navigationBarTranslucent
         onRequestClose={() => setModalVisible(false)}
       >
         <KeyboardSafe style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <Pressable style={{ flex: 1 }} onPress={() => setModalVisible(false)} accessibilityLabel={t("Kapat")} />
+          <View style={styles.addSheet}>
             <View style={styles.modalGrab} />
-            <View style={styles.modalHeaderRow}>
-              <Image source={editingCardId ? stateImages.editPencil : vocabArt.iconLibrary} style={styles.modalIcon} resizeMode="contain" />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.modalTitle}>{editingCardId ? t("Kelimeyi Düzenle") : t("Yeni Kelime Ekle")}</Text>
-                <Text style={styles.modalSub}>
-                  {editingCardId
-                    ? t("Kelimenin seviye, tür ve anlamını güncelle")
-                    : t("Tür ve seviye belirleyerek sandığına kaydet")}
-                </Text>
-              </View>
-              <Pressable onPress={() => setModalVisible(false)} hitSlop={12} style={styles.closeModalButton}>
-                <Ionicons name="close" size={20} color={colors.textMuted} />
+            <View style={styles.addHead}>
+              <Text style={styles.addTitle}>{editingCardId ? t("Kelimeyi Düzenle") : t("Yeni Kelime Ekle")}</Text>
+              <Pressable onPress={() => setModalVisible(false)} hitSlop={12} style={styles.closeModalButton} accessibilityRole="button" accessibilityLabel={t("Kapat")}>
+                <Ionicons name="close" size={20} color="#111111" />
               </Pressable>
             </View>
 
-            <ScrollView ref={formScrollRef} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              <View style={[styles.previewWord, { borderLeftColor: POS_OPTIONS.find((p) => p.id === formPos)?.color ?? colors.brand }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.previewWordTerm} numberOfLines={1}>{formTerm.trim() || t("Kelime…")}</Text>
-                  <Text style={styles.previewWordTr} numberOfLines={1}>{formTranslation.trim() || t("Anlam…")}</Text>
-                </View>
-                <View style={styles.previewWordLevel}>
-                  <Text style={styles.previewWordLevelText}>{formLevel}</Text>
-                </View>
-              </View>
-
-              {/* 1. English Word */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>{t("İNGİLİZCE KELİME VEYA DEYİM *")}</Text>
+            <ScrollView ref={formScrollRef} style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <View>
                 <TextInput
                   ref={termInputRef}
-                  style={[styles.textInput, focusedInput === 'term' && styles.textInputFocused, termError && styles.textInputError]}
+                  style={[styles.addInputBig, focusedInput === 'term' && styles.addInputFocused, termError && styles.textInputError]}
                   onFocus={() => setFocusedInput('term')}
                   onBlur={() => setFocusedInput(null)}
-                  placeholder={t("Örn: resilient, nail down, breakthrough")}
-                  placeholderTextColor={colors.textMuted}
+                  placeholder={t("İngilizce kelime veya kalıp")}
+                  placeholderTextColor="#9A9AA0"
                   value={formTerm}
                   onChangeText={(text) => {
                     setFormTerm(text);
@@ -1270,6 +1272,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                   }}
                   autoCapitalize="none"
                   autoFocus={!editingCardId}
+                  returnKeyType="next"
                 />
                 {termError ? (
                   <View style={styles.fieldErrorRow}>
@@ -1278,125 +1281,79 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                   </View>
                 ) : null}
               </View>
+              <TextInput
+                style={[styles.addInput, focusedInput === 'meaning' && styles.addInputFocused]}
+                onFocus={() => setFocusedInput('meaning')}
+                onBlur={() => setFocusedInput(null)}
+                placeholder={t("Anlamı (isteğe bağlı)")}
+                placeholderTextColor="#9A9AA0"
+                value={formTranslation}
+                onChangeText={setFormTranslation}
+                returnKeyType="done"
+              />
 
-              {/* 2. CEFR Level Selector (A1 - C2) */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>{t("CEFR SEVİYESİ")}</Text>
-                <View style={styles.levelSelectorRow}>
-                  {CEFR_LEVELS.map((lvl) => (
-                    <Pressable
-                      key={lvl}
-                      onPress={() => setFormLevel(lvl)}
-                      style={[
-                        styles.levelSelectPill,
-                        formLevel === lvl && styles.levelSelectPillActive,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.levelSelectText,
-                          formLevel === lvl && styles.levelSelectTextActive,
-                        ]}
-                      >
-                        {lvl}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
+              <Pressable onPress={() => setFormMore((v) => !v)} style={styles.addMore} accessibilityRole="button">
+                <Text style={styles.addMoreText}>{formMore ? t("Daha az") : t("Daha fazla: seviye, tür, cümle, etiket")}</Text>
+                <Ionicons name={formMore ? 'chevron-up' : 'chevron-down'} size={16} color="#6B6B6B" />
+              </Pressable>
 
-              {/* 3. Part of Speech Selector (İsim, Fiil, Sıfat, Zarf, Deyim) */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>{t("GRAMER TÜRÜ (PART OF SPEECH)")}</Text>
-                <View style={styles.posSelectorGrid}>
-                  {POS_OPTIONS.map((pos) => (
-                    <Pressable
-                      key={pos.id}
-                      onPress={() => setFormPos(pos.id)}
-                      style={[
-                        styles.posSelectPill,
-                        formPos === pos.id && {
-                          backgroundColor: pos.color,
-                          borderColor: pos.color,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.posSelectText,
-                          formPos === pos.id && styles.posSelectTextActive,
-                        ]}
-                      >
-                        {pos.label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-
-              {/* 4. Turkish Meaning */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>{t("TÜRKÇE ANLAMI (İSTEĞE BAĞLI)")}</Text>
-                <TextInput
-                  style={[styles.textInput, focusedInput === 'meaning' && styles.textInputFocused]}
-                  onFocus={() => setFocusedInput('meaning')}
-                  onBlur={() => setFocusedInput(null)}
-                  placeholder={t("Örn: Dayanıklı, toparlanabilen")}
-                  placeholderTextColor={colors.textMuted}
-                  value={formTranslation}
-                  onChangeText={setFormTranslation}
-                />
-              </View>
-
-              {/* 5. Example Sentence */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>{t("CÜMLE İÇİNDE KULLANIMI (İSTEĞE BAĞLI)")}</Text>
-                <TextInput
-                  style={[styles.textInput, styles.textArea, focusedInput === 'example' && styles.textInputFocused]}
-                  onFocus={() => setFocusedInput('example')}
-                  onBlur={() => setFocusedInput(null)}
-                  placeholder={t("Örn: The engineering team built a highly resilient backend.")}
-                  placeholderTextColor={colors.textMuted}
-                  value={formExample}
-                  onChangeText={setFormExample}
-                  multiline
-                  numberOfLines={3}
-                />
-              </View>
-
-              {/* 6. Tags (optional) */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>{t("ETİKETLER (İSTEĞE BAĞLI)")}</Text>
-                {allTags.length > 0 || formTags.length > 0 ? (
-                  <View style={styles.formTagWrap}>
-                    {[...allTags, ...formTags.filter((x) => !allTags.some((y) => y.toLowerCase() === x.toLowerCase()))].map((tag) => {
-                      const on = hasFormTag(tag);
-                      return (
-                        <Pressable key={tag} onPress={() => toggleFormTag(tag)} style={[styles.deckSelectChip, on && styles.deckSelectChipActive]}>
-                          <Text style={[styles.deckSelectChipText, on && styles.deckSelectChipTextActive]}>{tag}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
-                <View style={styles.formTagNewRow}>
+              {formMore ? (
+                <View style={{ gap: 12 }}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.addChips} keyboardShouldPersistTaps="handled">
+                    {CEFR_LEVELS.map((lvl) => (
+                      <Pressable key={lvl} onPress={() => setFormLevel(lvl)} style={[styles.addChip, formLevel === lvl && styles.addChipOn]}>
+                        <Text style={[styles.addChipText, formLevel === lvl && styles.addChipTextOn]}>{lvl}</Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.addChips} keyboardShouldPersistTaps="handled">
+                    {POS_OPTIONS.map((pos) => (
+                      <Pressable key={pos.id} onPress={() => setFormPos(pos.id)} style={[styles.addChip, formPos === pos.id && styles.addChipOn]}>
+                        <Text style={[styles.addChipText, formPos === pos.id && styles.addChipTextOn]}>{pos.label}</Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
                   <TextInput
-                    style={[styles.textInput, { flex: 1 }, focusedInput === 'tag' && styles.textInputFocused]}
-                    onFocus={() => setFocusedInput('tag')}
+                    style={[styles.addInput, { minHeight: 64, textAlignVertical: 'top' }, focusedInput === 'example' && styles.addInputFocused]}
+                    onFocus={() => setFocusedInput('example')}
                     onBlur={() => setFocusedInput(null)}
-                    placeholder={t("Yeni etiket: Seyahat, İş…")}
-                    placeholderTextColor={colors.textMuted}
-                    value={newTagDraft}
-                    onChangeText={setNewTagDraft}
-                    onSubmitEditing={addFormTag}
-                    maxLength={40}
-                    returnKeyType="done"
+                    placeholder={t("Örnek cümle (isteğe bağlı)")}
+                    placeholderTextColor="#9A9AA0"
+                    value={formExample}
+                    onChangeText={setFormExample}
+                    multiline
                   />
-                  <Pressable onPress={addFormTag} disabled={!newTagDraft.trim()} style={[styles.formTagAdd, !newTagDraft.trim() && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={t("Ekle")}>
-                    <Ionicons name="add" size={22} color="#FFFFFF" />
-                  </Pressable>
+                  {allTags.length > 0 || formTags.length > 0 ? (
+                    <View style={styles.formTagWrap}>
+                      {[...allTags, ...formTags.filter((x) => !allTags.some((y) => y.toLowerCase() === x.toLowerCase()))].map((tag) => {
+                        const on = hasFormTag(tag);
+                        return (
+                          <Pressable key={tag} onPress={() => toggleFormTag(tag)} style={[styles.addChip, on && styles.addChipOn]}>
+                            <Text style={[styles.addChipText, on && styles.addChipTextOn]}>{tag}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                  <View style={styles.formTagNewRow}>
+                    <TextInput
+                      style={[styles.addInput, { flex: 1 }, focusedInput === 'tag' && styles.addInputFocused]}
+                      onFocus={() => setFocusedInput('tag')}
+                      onBlur={() => setFocusedInput(null)}
+                      placeholder={t("Yeni etiket: Seyahat, İş…")}
+                      placeholderTextColor="#9A9AA0"
+                      value={newTagDraft}
+                      onChangeText={setNewTagDraft}
+                      onSubmitEditing={addFormTag}
+                      maxLength={40}
+                      returnKeyType="done"
+                    />
+                    <Pressable onPress={addFormTag} disabled={!newTagDraft.trim()} style={[styles.addTagBtn, !newTagDraft.trim() && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={t("Ekle")}>
+                      <Ionicons name="add" size={22} color="#FFFFFF" />
+                    </Pressable>
+                  </View>
                 </View>
-              </View>
+              ) : null}
 
               {formError ? (
                 <View style={styles.formErrorBox}>
@@ -1404,22 +1361,17 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                   <Text style={styles.formErrorText}>{formError}</Text>
                 </View>
               ) : null}
-
-              {/* Action Buttons */}
-              <View style={styles.modalActionsRow}>
-                <Pressable
-                  onPress={handleSaveWord}
-                  disabled={isSaving}
-                  style={({ pressed }) => [styles.saveBtn, isSaving && { opacity: 0.6 }, pressed && styles.saveBtnPressed]}
-                  accessibilityRole="button"
-                >
-                  <Ionicons name={editingCardId ? 'checkmark-circle' : 'archive'} size={19} color="#FFFFFF" />
-                  <Text style={styles.saveBtnText}>
-                    {isSaving ? t("Kaydediliyor...") : editingCardId ? t("Güncelle") : t("Sandığıma Kaydet")}
-                  </Text>
-                </Pressable>
-              </View>
             </ScrollView>
+
+            {/* The save button stays under the fields, always above the keyboard */}
+            <Pressable
+              onPress={handleSaveWord}
+              disabled={isSaving}
+              style={({ pressed }) => [styles.addSave, isSaving && { opacity: 0.6 }, pressed && { transform: [{ scale: 0.98 }] }]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.addSaveText}>{isSaving ? t("Kaydediliyor...") : editingCardId ? t("Güncelle") : t("Sandığıma Kaydet")}</Text>
+            </Pressable>
           </View>
         </KeyboardSafe>
       </Modal>
@@ -1664,6 +1616,22 @@ function Shortcut({ icon, tint, label, sub, onPress }: { icon: number; tint: str
 const FLOOR = '#FBF7F1';
 
 const styles = StyleSheet.create({
+  addSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24, maxHeight: '86%', gap: 12 },
+  addHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  addTitle: { fontFamily: fonts.headingBold, fontSize: 20, color: '#111111' },
+  addInputBig: { height: 58, borderRadius: 18, paddingHorizontal: 16, backgroundColor: '#F5F5F7', fontFamily: fonts.headingBold, fontSize: 20, color: '#111111', borderWidth: 1.5, borderColor: 'transparent' },
+  addInput: { minHeight: 50, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#F5F5F7', fontFamily: fonts.bodyMedium, fontSize: 15, color: '#111111', borderWidth: 1.5, borderColor: 'transparent' },
+  addInputFocused: { borderColor: '#111111', backgroundColor: '#FFFFFF' },
+  addMore: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4 },
+  addMoreText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#6B6B6B' },
+  addChips: { gap: 6, paddingRight: 4 },
+  addChip: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' },
+  addChipOn: { backgroundColor: '#111111' },
+  addChipText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#111111' },
+  addChipTextOn: { color: '#FFFFFF' },
+  addTagBtn: { width: 50, height: 50, borderRadius: 16, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
+  addSave: { height: 56, borderRadius: 28, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
+  addSaveText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
   groupsBtn: { height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E6E6EA' },
   groupsBtnText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#111111' },
   v2Dash: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 126, gap: 14, backgroundColor: '#F5F5F7' },
@@ -1686,9 +1654,12 @@ const styles = StyleSheet.create({
   v2DeckSub: { fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18, color: '#3C6B52' },
   v2DeckArt: { width: 120, height: 120 },
   v2DeckActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  v2Start: { flex: 1, height: 56, borderRadius: 28, backgroundColor: '#111111', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  v2StartText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
-  v2Hard: { height: 56, paddingHorizontal: 14, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.75)', justifyContent: 'center' },
+  v2Start: { flex: 1, minWidth: 0, height: 56, paddingHorizontal: 16, borderRadius: 28, backgroundColor: '#111111', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  v2StartText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
+  v2Hard: { height: 56, minWidth: 64, paddingHorizontal: 14, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' },
+  v2ChestCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: '#FFFFFF' },
+  v2ChestArt: { width: 44, height: 44 },
+  v2ChestSearch: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' },
   v2HardText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#111111' },
   v2Doors: { flexDirection: 'row', gap: 10 },
   v2Door: { flex: 1, height: 128, borderRadius: 24, backgroundColor: '#FFFFFF', padding: 14, justifyContent: 'space-between' },

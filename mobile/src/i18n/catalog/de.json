@@ -4081,5 +4081,11 @@
   "{{n}} · etiketlerin": "{{n}} · deine Tags",
   "← sola kaydır: tekrar · sağa kaydır: bildim →": "← nach links: nochmal · nach rechts: gewusst →",
   "Gruplar": "Gruppen",
-  "Kelimelerin yüklenemedi": "Deine Wörter konnten nicht geladen werden"
+  "Kelimelerin yüklenemedi": "Deine Wörter konnten nicht geladen werden",
+  "Anlamı (isteğe bağlı)": "Bedeutung (optional)",
+  "Daha fazla: seviye, tür, cümle, etiket": "Mehr: Niveau, Art, Satz, Tags",
+  "Yükleniyor…": "Wird geladen…",
+  "Zorlandıkların": "Deine schweren",
+  "Örnek cümle (isteğe bağlı)": "Beispielsatz (optional)",
+  "İngilizce kelime veya kalıp": "Englisches Wort oder Wendung"
 }
