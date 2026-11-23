@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, Image, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -22,7 +22,7 @@ import { t } from '../i18n';
 import { api } from '../lib/api';
 import { trackEvent } from '../lib/analytics';
 import { haptics } from '../lib/haptics';
-import { askForNotificationsOnce, onReminderTap, scheduleSmartNotifications } from '../lib/notifications';
+import { askForNotificationsOnce, noteAppOpen, onReminderTap, scheduleSmartNotifications } from '../lib/notifications';
 import { stepArt } from '../lib/pathArt';
 import { usePathLevel } from '../lib/pathLevel';
 import { preloadStep } from '../lib/pathPreload';
@@ -33,7 +33,7 @@ import { onOpenNextStepRequest, requestOpenNextStep, takeOpenNextStepRequest, up
 import { localDay } from '../widget/widgetData';
 import type { MainTabScreenProps } from '../navigation/types';
 import { fonts } from '../theme/tokens';
-import type { ProfileOut, ProgressOut } from '../types/api';
+import type { ProfileOut, ProgressOut, VocabCardOut } from '../types/api';
 
 /** The Today look: grey floor, white cards, ink text, one black button; gold only for stars, coral only for the streak. */
 const C = {
@@ -79,6 +79,17 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const { data: profile } = useQuery({ queryKey: ['me'], queryFn: () => api.get<ProfileOut>('/me') });
   const { data: practice } = useQuery({ queryKey: ['progress'], queryFn: () => api.get<ProgressOut[]>('/progress') });
   const { data: isPro } = useQuery({ queryKey: ['isProUser'], queryFn: isProUser, staleTime: 60_000 });
+  // For the reminders: words waiting for review today, and the word bank (new words this week).
+  const { data: dueCards } = useQuery({ queryKey: ['vocab-cards'], queryFn: () => api.get<VocabCardOut[]>('/vocab-cards') });
+  const { data: allCards } = useQuery({ queryKey: ['vocab-cards', 'all'], queryFn: () => api.get<VocabCardOut[]>('/vocab-cards?all=true') });
+  // The learner's usual time: the first opening of each day (the reminder goes out a little before it).
+  useEffect(() => {
+    void noteAppOpen();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void noteAppOpen();
+    });
+    return () => sub.remove();
+  }, []);
   // The level is picked in the profile for now (lib/pathLevel.ts).
   const [levelId, setLevelId] = usePathLevel();
   const queryClient = useQueryClient();
@@ -290,6 +301,9 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     const weekRows = practice.filter((p) => p.practice_date >= monday && p.practice_date <= today && (p.minutes_practiced ?? 0) > 0);
     const step = current.step;
     const unitTitle = loc(current.unit.title);
+    const prevStep = steps[current.index - 1]?.step;
+    const mondayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const wordsThisWeek = (allCards ?? []).filter((c) => c.created_at && new Date(c.created_at) >= mondayDate).length;
     // The unit-end rehearsal is titled "Mivo ile: …"; the reminder already speaks as Mivo.
     const title = stepTitle(step).replace(/^[^:]{1,20}:\s*/, '');
     void scheduleSmartNotifications({
@@ -300,15 +314,21 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
       nextKind: step.kind === 'reading' ? 'reading' : step.kind === 'scene' ? 'scene' : 'vocab',
       nextTitle: title,
       topicTitle: unitTitle,
+      nextRecap: step.kind === 'reading' && step.episode.recap ? loc(step.episode.recap) : undefined,
+      nextMinutes: step.kind === 'reading' ? step.episode.minutes : undefined,
+      storyTitle: loc(level.story.title),
+      lastStars: prevStep ? Math.min(3, starsOf(progress, prevStep.id)) : 0,
+      wordsDue: dueCards?.length ?? 0,
       // Every finished activity logs 5 practice minutes (backend DAILY_TASK_MINUTES).
       week: {
         days: weekRows.length,
         activities: Math.round(weekRows.reduce((sum, p) => sum + (p.minutes_practiced ?? 0), 0) / 5),
-        words: 0,
+        words: wordsThisWeek,
       },
     });
     if (todayDone) void askForNotificationsOnce();
-  }, [profile, practice, progress, todayMinutes, current]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, practice, progress, todayMinutes, current, dueCards, allCards]);
 
   /**
    * Mivo's report in the open card: on the next step today's state (level done, streak at risk, goal done), else the

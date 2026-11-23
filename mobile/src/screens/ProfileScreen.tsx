@@ -299,7 +299,15 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
             icon="notifications"
             tint="#F97316"
             label={t("Hatırlatma")}
-            value={reminder.enabled && !reminder.unavailable ? `${two(reminder.hour)}:${two(reminder.minute)}` : t("Kapalı")}
+            value={
+              reminder.enabled && !reminder.unavailable
+                ? reminder.auto
+                  ? reminder.effective?.fromHabit
+                    ? t("Otomatik · {{time}}", { time: `${two(reminder.effective.hour)}:${two(reminder.effective.minute)}` })
+                    : t("Otomatik")
+                  : `${two(reminder.hour)}:${two(reminder.minute)}`
+                : t("Kapalı")
+            }
             onPress={() => setReminderOpen(true)}
           />
           <Divider />
@@ -424,9 +432,25 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
               <Switch value={reminder.enabled} onValueChange={reminder.toggle} disabled={reminder.unavailable} trackColor={{ false: '#D6D3D1', true: TEAL }} />
             </Row>
             {reminder.enabled && !reminder.unavailable ? (
+              <Text style={styles.timesNote}>{t("Otomatik: seni genelde uygulamaya girdiğin saatten biraz önce hatırlatırım (birkaç gün kullanınca öğrenirim).")}</Text>
+            ) : null}
+            {reminder.enabled && !reminder.unavailable ? (
               <View style={styles.times}>
+                {/* Default: a little before the learner's usual opening time, learned from the last days */}
+                <Pressable
+                  onPress={() => void reminder.setAuto()}
+                  style={[styles.timeChip, reminder.auto && styles.timeChipOn]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: reminder.auto }}
+                >
+                  <Text style={[styles.timeText, reminder.auto && { color: '#FFFFFF' }]}>
+                    {reminder.effective?.fromHabit && reminder.auto
+                      ? t("Otomatik · {{time}}", { time: `${two(reminder.effective.hour)}:${two(reminder.effective.minute)}` })
+                      : t("Otomatik")}
+                  </Text>
+                </Pressable>
                 {TIME_PRESETS.map((p) => {
-                  const on = p.hour === reminder.hour && p.minute === reminder.minute;
+                  const on = !reminder.auto && p.hour === reminder.hour && p.minute === reminder.minute;
                   return (
                     <Pressable
                       key={`${p.hour}:${p.minute}`}
@@ -682,6 +706,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: fonts.headingBold, fontSize: 28, lineHeight: 34, color: colors.textHeading },
   // Room for the floating tab bar.
   scroll: { paddingHorizontal: spacing.md, paddingBottom: 146, gap: 12 },
+  timesNote: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 18, color: colors.textMuted, marginTop: 4 },
 
   vipWrap: { borderRadius: 20 },
   vip: { borderRadius: 20, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },

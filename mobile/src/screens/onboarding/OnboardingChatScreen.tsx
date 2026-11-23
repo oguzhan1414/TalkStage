@@ -398,7 +398,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
       const time = `${String(preset.hour).padStart(2, '0')}:${String(preset.minute).padStart(2, '0')}`;
       if (NOTIFICATIONS_UNAVAILABLE) {
         // Expo Go on Android cannot show notifications: keep the chosen time for a real build, and say so.
-        await setNotificationTime(preset.hour, preset.minute).catch(() => undefined);
+        await setNotificationTime(preset.hour, preset.minute, false).catch(() => undefined);
         showPlan([t("Bu test ortamında bildirim çalışmıyor; uygulamanın kendisinde her gün {{time}} gibi hatırlatırım.", { time })]);
         return;
       }
