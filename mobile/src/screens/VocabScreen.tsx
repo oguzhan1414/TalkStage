@@ -148,6 +148,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
   const {
     data: dueCards,
     isLoading: dueLoading,
+    isError: dueError,
     refetch: refetchDueCards,
   } = useQuery({
     queryKey: ['vocab-cards'],
@@ -155,7 +156,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
   });
 
   // 2. All Saved Cards from Supabase (for Dictionary & Lifetime count)
-  const { data: allCards, isLoading: allLoading } = useQuery({
+  const { data: allCards, isLoading: allLoading, isError: allError, refetch: refetchAllCards } = useQuery({
     queryKey: ['vocab-cards', 'all'],
     queryFn: () => api.get<VocabCardOut[]>('/vocab-cards?all=true'),
   });
@@ -680,7 +681,8 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
       <View style={styles.v2Head}>
         <View style={styles.v2TitleRow}>
           <Text style={styles.v2Title}>{t("Kelimeler")}</Text>
-          <Text style={styles.v2Kicker}>{t("{{count}} kelime", { count: totalCardsInChest })}</Text>
+          {/* The count only once the list is really loaded: a failed load is not "0 words" */}
+          {allCards ? <Text style={styles.v2Kicker}>{t("{{count}} kelime", { count: totalCardsInChest })}</Text> : null}
         </View>
         <View style={styles.v2Chips}>
           {isPro === false ? (
@@ -710,7 +712,25 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
 
       {/* Today's deck: the biggest thing on the page */}
       <View style={styles.v2Deck}>
-        {dueLoading && !dueCards ? (
+        {(dueError && !dueCards) || (allError && !allCards) ? (
+          // The words could not be loaded (no connection, server down): say so instead of an empty chest.
+          <View style={styles.v2DeckLoading}>
+            <Ionicons name="cloud-offline-outline" size={34} color="#1F8A57" />
+            <Text style={styles.v2DeckDone}>{t("Kelimelerin yüklenemedi")}</Text>
+            <Text style={[styles.v2DeckSub, { textAlign: 'center' }]}>{t("Bağlantını kontrol edip tekrar dene.")}</Text>
+            <Pressable
+              onPress={() => {
+                void refetchDueCards();
+                void refetchAllCards();
+              }}
+              style={({ pressed }) => [styles.v2Start, { flex: 0, alignSelf: 'stretch', marginTop: 8 }, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="refresh" size={18} color="#FFFFFF" />
+              <Text style={styles.v2StartText}>{t("Tekrar dene")}</Text>
+            </Pressable>
+          </View>
+        ) : (dueLoading && !dueCards) || (allLoading && !allCards) ? (
           <View style={styles.v2DeckLoading}>
             <MivoLoader size={72} />
           </View>
@@ -1658,7 +1678,7 @@ const styles = StyleSheet.create({
   v2ChipText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#111111' },
   v2Add: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
   v2Deck: { borderRadius: 28, backgroundColor: '#DDF4E7', padding: 20, gap: 18 },
-  v2DeckLoading: { height: 200, alignItems: 'center', justifyContent: 'center' },
+  v2DeckLoading: { minHeight: 200, alignItems: 'center', justifyContent: 'center', gap: 6 },
   v2DeckTop: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 130 },
   v2DeckKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1.2, color: '#1F8A57', textTransform: 'uppercase' },
   v2DeckNum: { fontFamily: fonts.headingBold, fontSize: 34, lineHeight: 38, letterSpacing: -1, color: '#111111' },

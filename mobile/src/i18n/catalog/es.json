@@ -4080,5 +4080,6 @@
   "{{n}} kelimeyi tazeledin. Yarın {{m}} kelime seni bekliyor.": "Repasaste {{n}} palabras. Mañana te esperan {{m}}.",
   "{{n}} · etiketlerin": "{{n}} · tus etiquetas",
   "← sola kaydır: tekrar · sağa kaydır: bildim →": "← desliza a la izquierda: repetir · a la derecha: la sabía →",
-  "Gruplar": "Grupos"
+  "Gruplar": "Grupos",
+  "Kelimelerin yüklenemedi": "No se pudieron cargar tus palabras"
 }

@@ -4057,5 +4057,6 @@
   "{{n}} kelimeyi tazeledin. Yarın {{m}} kelime seni bekliyor.": "You refreshed {{n}} words. {{m}} words are waiting tomorrow.",
   "{{n}} · etiketlerin": "{{n}} · your tags",
   "← sola kaydır: tekrar · sağa kaydır: bildim →": "← swipe left: again · swipe right: knew it →",
-  "Gruplar": "Groups"
+  "Gruplar": "Groups",
+  "Kelimelerin yüklenemedi": "Your words could not be loaded"
 }
