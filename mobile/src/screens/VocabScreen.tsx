@@ -3,7 +3,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, FlatList, Image, Modal, Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Image, Modal, Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { vocabArt, stateImages } from '../assets/images';
@@ -41,7 +43,6 @@ import type {
 } from '../types/api';
 import { MivoLoader } from '../components/MivoLoader';
 import { t } from '../i18n';
-import { KeyboardSafe } from '../components/KeyboardSafe';
 
 /** The three answers in the new practice: coral to see again, mint for known, sky for easy. */
 const GRADE_LOOK: Record<VocabGrade, { label: () => string; bg: string; ink: string }> = {
@@ -217,6 +218,10 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
   /** The add sheet shows the word and its meaning; level, kind, a sentence and tags fold under "Daha fazla". */
   const [formMore, setFormMore] = useState(false);
+  // The add sheet lifts itself by the keyboard's height (keyboard-avoiding views misjudge the window in a Modal).
+  const keyboardHeight = useKeyboardHeight();
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   // Errors are shown inside the form (a toast would sit behind the modal and nobody would see it).
   const [termError, setTermError] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -1245,9 +1250,14 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
         navigationBarTranslucent
         onRequestClose={() => setModalVisible(false)}
       >
-        <KeyboardSafe style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, { paddingBottom: keyboardHeight }]}>
           <Pressable style={{ flex: 1 }} onPress={() => setModalVisible(false)} accessibilityLabel={t("Kapat")} />
-          <View style={styles.addSheet}>
+          <View
+            style={[
+              styles.addSheet,
+              { maxHeight: windowHeight - keyboardHeight - insets.top - 16, paddingBottom: keyboardHeight ? 14 : Math.max(insets.bottom, 12) + 12 },
+            ]}
+          >
             <View style={styles.modalGrab} />
             <View style={styles.addHead}>
               <Text style={styles.addTitle}>{editingCardId ? t("Kelimeyi Düzenle") : t("Yeni Kelime Ekle")}</Text>
@@ -1256,7 +1266,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
               </Pressable>
             </View>
 
-            <ScrollView ref={formScrollRef} style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView ref={formScrollRef} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <View>
                 <TextInput
                   ref={termInputRef}
@@ -1373,7 +1383,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
               <Text style={styles.addSaveText}>{isSaving ? t("Kaydediliyor...") : editingCardId ? t("Güncelle") : t("Sandığıma Kaydet")}</Text>
             </Pressable>
           </View>
-        </KeyboardSafe>
+        </View>
       </Modal>
 
       {/* ======================================================== */}
@@ -1616,7 +1626,7 @@ function Shortcut({ icon, tint, label, sub, onPress }: { icon: number; tint: str
 const FLOOR = '#FBF7F1';
 
 const styles = StyleSheet.create({
-  addSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24, maxHeight: '86%', gap: 12 },
+  addSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10, gap: 12 },
   addHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addTitle: { fontFamily: fonts.headingBold, fontSize: 20, color: '#111111' },
   addInputBig: { height: 58, borderRadius: 18, paddingHorizontal: 16, backgroundColor: '#F5F5F7', fontFamily: fonts.headingBold, fontSize: 20, color: '#111111', borderWidth: 1.5, borderColor: 'transparent' },
