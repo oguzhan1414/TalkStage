@@ -57,7 +57,7 @@ const FLOOR = '#FBF7F1';
 const ALL_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 const SUPPORT_EMAIL = 'support@spekvia.com';
 const APP_VERSION = '1.0.0';
-const TEAL = '#0D9488';
+const TEAL = '#2FA568';
 /** The switches' colour, the profile tab's own blue. */
 const ACCENT = '#4A9BE8';
 /** Icon tiles: [tile, ink], the tab bar's four colours plus coral and slate. */
@@ -415,7 +415,7 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{t("Hatırlatma")}</Text>
             <Row Icon={BellIcon} pal={PAL.peach} label={t("Günlük hatırlatıcı")} sub={t("Mivo günde bir kez hatırlatır")}>
-              <Switch value={reminder.enabled} onValueChange={reminder.toggle} disabled={reminder.unavailable} trackColor={{ false: '#D6D3D1', true: TEAL }} />
+              <Switch value={reminder.enabled} onValueChange={reminder.toggle} disabled={reminder.unavailable} trackColor={{ false: '#D6D3D1', true: ACCENT }} />
             </Row>
             {reminder.enabled && !reminder.unavailable ? (
               <Text style={styles.timesNote}>{t("Otomatik: seni genelde uygulamaya girdiğin saatten biraz önce hatırlatırım (birkaç gün kullanınca öğrenirim).")}</Text>
@@ -729,10 +729,10 @@ const styles = StyleSheet.create({
   delete: { fontFamily: fonts.bodyMedium, fontSize: 13.5, color: '#DC2626', textAlign: 'center', marginTop: 2 },
   version: { fontFamily: fonts.bodyRegular, fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
 
-  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 34, gap: 14 },
-  sheetHandle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#E2E8F0' },
-  sheetTitle: { fontFamily: fonts.headingBold, fontSize: 20, color: colors.textHeading },
+  overlay: { flex: 1, backgroundColor: 'rgba(17,17,17,0.45)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 22, paddingBottom: 36, gap: 14 },
+  sheetHandle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#E6E3EC' },
+  sheetTitle: { fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: -0.4, color: '#111111' },
   sheetSub: { fontFamily: fonts.bodyRegular, fontSize: 13.5, color: colors.textMuted, marginTop: -8 },
   sheetHint: { fontFamily: fonts.bodyRegular, fontSize: 12.5, color: colors.textMuted, textAlign: 'center' },
 
@@ -745,23 +745,23 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
-    borderColor: '#E0E7FF',
+    borderColor: '#ECE6DC',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stopDone: { backgroundColor: '#2DD4BF', borderColor: TEAL },
-  stopHere: { backgroundColor: VP.ink, borderColor: '#0B1220', transform: [{ scale: 1.12 }] },
+  stopDone: { backgroundColor: '#2FA568', borderColor: '#2FA568' },
+  stopHere: { backgroundColor: '#111111', borderColor: '#111111', transform: [{ scale: 1.12 }] },
   stopSoon: { backgroundColor: '#F5F5F4', borderColor: '#E7E5E4' },
-  stopCode: { fontFamily: fonts.headingBold, fontSize: 13, color: colors.brand },
+  stopCode: { fontFamily: fonts.headingBold, fontSize: 13, color: '#111111' },
   stopName: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.textMuted, paddingHorizontal: 2 },
   levelProgress: { gap: 6 },
   levelTrack: { height: 8, borderRadius: 4, backgroundColor: '#F1EDE6', overflow: 'hidden' },
-  levelFill: { height: '100%', borderRadius: 4, backgroundColor: '#2DD4BF' },
+  levelFill: { height: '100%', borderRadius: 4, backgroundColor: '#7A5AF0' },
   levelText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: colors.textBody },
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  timeChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#F0FDFA' },
-  timeChipOn: { backgroundColor: TEAL },
-  timeText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: TEAL },
+  timeChip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: '#F4EFE7' },
+  timeChipOn: { backgroundColor: '#111111' },
+  timeText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#4A4A4F' },
 
   avatarGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   avatarItem: { width: '23%', alignItems: 'center', gap: 5, paddingVertical: 8, borderRadius: 16, borderWidth: 2, borderColor: 'transparent' },

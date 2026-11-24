@@ -10,7 +10,8 @@ import { stateImages, profileArt } from '../assets/images';
 import { BouncyPressable } from '../components/BouncyPressable';
 import { MivoLoader } from '../components/MivoLoader';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
-import { ScreenHeader } from '../components/ScreenHeader';
+import { SubPageHeader } from '../components/SubPageHeader';
+import { profileLook as L, softCard } from '../theme/tokens';
 import { api } from '../lib/api';
 import { resolveLessonCode } from '../lib/legacyGrammarCodes';
 import { usePronunciation } from '../hooks/usePronunciation';
@@ -39,7 +40,7 @@ function groupOf(source: string | null | undefined): SourceGroup {
 
 const SOURCE_META: Record<SourceGroup, { label: string; icon: keyof typeof Ionicons.glyphMap; color: string }> = {
   speaking: { label: t("Konuşma"), icon: 'mic', color: '#E11D48' },
-  quiz: { label: t("Quiz"), icon: 'create', color: '#4F46E5' },
+  quiz: { label: t("Quiz"), icon: 'create', color: '#7A5AF0' },
   reading: { label: t("Okuma"), icon: 'book', color: '#059669' },
   writing: { label: t("Yazma"), icon: 'create-outline', color: '#0F766E' },
 };
@@ -202,7 +203,7 @@ const MistakeCard = memo(function MistakeCard({ item, onQuiz, onLearned, onListe
           ) : null}
 
           <Pressable onPress={() => onQuiz(item)} style={styles.quizBtn} accessibilityRole="button">
-            <Ionicons name="flash-outline" size={15} color={colors.brand} />
+            <Ionicons name="flash-outline" size={15} color={'#5B3FD0'} />
             <Text style={styles.quizBtnText}>{t("Kendini sına")}</Text>
           </Pressable>
         </View>
@@ -378,7 +379,7 @@ export function MistakesNotebookScreen({ navigation }: MistakesNotebookScreenPro
   const header = (
     <View style={styles.listHeader}>
       {/* Tek eylem: hızlı sınav */}
-      <LinearGradient colors={['#4F46E5', '#7C3AED']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, shadow.card]}>
+      <LinearGradient colors={['#9B7BFF', '#6E4FE8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, shadow.card]}>
         <View style={styles.heroBlob} />
         <Image source={profileArt.mistakes} style={styles.heroArt} resizeMode="contain" />
         <View style={styles.heroText}>
@@ -388,7 +389,7 @@ export function MistakesNotebookScreen({ navigation }: MistakesNotebookScreenPro
           ) : null}
           {all.length > 0 ? (
             <BouncyPressable onPress={startSessionQuiz} hapticType="medium" scaleTo={0.96} style={styles.heroBtn}>
-              <Ionicons name="flash" size={17} color={colors.brand} />
+              <Ionicons name="flash" size={17} color={'#5B3FD0'} />
               <Text style={styles.heroBtnText}>
                 {t("Hızlı Sınav")} · {t("{{n}} soru", { n: Math.min(QUIZ_LENGTH, visible.length) })}
               </Text>
@@ -470,7 +471,7 @@ export function MistakesNotebookScreen({ navigation }: MistakesNotebookScreenPro
     const sub = group.code ? lessonTitle(group.code) : null;
     return (
       <Pressable onPress={() => toggleGroup(group.key)} style={[styles.groupHead, open && styles.groupHeadOpen]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
-        <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={18} color={colors.textMuted} />
+        <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={18} color={L.muted} />
         <View style={{ flex: 1 }}>
           <Text style={styles.groupTitle} numberOfLines={2}>
             {title}
@@ -490,12 +491,7 @@ export function MistakesNotebookScreen({ navigation }: MistakesNotebookScreenPro
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScreenHeader
-        title={t("Hata Defterim")}
-        subtitle={t("Kişisel Zayıf Noktalar & Düzeltmeler")}
-        icon={profileArt.mistakes}
-        onBack={() => navigation.goBack()}
-      />
+      <SubPageHeader title={t("Hata Defterim")} onBack={() => navigation.goBack()} />
 
       <FlatList
         data={rows}
@@ -523,7 +519,7 @@ export function MistakesNotebookScreen({ navigation }: MistakesNotebookScreenPro
           <View style={[styles.modalCard, shadow.card]}>
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleRow}>
-                <Ionicons name="flash" size={16} color={colors.brand} />
+                <Ionicons name="flash" size={16} color={'#5B3FD0'} />
                 <Text style={styles.modalTitle}>
                   {session && !finished && session.items.length > 1
                     ? t("Soru {{i}} / {{n}}", { i: session.index + 1, n: session.items.length })
@@ -531,7 +527,7 @@ export function MistakesNotebookScreen({ navigation }: MistakesNotebookScreenPro
                 </Text>
               </View>
               <Pressable onPress={() => setSession(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Kapat")}>
-                <Ionicons name="close" size={22} color={colors.textMuted} />
+                <Ionicons name="close" size={22} color={L.muted} />
               </Pressable>
             </View>
 
@@ -604,37 +600,37 @@ export function MistakesNotebookScreen({ navigation }: MistakesNotebookScreenPro
 }
 
 const styles = StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'center', padding: spacing.md },
+    backdrop: { flex: 1, backgroundColor: 'rgba(17,17,17,0.5)', justifyContent: 'center', padding: spacing.md },
   centerLoading: { paddingVertical: 60, alignItems: 'center' },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: radii.md, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: radii.md, borderWidth: 1.5, borderColor: '#ECE6DC', backgroundColor: '#FFFFFF' },
   choiceRight: { borderColor: '#34D399', backgroundColor: '#ECFDF5' },
-  choiceText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.textHeading },
+  choiceText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: L.ink },
   choiceWrong: { borderColor: '#FB7185', backgroundColor: '#FFF1F2' },
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  emptyBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: radii.pill, backgroundColor: colors.brand },
+  container: { flex: 1, backgroundColor: L.floor },
+  emptyBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: radii.pill, backgroundColor: L.ink },
   emptyBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: '#FFFFFF' },
   emptyCard: { alignItems: 'center', gap: 8, paddingVertical: 36, paddingHorizontal: spacing.lg },
   emptyImage: { width: 140, height: 140 },
-  emptyText: { fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 20, color: colors.textMuted, textAlign: 'center' },
-  emptyTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: colors.textHeading, textAlign: 'center' },
+  emptyText: { fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 20, color: L.muted, textAlign: 'center' },
+  emptyTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: L.ink, textAlign: 'center' },
   feedback: { padding: 12, borderRadius: radii.sm, gap: 4 },
   feedbackRight: { backgroundColor: '#ECFDF5' },
-  feedbackText: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 19, color: colors.textBody },
+  feedbackText: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 19, color: L.body },
   feedbackTitle: { fontFamily: fonts.headingBold, fontSize: 14 },
   feedbackWrong: { backgroundColor: '#FFF1F2' },
   listContent: { paddingBottom: 140 },
-  modalCard: { padding: 18, borderRadius: radii.lg, backgroundColor: '#FFFFFF', gap: 14 },
+  modalCard: { padding: 20, borderRadius: 28, backgroundColor: '#FFFFFF', gap: 14 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  modalPrompt: { fontFamily: fonts.headingSemiBold, fontSize: 14.5, color: colors.textBody },
-  modalTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.textHeading },
+  modalPrompt: { fontFamily: fonts.headingSemiBold, fontSize: 14.5, color: L.body },
+  modalTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: L.ink },
   modalTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  primaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 13, borderRadius: radii.pill, backgroundColor: colors.brand },
+  primaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 14, borderRadius: radii.pill, backgroundColor: L.ink },
   primaryBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#FFFFFF' },
-  resultSub: { fontFamily: fonts.bodyRegular, fontSize: 13.5, color: colors.textMuted, textAlign: 'center' },
-  resultTitle: { fontFamily: fonts.headingBold, fontSize: 26, color: colors.textHeading, textAlign: 'center', marginTop: 4 },
-  secondaryBtn: { alignItems: 'center', paddingVertical: 12, borderRadius: radii.pill, backgroundColor: '#F1F5F9' },
-  secondaryBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: colors.textBody },
-  undoAction: { fontFamily: fonts.headingBold, fontSize: 13.5, color: '#A5B4FC' },
+  resultSub: { fontFamily: fonts.bodyRegular, fontSize: 13.5, color: L.muted, textAlign: 'center' },
+  resultTitle: { fontFamily: fonts.headingBold, fontSize: 26, color: L.ink, textAlign: 'center', marginTop: 4 },
+  secondaryBtn: { alignItems: 'center', paddingVertical: 12, borderRadius: radii.pill, backgroundColor: L.soft },
+  secondaryBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: L.body },
+  undoAction: { fontFamily: fonts.headingBold, fontSize: 13.5, color: '#C9BBFF' },
   undoBar: {
     position: 'absolute',
     left: spacing.md,
@@ -646,7 +642,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderRadius: radii.md,
-    backgroundColor: colors.textHeading,
+    backgroundColor: L.ink,
   },
   undoText: { fontFamily: fonts.bodyMedium, fontSize: 13.5, color: '#FFFFFF' },
   listHeader: { paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: 6, gap: 12 },
@@ -656,50 +652,50 @@ const styles = StyleSheet.create({
   heroArt: { position: 'absolute', right: -4, top: 8, width: 104, height: 104 },
   heroText: { paddingRight: 80, gap: 8 },
   heroTitle: { fontFamily: fonts.headingBold, fontSize: 24, lineHeight: 30, color: '#FFFFFF' },
-  heroSub: { fontFamily: fonts.bodyMedium, fontSize: 13, color: '#E0E7FF' },
-  heroBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: radii.pill, paddingVertical: 12, paddingHorizontal: 18, borderBottomWidth: 4, borderBottomColor: '#C7D2FE', marginTop: 4 },
-  heroBtnText: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.brand },
+  heroSub: { fontFamily: fonts.bodyMedium, fontSize: 13, color: 'rgba(255,255,255,0.85)' },
+  heroBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: radii.pill, paddingVertical: 12, paddingHorizontal: 18, borderBottomWidth: 4, borderBottomColor: '#DCD2FF', marginTop: 4 },
+  heroBtnText: { fontFamily: fonts.headingBold, fontSize: 14, color: L.ink },
 
-  segment: { flexDirection: 'row', backgroundColor: '#EEF2F7', borderRadius: radii.pill, padding: 4 },
+  segment: { flexDirection: 'row', backgroundColor: L.soft, borderRadius: radii.pill, padding: 4 },
   segmentBtn: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radii.pill },
-  segmentBtnActive: { backgroundColor: '#FFFFFF', ...shadow.card },
-  segmentText: { fontFamily: fonts.headingBold, fontSize: 13, color: colors.textMuted },
-  segmentTextActive: { color: colors.brand },
+  segmentBtnActive: { backgroundColor: L.ink },
+  segmentText: { fontFamily: fonts.headingBold, fontSize: 13, color: L.muted },
+  segmentTextActive: { color: '#FFFFFF' },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#E2E8F0' },
-  chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
-  chipText: { fontFamily: fonts.headingBold, fontSize: 12.5, color: colors.textBody },
-  chipCount: { color: colors.textMuted },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#ECE6DC' },
+  chipActive: { backgroundColor: L.ink, borderColor: L.ink },
+  chipText: { fontFamily: fonts.headingBold, fontSize: 12.5, color: L.body },
+  chipCount: { color: L.muted },
   chipTextActive: { color: '#FFFFFF' },
 
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: spacing.md, marginTop: 10, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#EEF2FF' },
-  groupHeadOpen: { borderColor: '#C7D2FE', backgroundColor: '#F5F7FF' },
-  groupTitle: { fontFamily: fonts.headingBold, fontSize: 14.5, lineHeight: 19, color: colors.textHeading },
-  groupSub: { fontFamily: fonts.bodyRegular, fontSize: 11.5, color: colors.textMuted, marginTop: 1 },
+  groupHead: { ...softCard, flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: spacing.md, marginTop: 10, borderRadius: 20, padding: 14, borderWidth: 1.5, borderColor: 'transparent' },
+  groupHeadOpen: { borderColor: L.ink },
+  groupTitle: { fontFamily: fonts.headingBold, fontSize: 14.5, lineHeight: 19, color: L.ink },
+  groupSub: { fontFamily: fonts.bodyRegular, fontSize: 11.5, color: L.muted, marginTop: 1 },
   groupCount: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 8, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center' },
   groupCountText: { fontFamily: fonts.headingBold, fontSize: 12, color: '#BE123C' },
-  groupLesson: { backgroundColor: '#EEF2FF', borderRadius: radii.pill, paddingHorizontal: 11, paddingVertical: 6 },
-  groupLessonText: { fontFamily: fonts.headingBold, fontSize: 11.5, color: colors.brand },
+  groupLesson: { backgroundColor: L.lav[0], borderRadius: radii.pill, paddingHorizontal: 11, paddingVertical: 6 },
+  groupLessonText: { fontFamily: fonts.headingBold, fontSize: 11.5, color: '#5B3FD0' },
 
-  card: { marginHorizontal: spacing.md, marginTop: 8, backgroundColor: '#FFFFFF', borderRadius: 20, padding: 14, gap: 10, borderWidth: 1, borderColor: '#F1F5F9' },
+  card: { ...softCard, marginHorizontal: spacing.md, marginTop: 8, borderRadius: 22, padding: 14, gap: 10 },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   lineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  lineText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: colors.textHeading },
+  lineText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: L.ink },
   chgWrong: { color: '#BE123C', backgroundColor: '#FFE4E6', fontFamily: fonts.headingBold },
   chgRight: { color: '#047857', backgroundColor: '#D1FAE5', fontFamily: fonts.headingBold },
   cardSide: { gap: 8 },
   sideBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
   sideBtnOk: { backgroundColor: '#10B981' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: colors.textMuted },
+  metaText: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: L.muted },
   detail: { gap: 10 },
   explBox: { flexDirection: 'row', gap: 8, backgroundColor: '#FFFBEB', borderRadius: 14, padding: 12 },
   explText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 20, color: '#92400E' },
-  quizBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EEF2FF', borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 9 },
-  quizBtnText: { fontFamily: fonts.headingBold, fontSize: 12.5, color: colors.brand },
-  suggestBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EEF2FF', borderRadius: 16, borderWidth: 1.5, borderColor: '#C7D2FE', padding: 12 },
+  quizBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: L.lav[0], borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 9 },
+  quizBtnText: { fontFamily: fonts.headingBold, fontSize: 12.5, color: '#5B3FD0' },
+  suggestBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: L.lav[0], borderRadius: 16, borderWidth: 1.5, borderColor: '#DCD2FF', padding: 12 },
   suggestIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  suggestLabel: { fontFamily: fonts.headingBold, fontSize: 10.5, letterSpacing: 0.6, color: colors.brand },
-  suggestTitle: { fontFamily: fonts.headingBold, fontSize: 13.5, lineHeight: 18, color: colors.textHeading, marginTop: 1 },
+  suggestLabel: { fontFamily: fonts.headingBold, fontSize: 10.5, letterSpacing: 0.6, color: '#5B3FD0' },
+  suggestTitle: { fontFamily: fonts.headingBold, fontSize: 13.5, lineHeight: 18, color: L.ink, marginTop: 1 },
 });
