@@ -26,7 +26,7 @@ import { colors, fonts, spacing } from '../theme/tokens';
 import type { VocabCardOut, VocabCardUpdate } from '../types/api';
 
 /** The warm floor shared with the home, the lessons and the profile. */
-const FLOOR = '#FBF7F1';
+const FLOOR = '#FFFFFF';
 
 /** Share of a group's words that are settled for good (SM-2 interval of a month or more). */
 const solidShare = (cards: VocabCardOut[]) => (cards.length ? cards.filter((c) => c.sm2_interval_days >= 30).length / cards.length : 0);
@@ -221,7 +221,7 @@ function GroupRow({
         </Pressable>
         {onRemove ? (
           <Pressable onPress={onRemove} hitSlop={10} style={styles.remove} accessibilityRole="button" accessibilityLabel={t("Etiketi kaldır")}>
-            <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+            <Ionicons name="trash-outline" size={18} color={'#8A8A90'} />
           </Pressable>
         ) : null}
       </View>
@@ -232,9 +232,9 @@ function GroupRow({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: FLOOR },
   scroll: { paddingHorizontal: spacing.md, paddingBottom: 40, gap: 10 },
-  section: { fontFamily: fonts.headingBold, fontSize: 13, letterSpacing: 0.8, color: colors.textMuted, textTransform: 'uppercase', marginTop: 10, marginLeft: 4 },
+  section: { fontFamily: fonts.headingBold, fontSize: 13, letterSpacing: 0.8, color: '#8A8A90', textTransform: 'uppercase', marginTop: 10, marginLeft: 4 },
   hintCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: VP.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: VP.line },
-  hintText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 19, color: colors.textBody },
+  hintText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 19, color: '#4A4A4F' },
   card: { backgroundColor: VP.card, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 4, borderWidth: 1, borderColor: VP.line },
   divider: { height: 1, backgroundColor: '#F1EDE6', marginLeft: 56 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
@@ -244,11 +244,11 @@ const styles = StyleSheet.create({
   tagBadge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontFamily: fonts.headingSemiBold, fontSize: 15.5, color: VP.ink },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  rowCount: { fontFamily: fonts.bodyRegular, fontSize: 12.5, color: colors.textMuted },
+  rowCount: { fontFamily: fonts.bodyRegular, fontSize: 12.5, color: '#8A8A90' },
   rowTrack: { flex: 1, maxWidth: 90, height: 5, borderRadius: 3, backgroundColor: '#F1EDE6', overflow: 'hidden' },
   rowFill: { height: '100%', borderRadius: 3 },
   play: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: VP.ink, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 13 },
   playText: { fontFamily: fonts.headingBold, fontSize: 12.5, color: '#FFFFFF' },
   remove: { padding: 2 },
-  footnote: { fontFamily: fonts.bodyRegular, fontSize: 12, lineHeight: 17, color: colors.textMuted, textAlign: 'center', marginTop: 8, paddingHorizontal: 12 },
+  footnote: { fontFamily: fonts.bodyRegular, fontSize: 12, lineHeight: 17, color: '#8A8A90', textAlign: 'center', marginTop: 8, paddingHorizontal: 12 },
 });

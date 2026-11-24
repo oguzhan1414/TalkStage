@@ -394,7 +394,7 @@ export function MispronouncedWordsScreen({ navigation }: MispronouncedWordsScree
               accessibilityRole="button"
               accessibilityLabel={t("Geri")}
             >
-              <Ionicons name="chevron-back" size={22} color={currentIndex === 0 ? '#CBD5E1' : colors.textHeading} />
+              <Ionicons name="chevron-back" size={22} color={currentIndex === 0 ? '#D6D1C9' : '#111111'} />
             </Pressable>
             <Text style={styles.navCounter}>
               {currentIndex + 1} / {visibleWords.length}
@@ -406,7 +406,7 @@ export function MispronouncedWordsScreen({ navigation }: MispronouncedWordsScree
               accessibilityRole="button"
               accessibilityLabel={t("Sonraki")}
             >
-              <Ionicons name="chevron-forward" size={22} color={currentIndex >= visibleWords.length - 1 ? '#CBD5E1' : '#FFFFFF'} />
+              <Ionicons name="chevron-forward" size={22} color={currentIndex >= visibleWords.length - 1 ? '#D6D1C9' : '#FFFFFF'} />
             </Pressable>
           </View>
         </>
@@ -416,18 +416,18 @@ export function MispronouncedWordsScreen({ navigation }: MispronouncedWordsScree
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: VP.floor },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
 
   progressWrap: { paddingHorizontal: spacing.md, gap: 8, paddingBottom: 8 },
   progressTextRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  progressText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: colors.textBody },
+  progressText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: '#4A4A4F' },
   progressPct: { fontFamily: fonts.headingBold, fontSize: 12.5, color: '#10B981' },
-  progressTrack: { height: 10, borderRadius: 5, backgroundColor: '#EFE8DD', overflow: 'hidden' },
+  progressTrack: { height: 10, borderRadius: 5, backgroundColor: '#F3F2F5', overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 5, backgroundColor: VP.mint },
   filterRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
   filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: VP.card, borderWidth: 2, borderColor: VP.line },
   filterChipActive: { backgroundColor: VP.ink, borderColor: VP.ink },
-  filterChipText: { fontFamily: fonts.headingBold, fontSize: 12, color: colors.textMuted },
+  filterChipText: { fontFamily: fonts.headingBold, fontSize: 12, color: '#8A8A90' },
   filterChipTextActive: { color: '#FFFFFF' },
 
   page: { width: PAGE_WIDTH },
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: '#F0EEF2',
   },
   cardTop: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 26 },
   rankChip: { backgroundColor: VP.sunSoft, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4 },
@@ -450,10 +450,10 @@ const styles = StyleSheet.create({
   word: { fontFamily: fonts.headingBold, fontSize: 42, lineHeight: 50, color: VP.ink, textAlign: 'center', marginTop: 10 },
   respellRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline', marginTop: 6 },
   respellPart: { flexDirection: 'row', alignItems: 'baseline' },
-  respellDot: { fontFamily: fonts.headingBold, fontSize: 22, color: '#CBD5E1', marginHorizontal: 5 },
-  respelling: { fontFamily: fonts.headingSemiBold, fontSize: 24, color: colors.textBody },
+  respellDot: { fontFamily: fonts.headingBold, fontSize: 22, color: '#D6D1C9', marginHorizontal: 5 },
+  respelling: { fontFamily: fonts.headingSemiBold, fontSize: 24, color: '#4A4A4F' },
   respellingStressed: { fontFamily: fonts.headingBold, fontSize: 28, color: '#4338CA', textDecorationLine: 'underline' },
-  stressNote: { fontFamily: fonts.bodyRegular, fontSize: 11.5, color: colors.textMuted, marginTop: 6 },
+  stressNote: { fontFamily: fonts.bodyRegular, fontSize: 11.5, color: '#8A8A90', marginTop: 6 },
 
   lane: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 22 },
   laneCol: { alignItems: 'center', gap: 7 },
@@ -461,14 +461,14 @@ const styles = StyleSheet.create({
   stepBtn: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   stepBtnListen: { backgroundColor: VP.skySoft, borderWidth: 2, borderBottomWidth: 5, borderColor: '#BFDDF1' },
   stepBtnPressed: { transform: [{ translateY: 2 }] },
-  stepLabel: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: colors.textMuted },
+  stepLabel: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: '#8A8A90' },
   micBtn: { width: 84, height: 84, borderRadius: 42, backgroundColor: VP.coral, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 6, borderBottomColor: VP.coralDeep },
   micBtnRecording: { backgroundColor: colors.error, borderBottomColor: '#9F1239' },
-  micBtnDisabled: { backgroundColor: '#F1F5F9', borderBottomColor: '#E2E8F0' },
+  micBtnDisabled: { backgroundColor: '#F0EEF2', borderBottomColor: '#ECE8E1' },
   waveWrap: { marginTop: 14, alignSelf: 'stretch', alignItems: 'center' },
 
-  compareCard: { alignSelf: 'stretch', backgroundColor: '#F8FAFC', borderRadius: 20, padding: 14, gap: 10, marginTop: 18, borderWidth: 1, borderColor: VP.line },
-  compareTitle: { fontFamily: fonts.headingBold, fontSize: 13.5, color: colors.textHeading },
+  compareCard: { alignSelf: 'stretch', backgroundColor: '#F6F5F8', borderRadius: 20, padding: 14, gap: 10, marginTop: 18, borderWidth: 1, borderColor: VP.line },
+  compareTitle: { fontFamily: fonts.headingBold, fontSize: 13.5, color: '#111111' },
   compareRow: { flexDirection: 'row', gap: 10 },
   compareBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: VP.skySoft, borderRadius: radii.pill, paddingVertical: 12, borderWidth: 2, borderBottomWidth: 4, borderColor: '#BFDDF1' },
   compareBtnOwn: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
@@ -476,15 +476,15 @@ const styles = StyleSheet.create({
   abBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: VP.ink, borderRadius: radii.pill, paddingVertical: 13, borderBottomWidth: 4, borderBottomColor: '#0B1220' },
   abBtnText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
 
-  hintText: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 18, color: colors.textMuted, textAlign: 'center', marginTop: 18, paddingHorizontal: spacing.sm },
+  hintText: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 18, color: '#8A8A90', textAlign: 'center', marginTop: 18, paddingHorizontal: spacing.sm },
 
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, paddingVertical: 12 },
   navBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: VP.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: VP.line },
   navBtnNext: { backgroundColor: VP.ink, borderColor: VP.ink },
   navBtnOff: { opacity: 0.5 },
-  navCounter: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.textBody, minWidth: 70, textAlign: 'center' },
+  navCounter: { fontFamily: fonts.headingBold, fontSize: 14, color: '#4A4A4F', minWidth: 70, textAlign: 'center' },
 
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: spacing.lg },
-  emptyTitle: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.textHeading },
-  emptySub: { fontFamily: fonts.bodyRegular, fontSize: 13, color: colors.textMuted, textAlign: 'center' },
+  emptyTitle: { fontFamily: fonts.headingBold, fontSize: 18, color: '#111111' },
+  emptySub: { fontFamily: fonts.bodyRegular, fontSize: 13, color: '#8A8A90', textAlign: 'center' },
 });

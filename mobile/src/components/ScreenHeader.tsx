@@ -19,7 +19,7 @@ export function ScreenHeader({ title, subtitle, icon, onBack, right }: Props) {
   return (
     <View style={styles.row}>
       <Pressable onPress={onBack} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel={t("Geri")}>
-        <Ionicons name="chevron-back" size={22} color={colors.textHeading} />
+        <Ionicons name="chevron-back" size={22} color="#111111" />
       </Pressable>
       <Image source={icon} style={styles.icon} resizeMode="contain" />
       <View style={styles.texts}>
@@ -39,10 +39,21 @@ export function ScreenHeader({ title, subtitle, icon, onBack, right }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md, paddingTop: 8, paddingBottom: 10 },
-  back: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E2E8F0' },
-  icon: { width: 46, height: 46 },
+  back: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  icon: { width: 44, height: 44 },
   texts: { flex: 1 },
-  title: { fontFamily: fonts.headingBold, fontSize: 21, lineHeight: 26, color: colors.textHeading },
-  sub: { fontFamily: fonts.bodyRegular, fontSize: 12.5, color: colors.textMuted, marginTop: 1 },
+  title: { fontFamily: fonts.headingBold, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, color: '#111111' },
+  sub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#8A8A90', marginTop: 1 },
 });
-

@@ -17,7 +17,7 @@ import { colors, fonts, shadow, spacing } from '../theme/tokens';
 const STAGES: StageId[] = ['baslangic', 'orta', 'ileri'];
 const TOTAL_WORDS = WORD_ROOMS.reduce((sum, room) => sum + room.items.length, 0);
 
-const TEAL = '#0D9488';
+const TEAL = '#2FA568';
 const TILE_GAP = 10;
 
 /**
@@ -134,7 +134,7 @@ export function WordRoomsScreen({ navigation }: WordRoomsScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: VP.floor },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.md, paddingTop: 8, paddingBottom: 12 },
   back: { width: 38, height: 38, borderRadius: 19, backgroundColor: VP.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: VP.line },
   title: { fontFamily: fonts.headingBold, fontSize: 22, lineHeight: 28, color: VP.ink },
@@ -144,8 +144,8 @@ const styles = StyleSheet.create({
   overall: { gap: 8 },
   overallText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: VP.inkSoft },
   overallNum: { fontFamily: fonts.headingBold, color: VP.ink },
-  overallTrack: { height: 6, borderRadius: 3, backgroundColor: '#EFE8DD', overflow: 'hidden' },
-  overallFill: { height: '100%', borderRadius: 3, backgroundColor: '#14B8A6' },
+  overallTrack: { height: 6, borderRadius: 3, backgroundColor: '#F3F2F5', overflow: 'hidden' },
+  overallFill: { height: '100%', borderRadius: 3, backgroundColor: '#3FB67A' },
 
   section: { gap: 10 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -155,10 +155,10 @@ const styles = StyleSheet.create({
   sectionCount: { fontFamily: fonts.headingBold, fontSize: 11.5 },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: TILE_GAP },
-  tile: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E2E8F0', borderBottomWidth: 3.5 },
-  tileLast: { borderColor: '#5EEAD4' },
+  tile: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#ECE8E1', borderBottomWidth: 3.5 },
+  tileLast: { borderColor: '#BDEBD5' },
   tilePressed: { transform: [{ translateY: 2 }], borderBottomWidth: 1.5 },
-  tilePic: { backgroundColor: '#EEF2FF', overflow: 'hidden' },
+  tilePic: { backgroundColor: '#EFEAFF', overflow: 'hidden' },
   // Explicit size: a local image without one is laid out at its own pixel size.
   tileImage: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   doneBadge: {
@@ -175,8 +175,8 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   tileBody: { paddingHorizontal: 8, paddingTop: 7, paddingBottom: 8, gap: 5 },
-  tileTitle: { fontFamily: fonts.headingBold, fontSize: 13, color: colors.textHeading },
-  track: { height: 4, borderRadius: 2, backgroundColor: '#EFE8DD', overflow: 'hidden' },
+  tileTitle: { fontFamily: fonts.headingBold, fontSize: 13, color: '#111111' },
+  track: { height: 4, borderRadius: 2, backgroundColor: '#F3F2F5', overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 2 },
   tileMeta: { fontFamily: fonts.bodyMedium, fontSize: 11, color: VP.inkSoft },
 });

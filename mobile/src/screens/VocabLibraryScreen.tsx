@@ -248,7 +248,7 @@ const WordCard = memo(function WordCard({
           ) : known ? (
             <View style={styles.knownRow}>
               <View style={styles.statusPillMuted}>
-                <Ionicons name="eye-off-outline" size={15} color={colors.textMuted} />
+                <Ionicons name="eye-off-outline" size={15} color={'#8A8A90'} />
                 <Text style={styles.statusPillMutedText}>{t("Biliniyor, Atlandı")}</Text>
               </View>
               <Pressable onPress={() => onUndo(item)} hitSlop={8}>
@@ -262,7 +262,7 @@ const WordCard = memo(function WordCard({
                 style={({ pressed }) => [styles.knownBtn, pressed && styles.pressed]}
                 accessibilityRole="button"
               >
-                <Ionicons name="checkmark-outline" size={16} color={colors.textMuted} />
+                <Ionicons name="checkmark-outline" size={16} color={'#8A8A90'} />
                 <Text style={styles.knownBtnText}>{t("Biliyorum, Atla")}</Text>
               </Pressable>
               <Pressable
@@ -298,7 +298,7 @@ const SMALL_PACKS: Record<LibraryCategory, SmallPack[]> = Object.fromEntries(
   })
 ) as Record<LibraryCategory, SmallPack[]>;
 const PACK_BY_ID = new Map(CATEGORIES.flatMap((cat) => SMALL_PACKS[cat].map((p) => [p.id, p] as const)));
-const TEAL = '#0D9488';
+const TEAL = '#2FA568';
 
 /**
  * "Kütüphane": the 900 core words as packs of 20 per word type. The top offers the next unfinished pack; a pack opens
@@ -794,11 +794,11 @@ export function VocabLibraryScreen({ navigation }: VocabLibraryScreenProps) {
   // ---------------------------------------------------------------- The library: next pack, word types, packs
   const searchBox = (
     <View style={styles.searchBox}>
-      <Ionicons name="search" size={18} color={colors.textMuted} />
+      <Ionicons name="search" size={18} color={'#8A8A90'} />
       <TextInput
         style={styles.searchInput}
         placeholder={t("Tüm kütüphanede ara…")}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={'#8A8A90'}
         value={searchQuery}
         onChangeText={setSearchQuery}
         autoCorrect={false}
@@ -808,7 +808,7 @@ export function VocabLibraryScreen({ navigation }: VocabLibraryScreenProps) {
       />
       {searchQuery ? (
         <Pressable onPress={() => setSearchQuery('')} hitSlop={10} accessibilityLabel={t("Aramayı temizle")}>
-          <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          <Ionicons name="close-circle" size={18} color={'#8A8A90'} />
         </Pressable>
       ) : null}
     </View>
@@ -841,7 +841,7 @@ export function VocabLibraryScreen({ navigation }: VocabLibraryScreenProps) {
           ListHeaderComponent={<Text style={[styles.hint, { marginHorizontal: spacing.md }]}>{t("Tüm {{total}} kelimede aranıyor", { total: TOTAL_WORDS })}</Text>}
           ListEmptyComponent={
             <View style={styles.emptyBox}>
-              <Ionicons name="search-outline" size={32} color={colors.textMuted} />
+              <Ionicons name="search-outline" size={32} color={'#8A8A90'} />
               <Text style={styles.emptyTitle}>{t("Aradığın kelime bulunamadı")}</Text>
               <Text style={styles.emptySub}>{t("Farklı bir arama terimi yazmayı dene.")}</Text>
             </View>
@@ -983,30 +983,30 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#CCFBF1',
+    borderColor: '#E3F6EB',
     borderBottomWidth: 4,
     borderBottomColor: '#99F6E4',
   },
-  nextKicker: { fontFamily: fonts.headingBold, fontSize: 11, letterSpacing: 1, color: '#0D9488' },
+  nextKicker: { fontFamily: fonts.headingBold, fontSize: 11, letterSpacing: 1, color: '#2FA568' },
   nextTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: VP.ink, marginTop: 2 },
   nextSub: { fontFamily: fonts.bodyMedium, fontSize: 13, color: VP.inkSoft, marginTop: 2 },
-  nextBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: '#0D9488' },
+  nextBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: '#2FA568' },
   nextBtnText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
   packsTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: VP.ink, marginTop: 4 },
   packGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   packTile: { width: '31.5%', gap: 6, padding: 10, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: VP.line, borderBottomWidth: 3 },
-  packTileDone: { backgroundColor: '#F0FDFA', borderColor: '#CCFBF1' },
+  packTileDone: { backgroundColor: '#F0FDFA', borderColor: '#E3F6EB' },
   packTileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   packTileRange: { fontFamily: fonts.headingBold, fontSize: 13.5, color: VP.ink },
-  packTileTrack: { height: 5, borderRadius: 3, backgroundColor: '#EFE8DD', overflow: 'hidden' },
+  packTileTrack: { height: 5, borderRadius: 3, backgroundColor: '#F3F2F5', overflow: 'hidden' },
   packTileFill: { height: '100%', borderRadius: 3 },
   packTileCount: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: VP.inkSoft },
 
   roomBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md, paddingVertical: 10 },
   roomBack: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: VP.card, borderWidth: 1, borderColor: VP.line },
   roomTitle: { fontFamily: fonts.headingBold, fontSize: 15.5, color: VP.ink },
-  roomTrack: { height: 6, borderRadius: 3, backgroundColor: '#EFE8DD', overflow: 'hidden', marginTop: 6 },
-  roomFill: { height: '100%', borderRadius: 3, backgroundColor: '#14B8A6' },
+  roomTrack: { height: 6, borderRadius: 3, backgroundColor: '#F3F2F5', overflow: 'hidden', marginTop: 6 },
+  roomFill: { height: '100%', borderRadius: 3, backgroundColor: '#3FB67A' },
   roomToggle: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: VP.card, borderWidth: 1, borderColor: VP.line },
   roomToggleText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: VP.ink },
   roomScroll: { paddingHorizontal: spacing.md, paddingTop: 6, paddingBottom: 60, gap: 14 },
@@ -1015,7 +1015,7 @@ const styles = StyleSheet.create({
   backLink: { width: 60, flexDirection: 'row', alignItems: 'center', gap: 4 },
   backLinkText: { fontFamily: fonts.headingBold, fontSize: 13, color: VP.ink },
   swipeTag: { position: 'absolute', top: 14, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 2 },
-  swipeTagSave: { left: 14, borderColor: '#14B8A6', backgroundColor: '#14B8A6', transform: [{ rotate: '-10deg' }] },
+  swipeTagSave: { left: 14, borderColor: '#3FB67A', backgroundColor: '#3FB67A', transform: [{ rotate: '-10deg' }] },
   swipeTagKnown: { right: 14, borderColor: VP.ink, backgroundColor: '#FFFFFF', transform: [{ rotate: '10deg' }] },
   swipeTagText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#FFFFFF', letterSpacing: 0.4 },
   studySkip: { paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: '#F3EEE6', borderBottomWidth: 4, borderBottomColor: '#E2D9CB' },
@@ -1027,19 +1027,19 @@ const styles = StyleSheet.create({
   studyWord: { fontFamily: fonts.headingBold, fontSize: 34, color: VP.ink, textAlign: 'center', marginTop: 4 },
   studyRespelling: { fontSize: 15, color: VP.inkSoft },
   studySound: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0EA5E9', marginVertical: 4 },
-  studyMeaning: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: colors.textHeading, textAlign: 'center' },
-  studyExample: { alignSelf: 'stretch', gap: 3, marginTop: 6, padding: 12, borderRadius: 14, backgroundColor: '#F8FAFC' },
-  studyExampleEn: { fontFamily: fonts.bodyMedium, fontSize: 14.5, lineHeight: 20, color: colors.textHeading, fontStyle: 'italic', textAlign: 'center' },
-  studyExampleTr: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 18, color: colors.textMuted, textAlign: 'center' },
+  studyMeaning: { fontFamily: fonts.headingSemiBold, fontSize: 18, color: '#111111', textAlign: 'center' },
+  studyExample: { alignSelf: 'stretch', gap: 3, marginTop: 6, padding: 12, borderRadius: 14, backgroundColor: '#F6F5F8' },
+  studyExampleEn: { fontFamily: fonts.bodyMedium, fontSize: 14.5, lineHeight: 20, color: '#111111', fontStyle: 'italic', textAlign: 'center' },
+  studyExampleTr: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 18, color: '#8A8A90', textAlign: 'center' },
   tagPicker: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   tagPickerLabel: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: VP.inkSoft, marginRight: 2 },
   tagChip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: VP.line },
-  tagChipOn: { backgroundColor: '#0D9488', borderColor: '#0D9488' },
+  tagChipOn: { backgroundColor: '#2FA568', borderColor: '#2FA568' },
   tagChipText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: VP.ink },
   studyActions: { flexDirection: 'row', gap: 10 },
   studyKnown: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 15, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: VP.line, borderBottomWidth: 4 },
   studyKnownText: { fontFamily: fonts.headingBold, fontSize: 15, color: VP.ink },
-  studySave: { flex: 1.3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 15, borderRadius: 999, backgroundColor: '#14B8A6', borderBottomWidth: 4, borderBottomColor: '#0B7C70' },
+  studySave: { flex: 1.3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 15, borderRadius: 999, backgroundColor: '#3FB67A', borderBottomWidth: 4, borderBottomColor: '#0B7C70' },
   studySaveText: { fontFamily: fonts.headingBold, fontSize: 15, color: '#FFFFFF' },
   studyPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
   undoLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, alignSelf: 'center', paddingVertical: 4 },
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
   packDone: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: spacing.lg, paddingBottom: 60 },
   packDoneBtn: { flex: 0, alignSelf: 'stretch', marginTop: 8 },
   chestBtnIcon: { width: 26, height: 26 },
-  container: { flex: 1, backgroundColor: VP.floor },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   chestBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 6, paddingRight: 12, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: VP.card, borderWidth: 1, borderColor: VP.line },
   chestBtnText: { fontFamily: fonts.headingBold, fontSize: 12.5, color: VP.ink },
   listContent: { paddingBottom: 120 },
@@ -1055,7 +1055,7 @@ const styles = StyleSheet.create({
   overallRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   overallText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: VP.inkSoft },
   overallNum: { fontFamily: fonts.headingBold, color: VP.ink },
-  overallTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#EFE8DD', overflow: 'hidden' },
+  overallTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#F3F2F5', overflow: 'hidden' },
   overallFill: { height: '100%', borderRadius: 3, backgroundColor: VP.ink },
   overallPct: { fontFamily: fonts.headingBold, fontSize: 12.5, color: VP.ink },
   catRow: { flexDirection: 'row', gap: 10 },
@@ -1064,7 +1064,7 @@ const styles = StyleSheet.create({
   catCover: { width: '100%', height: '100%' },
   catLabel: { fontFamily: fonts.headingBold, fontSize: 13.5, color: VP.ink, paddingHorizontal: 4 },
   catCount: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: VP.inkSoft, paddingHorizontal: 4 },
-  catTrack: { height: 4, marginHorizontal: 4, marginTop: 4, borderRadius: 2, backgroundColor: '#EFE8DD', overflow: 'hidden' },
+  catTrack: { height: 4, marginHorizontal: 4, marginTop: 4, borderRadius: 2, backgroundColor: '#F3F2F5', overflow: 'hidden' },
   catFill: { height: '100%', borderRadius: 2 },
   packRow: { flexDirection: 'row', gap: 8 },
   packChip: {
@@ -1079,9 +1079,9 @@ const styles = StyleSheet.create({
     borderColor: VP.line,
     backgroundColor: VP.card,
   },
-  packRange: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: colors.textHeading },
+  packRange: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#111111' },
   packRangeActive: { color: '#FFFFFF' },
-  packPct: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: colors.textMuted },
+  packPct: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: '#8A8A90' },
   packPctActive: { color: 'rgba(255,255,255,0.85)' },
   searchBox: {
     flexDirection: 'row',
@@ -1094,44 +1094,44 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: VP.line,
   },
-  searchInput: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 14.5, color: colors.textHeading, paddingVertical: 0 },
-  hint: { fontFamily: fonts.bodyRegular, fontSize: 12, color: colors.textMuted, marginLeft: 4, marginBottom: 4 },
+  searchInput: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 14.5, color: '#111111', paddingVertical: 0 },
+  hint: { fontFamily: fonts.bodyRegular, fontSize: 12, color: '#8A8A90', marginLeft: 4, marginBottom: 4 },
   filterRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
   filterChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: '#EEF2F7' },
-  filterChipActive: { backgroundColor: colors.textHeading },
-  filterText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: colors.textBody },
+  filterChipActive: { backgroundColor: '#111111' },
+  filterText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: '#4A4A4F' },
   filterTextActive: { color: '#FFFFFF' },
-  filterCount: { fontFamily: fonts.bodyMedium, color: colors.textMuted },
-  wordCard: { flexDirection: 'row', marginHorizontal: spacing.md, marginTop: 12, borderRadius: 22, backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: 1, borderColor: '#F1F5F9' },
+  filterCount: { fontFamily: fonts.bodyMedium, color: '#8A8A90' },
+  wordCard: { flexDirection: 'row', marginHorizontal: spacing.md, marginTop: 12, borderRadius: 22, backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: 1, borderColor: '#F0EEF2' },
   wordCardDone: { backgroundColor: '#FAFFFC' },
   cardAccent: { width: 6 },
   cardBody: { flex: 1, padding: 16, gap: 8 },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   wordLine: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 },
-  wordTerm: { fontFamily: fonts.headingBold, fontSize: 20, color: colors.textHeading },
-  wordRespelling: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.textMuted },
-  meaningText: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: colors.textBody, marginTop: 3 },
-  soundBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' },
+  wordTerm: { fontFamily: fonts.headingBold, fontSize: 20, color: '#111111' },
+  wordRespelling: { fontFamily: fonts.bodyMedium, fontSize: 13, color: '#8A8A90' },
+  meaningText: { fontFamily: fonts.bodyMedium, fontSize: 14.5, color: '#4A4A4F', marginTop: 3 },
+  soundBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#EFEAFF', alignItems: 'center', justifyContent: 'center' },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: radii.pill },
   tagText: { fontFamily: fonts.headingSemiBold, fontSize: 11 },
-  tagNeutral: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: '#F1F5F9' },
-  tagNeutralText: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.textMuted },
-  exampleEn: { fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 19, color: colors.textBody, fontStyle: 'italic' },
+  tagNeutral: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: '#F0EEF2' },
+  tagNeutralText: { fontFamily: fonts.bodyMedium, fontSize: 11, color: '#8A8A90' },
+  exampleEn: { fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 19, color: '#4A4A4F', fontStyle: 'italic' },
   details: { gap: 8, paddingTop: 2 },
-  exampleTr: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  noteRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', backgroundColor: '#EEF2FF', borderRadius: radii.sm, padding: 9 },
+  exampleTr: { fontFamily: fonts.bodyRegular, fontSize: 13, lineHeight: 18, color: '#8A8A90' },
+  noteRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', backgroundColor: '#EFEAFF', borderRadius: radii.sm, padding: 9 },
   noteText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 12.5, lineHeight: 17, color: '#3730A3' },
   formGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  formCell: { minWidth: '46%', flexGrow: 1, backgroundColor: '#F8FAFC', borderRadius: radii.sm, padding: 9, gap: 1 },
-  formLabel: { fontFamily: fonts.bodyMedium, fontSize: 10.5, color: colors.textMuted },
-  formValue: { fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: colors.textHeading },
-  formSub: { fontFamily: fonts.bodyRegular, fontSize: 11.5, color: colors.textMuted },
+  formCell: { minWidth: '46%', flexGrow: 1, backgroundColor: '#F6F5F8', borderRadius: radii.sm, padding: 9, gap: 1 },
+  formLabel: { fontFamily: fonts.bodyMedium, fontSize: 10.5, color: '#8A8A90' },
+  formValue: { fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: '#111111' },
+  formSub: { fontFamily: fonts.bodyRegular, fontSize: 11.5, color: '#8A8A90' },
   moreBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
   moreBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: VP.ink },
   actionsRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
-  knownBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRadius: radii.pill, backgroundColor: '#F1F5F9', borderBottomWidth: 3, borderBottomColor: '#E2E8F0' },
-  knownBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: colors.textBody },
+  knownBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRadius: radii.pill, backgroundColor: '#F0EEF2', borderBottomWidth: 3, borderBottomColor: '#ECE8E1' },
+  knownBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: '#4A4A4F' },
   addBtn: { flex: 1.2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRadius: radii.pill, backgroundColor: VP.ink, borderBottomWidth: 3, borderBottomColor: '#0B1220' },
   addBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: '#FFFFFF' },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
@@ -1139,12 +1139,12 @@ const styles = StyleSheet.create({
   statusPillText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#059669' },
   knownRow: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statusPillMuted: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statusPillMutedText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.textMuted },
+  statusPillMutedText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: '#8A8A90' },
   undoText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: VP.ink },
   emptyBox: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: spacing.lg },
   emptyEmoji: { fontSize: 34 },
-  emptyTitle: { fontFamily: fonts.headingBold, fontSize: 15.5, color: colors.textHeading, textAlign: 'center' },
-  emptySub: { fontFamily: fonts.bodyRegular, fontSize: 13, color: colors.textMuted, textAlign: 'center' },
+  emptyTitle: { fontFamily: fonts.headingBold, fontSize: 15.5, color: '#111111', textAlign: 'center' },
+  emptySub: { fontFamily: fonts.bodyRegular, fontSize: 13, color: '#8A8A90', textAlign: 'center' },
   emptyBtn: { marginTop: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: radii.pill, backgroundColor: VP.ink },
   emptyBtnText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#FFFFFF' },
 });
