@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { mivoHomeImages, mivoSadImage, partBadgeImages, profileArt } from '../assets/images';
+import { mivoSadImage, partBadgeImages, profileArt } from '../assets/images';
 import { AVATARS, avatarFor } from '../constants/avatars';
 import { VP } from '../theme/vocabPalette';
 import { BouncyPressable } from '../components/BouncyPressable';
@@ -34,6 +34,22 @@ import { colors, fonts, spacing } from '../theme/tokens';
 import type { GrammarMistakeOut, ProfileOut, ProfileUpdate } from '../types/api';
 import { KeyboardSafe } from '../components/KeyboardSafe';
 import { MivoKnowsCard } from '../components/MivoKnowsCard';
+import { ProfileHero } from '../components/profile/ProfileHero';
+import {
+  BadgeIcon,
+  BellIcon,
+  GlobeIcon,
+  HelpIcon,
+  LevelIcon,
+  MemoryIcon,
+  NotebookIcon,
+  type ProfileIconComponent,
+  ProgressIcon,
+  RestoreIcon,
+  ShieldIcon,
+  SoundIcon,
+  VibeIcon,
+} from '../components/profile/ProfileIcons';
 
 /** The warm floor shared with the home and the lessons. */
 const FLOOR = '#FBF7F1';
@@ -42,6 +58,17 @@ const ALL_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 const SUPPORT_EMAIL = 'support@spekvia.com';
 const APP_VERSION = '1.0.0';
 const TEAL = '#0D9488';
+/** The switches' colour, the profile tab's own blue. */
+const ACCENT = '#4A9BE8';
+/** Icon tiles: [tile, ink], the tab bar's four colours plus coral and slate. */
+const PAL = {
+  peach: ['#FFEDE0', '#E8833F'],
+  lav: ['#EFEAFF', '#7A5AF0'],
+  mint: ['#E3F6EB', '#2FA568'],
+  sky: ['#E3F0FF', '#3B8BE0'],
+  coral: ['#FFE6E2', '#E5484D'],
+  slate: ['#EEF0F3', '#5F6672'],
+} as const;
 
 /** Episodes finished per level and the words learned in them (lesson words and word steps). */
 function journeyStats(progress: PathProgress | null) {
@@ -181,10 +208,62 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Pro, only for those who don't have it */}
+        {/* Who you are: avatar in the friendship ring, name, level and plan, four numbers */}
+        <ProfileHero
+          avatar={avatar.source}
+          avatarTint={avatar.tint}
+          name={displayName}
+          sub={`${pathLevelId} · ${pathLevelName(pathLevelId)}`}
+          isPro={!!isPro}
+          friendship={friendship}
+          stats={[
+            { value: profile?.streak_count ?? 0, label: t("gün seri"), color: '#E5484D' },
+            { value: stats.episodes, label: t("Bölüm"), color: '#4A9BE8' },
+            { value: stats.words, label: t("Kelime"), color: '#3FB67A' },
+            { value: earnedBadgeIds.size, label: t("Rozet"), color: '#E08A2E' },
+          ]}
+          onAvatar={() => setAvatarOpen(true)}
+          onName={() => {
+            setNameInput(displayName);
+            nameMutation.reset();
+            setNameOpen(true);
+          }}
+          onFriend={() => setGuideOpen(true)}
+          onStats={() => navigation.navigate('Progress')}
+        />
+
+        {/* Learning, in one white card */}
+        <View style={styles.card}>
+          <Row Icon={ProgressIcon} pal={PAL.mint} label={t("Gelişimim")} onPress={() => navigation.navigate('Progress')} />
+          <Divider />
+          <Row Icon={LevelIcon} pal={PAL.sky} label={t("Seviye")} value={`${pathLevelId} · ${pathLevelName(pathLevelId)}`} onPress={() => setLevelOpen(true)} />
+          <Divider />
+          <Row
+            Icon={BadgeIcon}
+            pal={PAL.peach}
+            label={t("Rozetlerim")}
+            value={`${earnedBadgeIds.size}/${BADGES.length}`}
+            onPress={() => transitionTo(() => navigation.navigate('Badges'), t("Rozetlerin yükleniyor…"))}
+          />
+          <Divider />
+          <Row
+            Icon={NotebookIcon}
+            pal={PAL.coral}
+            label={t("Hata Defterim")}
+            badge={mistakeCount > 0 ? mistakeCount : undefined}
+            onPress={() => transitionTo(() => navigation.navigate('MistakesNotebook'), t("Hata Defterin Açılıyor…"))}
+          />
+          <Divider />
+          <Row Icon={MemoryIcon} pal={PAL.lav} label={t("Mivo'nun Hatırladıkları")} onPress={() => navigation.navigate('MivoMemory')} />
+        </View>
+
+        {/* What the learner has built up with Mivo (all real), so it is visible what they would leave behind */}
+        <MivoKnowsCard episodes={stats.episodes} onOpen={() => navigation.navigate('MivoMemory')} />
+
+        {/* Pro, only for those who don't have it: a warm gold card */}
         {isPro ? null : (
           <BouncyPressable onPress={() => navigation.navigate('Paywall')} style={styles.vipWrap} hapticType="medium" scaleTo={0.97}>
-            <LinearGradient colors={['#1F2A44', '#2C3A5C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.vip}>
+            <LinearGradient colors={['#FFF4D6', '#FFE3A3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.vip}>
               <Image source={profileArt.pro} style={styles.vipImage} resizeMode="contain" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.vipTitle}>{t("Spekvia Pro")}</Text>
@@ -192,112 +271,19 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
                   {t("Sınırsız Mivo sohbeti ve tüm provalar")}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color="#FBBF24" />
+              <View style={styles.vipGo}>
+                <Text style={styles.vipGoText}>{t("Dene")}</Text>
+              </View>
             </LinearGradient>
           </BouncyPressable>
         )}
-
-        {/* Who you are, your plan and your friendship with Mivo */}
-        <View style={styles.hero}>
-          <View style={styles.heroRow}>
-            <Pressable onPress={() => setAvatarOpen(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Avatarını değiştir")}>
-              <View style={[styles.avatarRing, { borderColor: avatar.tint }]}>
-                <Image source={avatar.source} style={styles.avatar} resizeMode="cover" />
-              </View>
-              <View style={styles.avatarEdit}>
-                <Ionicons name="pencil" size={11} color="#FFFFFF" />
-              </View>
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <Pressable
-                onPress={() => {
-                  setNameInput(displayName);
-                  nameMutation.reset();
-                  setNameOpen(true);
-                }}
-                style={styles.nameRow}
-                accessibilityRole="button"
-                accessibilityLabel={t("Adını düzenle")}
-              >
-                <Text style={styles.name} numberOfLines={1}>
-                  {displayName}
-                </Text>
-                <Ionicons name="create-outline" size={16} color={VP.inkSoft} />
-              </Pressable>
-              <Text style={styles.email} numberOfLines={1}>
-                {session?.user.email}
-              </Text>
-              <View style={[styles.planPill, isPro && styles.planPillPro]}>
-                {isPro ? <Ionicons name="diamond" size={11} color="#78350F" /> : null}
-                <Text style={[styles.planText, isPro && { color: '#78350F' }]}>{isPro ? 'PRO' : t("Ücretsiz")}</Text>
-              </View>
-            </View>
-          </View>
-
-          <Pressable onPress={() => setGuideOpen(true)} style={styles.friend} accessibilityRole="button" accessibilityLabel={t("Mivo ile dostluk")}>
-            <Image source={mivoHomeImages.fab} style={styles.friendFace} resizeMode="cover" />
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={styles.friendLine} numberOfLines={1}>
-                {t("Mivo ile dostluk · Sv. {{n}} · {{name}}", { n: friendship.level, name: friendship.name })}
-              </Text>
-              <View style={styles.friendTrack}>
-                <View style={[styles.friendFill, { width: `${Math.max(4, friendship.progress * 100)}%` }]} />
-              </View>
-            </View>
-            <Ionicons name="information-circle-outline" size={18} color={VP.inkSoft} />
-          </Pressable>
-
-          {/* Three numbers in one slim row; tapping opens "Gelişimim" */}
-          <Pressable onPress={() => navigation.navigate('Progress')} style={styles.stats} accessibilityRole="button" accessibilityLabel={t("Gelişimim")}>
-            <Stat icon="flame" color={VP.coralDeep} value={profile?.streak_count ?? 0} label={t("Günlük seri")} />
-            <View style={styles.statDivider} />
-            <Stat icon="book" color={VP.skyDeep} value={stats.episodes} label={t("Bölüm")} />
-            <View style={styles.statDivider} />
-            <Stat icon="sparkles" color={VP.mintDeep} value={stats.words} label={t("Kelime")} />
-          </Pressable>
-        </View>
-
-        {/* What the learner has built up with Mivo (all real), so it is visible what they would leave behind */}
-        <MivoKnowsCard episodes={stats.episodes} onOpen={() => navigation.navigate('MivoMemory')} />
-
-        {/* Learning */}
-        <Text style={styles.groupTitle}>{t("Öğrenme")}</Text>
-        <View style={styles.card}>
-          <Row icon="stats-chart" tint="#0EA5E9" label={t("Gelişimim")} onPress={() => navigation.navigate('Progress')} />
-          <Divider />
-          <Row
-            icon="trail-sign"
-            tint={TEAL}
-            label={t("Seviye")}
-            value={`${pathLevelId} · ${pathLevelName(pathLevelId)}`}
-            onPress={() => setLevelOpen(true)}
-          />
-          <Divider />
-          <Row
-            icon="ribbon"
-            tint="#F59E0B"
-            label={t("Rozetlerim")}
-            value={`${earnedBadgeIds.size}/${BADGES.length}`}
-            onPress={() => transitionTo(() => navigation.navigate('Badges'), t("Rozetlerin yükleniyor…"))}
-          />
-          <Divider />
-          <Row
-            icon="journal"
-            tint="#F43F5E"
-            label={t("Hata Defterim")}
-            badge={mistakeCount > 0 ? mistakeCount : undefined}
-            onPress={() => transitionTo(() => navigation.navigate('MistakesNotebook'), t("Hata Defterin Açılıyor…"))}
-          />
-          <Divider />
-          <Row icon="bulb" tint="#0EA5E9" label={t("Mivo'nun Hatırladıkları")} onPress={() => navigation.navigate('MivoMemory')} />
-        </View>
 
         {/* App */}
         <Text style={styles.groupTitle}>{t("Uygulama")}</Text>
         <View style={styles.card}>
           <Row
-            icon="notifications"
-            tint="#F97316"
+            Icon={BellIcon}
+            pal={PAL.peach}
             label={t("Hatırlatma")}
             value={
               reminder.enabled && !reminder.unavailable
@@ -311,14 +297,14 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
             onPress={() => setReminderOpen(true)}
           />
           <Divider />
-          <Row icon="language" tint="#6366F1" label={t("Dil")} value={`${locale.flag} ${locale.nativeName}`} onPress={() => setLanguageOpen(true)} />
+          <Row Icon={GlobeIcon} pal={PAL.sky} label={t("Dil")} value={`${locale.flag} ${locale.nativeName}`} onPress={() => setLanguageOpen(true)} />
           <Divider />
-          <Row icon="musical-notes" tint="#8B5CF6" label={t("Ses efektleri")}>
-            <Switch value={!sfxMuted} onValueChange={(on) => setSfxMuted(!on)} trackColor={{ false: '#D6D3D1', true: TEAL }} />
+          <Row Icon={SoundIcon} pal={PAL.lav} label={t("Ses efektleri")}>
+            <Switch value={!sfxMuted} onValueChange={(on) => setSfxMuted(!on)} trackColor={{ false: '#D6D3D1', true: ACCENT }} />
           </Row>
           <Divider />
-          <Row icon="phone-portrait" tint="#64748B" label={t("Titreşim")}>
-            <Switch value={!hapticsOff} onValueChange={(on) => setHapticsOff(!on)} trackColor={{ false: '#D6D3D1', true: TEAL }} />
+          <Row Icon={VibeIcon} pal={PAL.slate} label={t("Titreşim")}>
+            <Switch value={!hapticsOff} onValueChange={(on) => setHapticsOff(!on)} trackColor={{ false: '#D6D3D1', true: ACCENT }} />
           </Row>
         </View>
 
@@ -326,21 +312,21 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
         <Text style={styles.groupTitle}>{t("Hesap ve yardım")}</Text>
         <View style={styles.card}>
           <Row
-            icon="refresh"
-            tint="#10B981"
+            Icon={RestoreIcon}
+            pal={PAL.mint}
             label={restoring ? t("Kontrol ediliyor…") : t("Satın alımları geri yükle")}
             onPress={restoring ? undefined : () => void restorePurchases()}
           />
           <Divider />
           <Row
-            icon="mail"
-            tint="#4F46E5"
+            Icon={HelpIcon}
+            pal={PAL.sky}
             label={t("Yardım ve destek")}
             external
             onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Spekvia')}`)}
           />
           <Divider />
-          <Row icon="shield-checkmark" tint="#64748B" label={t("Gizlilik ve ses verileri")} external onPress={() => void Linking.openURL(privacyUrl())} />
+          <Row Icon={ShieldIcon} pal={PAL.slate} label={t("Gizlilik ve ses verileri")} external onPress={() => void Linking.openURL(privacyUrl())} />
         </View>
 
         {/* Rate the app: opens its store page */}
@@ -428,7 +414,7 @@ export function ProfileScreen({ navigation }: MainTabScreenProps<'Profile'>) {
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{t("Hatırlatma")}</Text>
-            <Row icon="notifications" tint="#F97316" label={t("Günlük hatırlatıcı")} sub={t("Mivo günde bir kez hatırlatır")}>
+            <Row Icon={BellIcon} pal={PAL.peach} label={t("Günlük hatırlatıcı")} sub={t("Mivo günde bir kez hatırlatır")}>
               <Switch value={reminder.enabled} onValueChange={reminder.toggle} disabled={reminder.unavailable} trackColor={{ false: '#D6D3D1', true: TEAL }} />
             </Row>
             {reminder.enabled && !reminder.unavailable ? (
@@ -625,24 +611,10 @@ function LossRow({ icon, color, text }: { icon: React.ComponentProps<typeof Ioni
   );
 }
 
-function Stat({ icon, color, value, label }: { icon: React.ComponentProps<typeof Ionicons>['name']; color: string; value: number; label: string }) {
-  return (
-    <View style={styles.stat}>
-      <View style={styles.statTop}>
-        <Ionicons name={icon} size={16} color={color} />
-        <Text style={styles.statValue}>{value}</Text>
-      </View>
-      <Text style={styles.statLabel} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 /** One settings row: an icon on a soft tint, the label, then a value, a count, a switch or a chevron. */
 function Row({
-  icon,
-  tint,
+  Icon,
+  pal,
   label,
   sub,
   value,
@@ -651,8 +623,8 @@ function Row({
   external,
   children,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  tint: string;
+  Icon: ProfileIconComponent;
+  pal: readonly [string, string];
   label: string;
   sub?: string;
   value?: string;
@@ -663,8 +635,8 @@ function Row({
 }) {
   const body = (
     <>
-      <View style={[styles.rowIcon, { backgroundColor: `${tint}1F` }]}>
-        <Ionicons name={icon} size={18} color={tint} />
+      <View style={[styles.rowIcon, { backgroundColor: pal[0] }]}>
+        <Icon color={pal[1]} size={21} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.rowLabel} numberOfLines={1}>
@@ -708,65 +680,21 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: spacing.md, paddingBottom: 146, gap: 12 },
   timesNote: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 18, color: colors.textMuted, marginTop: 4 },
 
-  vipWrap: { borderRadius: 20 },
-  vip: { borderRadius: 20, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
+  vipWrap: { borderRadius: 24 },
+  vip: { borderRadius: 24, paddingVertical: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#FBD98A' },
   vipImage: { width: 48, height: 48 },
-  vipTitle: { fontFamily: fonts.headingBold, fontSize: 15.5, color: '#FFFFFF' },
-  vipDesc: { fontFamily: fonts.bodyRegular, fontSize: 12.5, color: '#E8D6A8', marginTop: 1 },
-
-  hero: { borderRadius: 24, padding: 16, gap: 14, backgroundColor: VP.card, borderWidth: 1, borderColor: VP.line },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  avatarRing: { width: 72, height: 72, borderRadius: 36, borderWidth: 4, alignItems: 'center', justifyContent: 'center' },
-  avatar: { width: 60, height: 60, borderRadius: 30 },
-  avatarEdit: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: VP.ink,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 21, color: VP.ink },
-  email: { fontFamily: fonts.bodyMedium, fontSize: 13, color: VP.inkSoft, marginTop: 2 },
-  planPill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 7,
-    backgroundColor: '#F1EDE6',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  planPillPro: { backgroundColor: '#FCD34D' },
-  planText: { fontFamily: fonts.headingBold, fontSize: 11.5, color: VP.inkSoft, letterSpacing: 0.5 },
-  friend: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: VP.floor, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 9, borderWidth: 1, borderColor: VP.line },
-  friendFace: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFFFFF' },
-  friendLine: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: VP.ink },
-  friendTrack: { height: 6, borderRadius: 3, backgroundColor: '#EFE8DD', overflow: 'hidden' },
-  friendFill: { height: '100%', borderRadius: 3, backgroundColor: VP.gold },
-
-  stats: { flexDirection: 'row', alignItems: 'center' },
-  stat: { flex: 1, alignItems: 'center', gap: 2 },
-  statTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  statValue: { fontFamily: fonts.headingBold, fontSize: 19, color: VP.ink },
-  statLabel: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.textMuted },
-  statDivider: { width: 1, height: 30, backgroundColor: VP.line },
+  vipTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: '#3D2A00' },
+  vipDesc: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#7A5B12', marginTop: 1 },
+  vipGo: { height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
+  vipGoText: { fontFamily: fonts.headingBold, fontSize: 13.5, color: '#FFFFFF' },
 
   groupTitle: { fontFamily: fonts.headingBold, fontSize: 12.5, letterSpacing: 0.9, color: colors.textMuted, textTransform: 'uppercase', marginTop: 8, marginLeft: 4 },
-  card: { backgroundColor: VP.card, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 4, borderWidth: 1, borderColor: VP.line },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 24, paddingHorizontal: 14, paddingVertical: 4, shadowColor: '#000000', shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
-  rowIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: colors.textHeading },
   rowSub: { fontFamily: fonts.bodyRegular, fontSize: 12.5, lineHeight: 17, color: colors.textMuted, marginTop: 1 },
-  rowValue: { maxWidth: '45%', fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: TEAL },
+  rowValue: { maxWidth: '45%', fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: '#8A8A90' },
   rowBadge: {
     minWidth: 22,
     height: 22,
@@ -777,7 +705,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowBadgeText: { fontFamily: fonts.headingBold, fontSize: 11, color: '#FFFFFF' },
-  divider: { height: 1, backgroundColor: '#F1EDE6', marginLeft: 46 },
+  divider: { height: 1, backgroundColor: '#F2F1F4', marginLeft: 50 },
 
   rate: {
     alignItems: 'center',
