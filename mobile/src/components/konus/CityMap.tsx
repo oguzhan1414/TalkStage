@@ -86,14 +86,15 @@ export const CityScroll = forwardRef<
   const { width: W } = useWindowDimensions();
   const H = Math.round((W * MAP_ART_H) / MAP_ART_W);
   const scrollRef = useRef<ScrollView>(null);
-  // Each district starts SEAM px above the end of the previous one (the fade overlaps it).
-  const startOf = (i: number) => topInset + i * (H - SEAM);
+  // The first district starts at the very top, under the faded head; each next one starts SEAM px above the end of
+  // the previous one (the fade overlaps it).
+  const startOf = (i: number) => i * (H - SEAM);
   const lastInView = useRef(0);
   useImperativeHandle(ref, () => ({
-    scrollToDistrict: (i: number) => scrollRef.current?.scrollTo({ y: Math.max(0, startOf(i) - (i === 0 ? topInset : 60)), animated: true }),
+    scrollToDistrict: (i: number) => scrollRef.current?.scrollTo({ y: i === 0 ? 0 : Math.max(0, startOf(i) - topInset + 12), animated: true }),
   }));
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const mid = e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height * 0.45;
+    const mid = e.nativeEvent.contentOffset.y + topInset + (e.nativeEvent.layoutMeasurement.height - topInset) * 0.4;
     let i = 0;
     for (let k = 0; k < districts.length; k += 1) if (mid >= startOf(k)) i = k;
     if (i !== lastInView.current) {
@@ -101,10 +102,9 @@ export const CityScroll = forwardRef<
       onDistrictInView(i);
     }
   };
-  const totalH = topInset + districts.length * H - (districts.length - 1) * SEAM + bottomInset;
+  const totalH = districts.length * H - (districts.length - 1) * SEAM + bottomInset;
   return (
     <ScrollView ref={scrollRef} style={StyleSheet.absoluteFill} contentContainerStyle={{ height: totalH, backgroundColor: GRASS }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={64}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: topInset + 20, backgroundColor: 'rgb(235,237,227)' }} />
       {districts.map((d, i) => {
         const fogged = foggedOf(d);
         return (

@@ -223,7 +223,7 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
       <SafeAreaView edges={['top']} style={view === 'map' ? styles.cityHeadWrap : styles.listRoot} pointerEvents="box-none">
         {view === 'map' ? <LinearGradient pointerEvents="none" colors={['rgba(238,241,232,0.97)', 'rgba(238,241,232,0)']} locations={[0.55, 1]} style={styles.cityHeadFade} /> : null}
         <View style={styles.cityHead}>
-          <Text style={[styles.title, { flex: 1 }]}>{t("Konuş")}</Text>
+          <Text style={[styles.title, { flex: 1 }]}>{t("Sahneler")}</Text>
           <View style={styles.cityChip}>
             <Ionicons name="flame" size={16} color="#FF385C" />
             <Text style={styles.cityChipText}>{profile?.streak_count ?? 0}</Text>

@@ -21,7 +21,7 @@ type TabIconComponent = ComponentType<{ fill: string; ink: string; size?: number
 /** Each tab has its own colour, the same family as the islands on Today: peach, lavender, mint, sky. */
 const TAB_CONFIG: Record<keyof MainTabParamList, { label: string; Icon: TabIconComponent; tint: string; deep: string }> = {
   Home: { label: t("Bugün"), Icon: HomeIcon, tint: '#FFE8D6', deep: '#F3A26B' },
-  Scenarios: { label: t("Konuş"), Icon: TalkIcon, tint: '#ECE7FF', deep: '#8B6CF0' },
+  Scenarios: { label: t("Sahneler"), Icon: TalkIcon, tint: '#ECE7FF', deep: '#8B6CF0' },
   Vocab: { label: t("Kelimeler"), Icon: BookIcon, tint: '#DDF4E7', deep: '#3FB67A' },
   Profile: { label: t("Profil"), Icon: ProfileIcon, tint: '#DDEEFF', deep: '#4A9BE8' },
 };
