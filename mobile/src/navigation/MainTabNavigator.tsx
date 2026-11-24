@@ -1,6 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useEffect, useRef, type ComponentType } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWindowDimensions } from 'react-native';
 
@@ -10,20 +10,19 @@ import { ProfileScreen } from '../screens/ProfileScreen';
 import { ScenariosScreen } from '../screens/ScenariosScreen';
 import { VocabScreen } from '../screens/VocabScreen';
 import { fonts, neutral, tabColors } from '../theme/tokens';
-import { BookIcon, HomeIcon, ProfileIcon, TalkIcon } from './TabIcons';
+import { navIcons } from '../assets/images';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const BAR_HEIGHT = 72;
 const BAR_PAD = 8;
-type TabIconComponent = ComponentType<{ fill: string; ink: string; size?: number }>;
 
 /** Each tab has its own colour, the same family as the islands on Today: peach, lavender, mint, sky. */
-const TAB_CONFIG: Record<keyof MainTabParamList, { label: string; Icon: TabIconComponent; tint: string; deep: string }> = {
-  Home: { label: t("Bugün"), Icon: HomeIcon, ...tabColors.home },
-  Scenarios: { label: t("Sahneler"), Icon: TalkIcon, ...tabColors.scenes },
-  Vocab: { label: t("Kelimeler"), Icon: BookIcon, ...tabColors.vocab },
-  Profile: { label: t("Profil"), Icon: ProfileIcon, ...tabColors.profile },
+const TAB_CONFIG: Record<keyof MainTabParamList, { label: string; icon: number; tint: string; deep: string }> = {
+  Home: { label: t("Bugün"), icon: navIcons.today, ...tabColors.home },
+  Scenarios: { label: t("Sahneler"), icon: navIcons.scenes, ...tabColors.scenes },
+  Vocab: { label: t("Kelimeler"), icon: navIcons.words, ...tabColors.vocab },
+  Profile: { label: t("Profil"), icon: navIcons.profile, ...tabColors.profile },
 };
 
 export function MainTabNavigator() {
@@ -94,8 +93,8 @@ export function MainTabNavigator() {
 }
 
 /**
- * One tab: its icon on a soft tile in the tab's colour and its name under it. The open tab's tile fills with the
- * deeper colour (white icon), grows a little with a spring and its name turns bold ink.
+ * One tab: its 3D icon and its name under it. The open tab's icon sits on a soft tile in the tab's colour, grows a
+ * little with a spring and its name turns bold ink; the others are faded.
  */
 function TabTile({ config, focused }: { config: (typeof TAB_CONFIG)[keyof MainTabParamList]; focused: boolean }) {
   const grow = useRef(new Animated.Value(focused ? 1 : 0)).current;
@@ -107,12 +106,11 @@ function TabTile({ config, focused }: { config: (typeof TAB_CONFIG)[keyof MainTa
       <Animated.View
         style={[
           styles.tile,
-          { backgroundColor: focused ? config.deep : config.tint },
-          focused && [styles.tileOn, { shadowColor: config.deep }],
+          { backgroundColor: focused ? config.tint : 'transparent' },
           { transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }, { translateY: grow.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }] },
         ]}
       >
-        <config.Icon fill={focused ? 'rgba(255,255,255,0.35)' : config.deep} ink={focused ? neutral.white : neutral.ink} size={22} />
+        <Image source={config.icon} style={[styles.icon, !focused && styles.iconOff]} resizeMode="contain" />
       </Animated.View>
       <Text style={[styles.tabLabel, focused && styles.tabLabelOn]} numberOfLines={1}>
         {config.label}
@@ -171,12 +169,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.headingBold,
     color: neutral.ink,
   },
-  tileOn: {
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
+  icon: { width: 30, height: 30 },
+  iconOff: { opacity: 0.5 },
   tabItemPressed: {
     transform: [{ scale: 0.95 }],
   },

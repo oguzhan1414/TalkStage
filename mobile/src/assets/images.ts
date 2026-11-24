@@ -65,10 +65,10 @@ export const premiumModuleIcons = {
 
 /** Chunky 3D Bottom Navigation Icons */
 export const navIcons = {
-  today: require('../../assets/images/nav/nav_today.webp'),
-  scenes: require('../../assets/images/nav/nav_talk.webp'),
-  words: require('../../assets/images/nav/nav_words.webp'),
-  profile: require('../../assets/images/nav/nav_profile.webp'),
+  today: require('../../assets/images/nav/tab_today.webp'),
+  scenes: require('../../assets/images/nav/tab_scenes.webp'),
+  words: require('../../assets/images/nav/tab_words.webp'),
+  profile: require('../../assets/images/nav/tab_profile.webp'),
 };
 
 /** Bento Scenario Categories (05 - 10) */
