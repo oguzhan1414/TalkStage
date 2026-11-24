@@ -783,7 +783,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
           tint={VP.mintSoft}
           ink={VP.mintDeep}
           icon={<CardsIcon color={VP.mintDeep} />}
-          title={t("Tekrar")}
+          title={t("Tekrar et")}
           sub={
             dueCount > 0
               ? t("{{n}} kart bugün", { n: dueCount })
