@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { resolveSceneTileSource } from '../assets/images';
 
@@ -35,6 +35,15 @@ import { colors, fonts, radii, shadow, spacing } from '../theme/tokens';
 import type { ProfileOut } from '../types/api';
 import { t } from '../i18n';
 import { STAGE_COLOR, STAGE_IDS, stageOfLevel, stageTitle } from '../lib/stages';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useReducedMotion } from 'react-native-reanimated';
+import { CityMap } from '../components/konus/CityMap';
+import { PlaceSheet } from '../components/konus/PlaceSheet';
+import { DISTRICTS, type MapPlace } from '../data/konusMap';
+import { flatSteps, loc, pathLevel } from '../data/path';
+import { usePathLevel } from '../lib/pathLevel';
+import { currentStep, isPassed, usePathProgress } from '../lib/pathProgress';
+import { mivoVoiceImages } from '../assets/images';
 
 /** Stage the learner has to progress in before a locked scene opens (shown instead of a CEFR level). */
 const unlockStage = (sceneLevel: string | null | undefined) => stageTitle(stageOfLevel(levelToFinishFor(sceneLevel)));
@@ -154,175 +163,233 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
     );
   });
 
-  const watchedCount = readyVideoScenarios.filter((sc) => starsOf(sc.id) > 0).length;
-  const totalStars = readyVideoScenarios.reduce((sum, sc) => sum + starsOf(sc.id), 0);
-  const stageSections = STAGE_IDS.map((id) => ({
-    id,
-    scenes: filteredVideoScenarios
-      .filter((sc) => stageOfLevel(sc.level) === id)
-      .sort((a, b) => CEFR_LEVELS.indexOf(a.level) - CEFR_LEVELS.indexOf(b.level)),
-  })).filter((sec) => sec.scenes.length > 0);
-  // Three tiles to a row; each stage shows two rows until "see all" is tapped (a search shows everything).
-  const tileWidth = Math.floor((screenWidth - spacing.md * 2 - TILE_GAP * 2) / 3);
-  const [openStages, setOpenStages] = useState<Record<string, boolean>>({});
+  // ---- The city: one district per stage, each scene a place on its map ----
+  const reducedMotion = useReducedMotion();
+  const sceneById = useMemo(() => new Map(readyVideoScenarios.map((sc) => [sc.id, sc])), [readyVideoScenarios]);
+  const userStage = stageOfLevel(userLevel);
+  const [districtId, setDistrictId] = useState(() => (DISTRICTS.find((d) => d.stage === userStage) ?? DISTRICTS[0]).id);
+  const district = DISTRICTS.find((d) => d.id === districtId) ?? DISTRICTS[0];
+  const [view, setView] = useState<'map' | 'list'>('map');
+  const [placeId, setPlaceId] = useState<string | null>(null);
+  const placeScene = placeId ? sceneById.get(placeId) ?? null : null;
+  const accessOf = (id: string) => sceneAccess(sceneById.get(id)?.level, userLevel);
+  const districtState = (d: (typeof DISTRICTS)[number]) => {
+    const ids = d.places.map((p) => p.sceneId).filter((id) => sceneById.has(id));
+    const got = ids.reduce((n, id) => n + starsOf(id), 0);
+    const fogged = ids.length > 0 && ids.every((id) => accessOf(id) === 'locked');
+    return { got, total: ids.length * 3, fogged };
+  };
+  const current = districtState(district);
+  const firstLevel = sceneById.get(district.places[0]?.sceneId ?? '')?.level;
+  const openPlace = (place: MapPlace) => {
+    if (!sceneById.has(place.sceneId)) return;
+    haptics.selection();
+    setPlaceId(place.sceneId);
+  };
+
+  // ---- Today's talk: Mivo asks about the last story episode the learner read ----
+  const { progress: pathProgress } = usePathProgress();
+  const [pathLevelId] = usePathLevel();
+  const todayTalk = useMemo(() => {
+    if (!pathProgress) return null;
+    const level = pathLevel(pathLevelId);
+    const steps = flatSteps(level);
+    const cur = currentStep(level, pathProgress);
+    for (let i = cur.index; i >= 0; i -= 1) {
+      const st = steps[i].step;
+      if (st.kind === 'reading' && (i < cur.index || isPassed(pathProgress, st.id))) {
+        return {
+          title: loc(st.episode.title),
+          focus: { title: loc(st.episode.title), grammar: loc(st.episode.grammar), story: loc(level.story.title), words: st.episode.words.slice(0, 8).map((w) => w.en) },
+        };
+      }
+    }
+    return null;
+  }, [pathProgress, pathLevelId]);
+  const openTodayTalk = () => {
+    if (!todayTalk) {
+      openMivoChat();
+      return;
+    }
+    if (chatTrialUsed) {
+      trackEvent('paywall_opened', { source: 'konus_today_trial_used' });
+      navigation.navigate('Paywall');
+      return;
+    }
+    haptics.success();
+    trackEvent('mivo_chat_opened', { with_story: true, from: 'konus_today' });
+    transitionTo(() => navigation.navigate('FreeChatRoom', { storyFocus: todayTalk.focus }), t("Mivo hazırlanıyor…"));
+  };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header: the tab's name, streak, Pro, search (no greeting or avatar: Profile lives in the tab bar) */}
-      <View style={styles.header}>
-        <Text style={[styles.title, { flex: 1 }]}>{t("Konuş")}</Text>
-        <View style={styles.streakChip}>
-          <Ionicons name="flame" size={16} color="#F97316" />
-          <Text style={styles.streakChipText}>{profile?.streak_count ?? 0}</Text>
-        </View>
-        <Pressable
-          onPress={() => {
-            if (isPro) return;
-            trackEvent('paywall_opened', { source: 'konus_pro_pill' });
-            navigation.navigate('Paywall');
+    <View style={styles.cityRoot}>
+      {view === 'map' ? (
+        <CityMap
+          district={district}
+          coverOf={(id) => {
+            const sc = sceneById.get(id);
+            return sc ? resolveSceneTileSource(sc) : undefined;
           }}
-          style={[styles.proPill, isPro && styles.proPillOn]}
-          accessibilityRole="button"
-          accessibilityLabel={t("Spekvia Pro")}
-        >
-          <Text style={styles.proPillText}>👑 PRO</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            haptics.selection();
-            setSearchOpen((v) => !v);
-          }}
-          style={styles.searchBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t("Ara")}
-          hitSlop={6}
-        >
-          <Ionicons name={searchOpen ? 'close' : 'search'} size={19} color={colors.textHeading} />
-        </Pressable>
-      </View>
+          starsOf={starsOf}
+          accessOf={accessOf}
+          onPlace={openPlace}
+          fogged={current.fogged}
+          fogNote={t("{{stage}} aşamasında ilerledikçe sis açılır.", { stage: unlockStage(firstLevel) })}
+          still={!!reducedMotion}
+        />
+      ) : null}
 
-      {searchOpen ? (
-        <View style={[styles.videoSearchBox, styles.searchBoxTop]}>
-          <Ionicons name="search" size={16} color={colors.textMuted} />
-          <TextInput
-            autoFocus
-            value={videoSearch}
-            onChangeText={setVideoSearch}
-            placeholder={t("Senaryo veya karakter ara (otel, taksi, kahve...)")}
-            placeholderTextColor={colors.textMuted}
-            style={styles.videoSearchInput}
-          />
+      <SafeAreaView edges={['top']} style={view === 'map' ? styles.cityHeadWrap : styles.listRoot} pointerEvents="box-none">
+        {view === 'map' ? <LinearGradient pointerEvents="none" colors={['rgba(238,241,232,0.97)', 'rgba(238,241,232,0)']} locations={[0.55, 1]} style={styles.cityHeadFade} /> : null}
+        <View style={styles.cityHead}>
+          <Text style={[styles.title, { flex: 1 }]}>{t("Konuş")}</Text>
+          <View style={styles.cityChip}>
+            <Ionicons name="flame" size={16} color="#FF385C" />
+            <Text style={styles.cityChipText}>{profile?.streak_count ?? 0}</Text>
+          </View>
+          {isPro === false ? (
+            <Pressable
+              onPress={() => {
+                trackEvent('paywall_opened', { source: 'konus_pro_pill' });
+                navigation.navigate('Paywall');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t("Spekvia Pro")}
+            >
+              <LinearGradient colors={['#FFD15C', '#F5A300']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cityPro}>
+                <Text style={styles.cityProText}>👑 PRO</Text>
+              </LinearGradient>
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={() => {
+              haptics.selection();
+              setView((v) => (v === 'map' ? 'list' : 'map'));
+            }}
+            style={[styles.cityRound, view === 'list' && { backgroundColor: '#111111' }]}
+            accessibilityRole="button"
+            accessibilityLabel={view === 'map' ? t("Liste") : t("Harita")}
+          >
+            <Ionicons name={view === 'map' ? 'list' : 'map-outline'} size={19} color={view === 'list' ? '#FFFFFF' : '#111111'} />
+          </Pressable>
+        </View>
+
+        {view === 'map' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.districts}>
+            {DISTRICTS.map((d) => {
+              const st = districtState(d);
+              const on = d.id === district.id;
+              return (
+                <Pressable
+                  key={d.id}
+                  onPress={() => {
+                    haptics.selection();
+                    setDistrictId(d.id);
+                  }}
+                  style={[styles.district, on && styles.districtOn]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                >
+                  <View style={[styles.districtDot, { backgroundColor: STAGE_COLOR[d.stage] }]} />
+                  <Text style={[styles.districtText, on && { color: '#FFFFFF' }]}>{d.title()}</Text>
+                  <Text style={[styles.districtSub, on && { color: 'rgba(255,255,255,0.7)' }]}>{st.fogged ? '🔒' : `★ ${st.got}/${st.total}`}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : (
+          <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View style={styles.listSearch}>
+              <Ionicons name="search" size={17} color="#9A9AA0" />
+              <TextInput
+                value={videoSearch}
+                onChangeText={setVideoSearch}
+                placeholder={t("Yer ya da karakter ara (kafe, Lily…)")}
+                placeholderTextColor="#9A9AA0"
+                style={styles.listSearchInput}
+              />
+            </View>
+            {DISTRICTS.map((d) => {
+              const places = d.places.filter((p) => {
+                const sc = sceneById.get(p.sceneId);
+                if (!sc) return false;
+                if (!videoSearchLower) return true;
+                return [sc.titleTr, sc.title, sc.aiName, p.label()].some((x) => x.toLowerCase().includes(videoSearchLower));
+              });
+              if (!places.length) return null;
+              return (
+                <View key={d.id} style={styles.listCard}>
+                  <Text style={styles.listKicker}>
+                    {d.title()} · {stageTitle(d.stage)}
+                  </Text>
+                  {places.map((p) => {
+                    const sc = sceneById.get(p.sceneId)!;
+                    const locked = accessOf(p.sceneId) === 'locked';
+                    return (
+                      <Pressable key={p.sceneId} onPress={() => openPlace(p)} style={({ pressed }) => [styles.listRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+                        <Image source={resolveSceneTileSource(sc)} style={[styles.listImg, locked && { opacity: 0.5 }]} resizeMode="cover" />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[styles.listTitle, locked && { color: '#8A8A90' }]} numberOfLines={1}>
+                            {p.label()} · {sc.titleTr}
+                          </Text>
+                          <Text style={styles.listSub} numberOfLines={1}>
+                            {sc.aiName} · {sc.level}
+                          </Text>
+                        </View>
+                        {locked ? (
+                          <Ionicons name="lock-closed" size={16} color="#9A9AA0" />
+                        ) : (
+                          <Text style={styles.listStars}>
+                            {'★'.repeat(starsOf(p.sceneId))}
+                            <Text style={{ color: '#D9D9DE' }}>{'★'.repeat(3 - starsOf(p.sceneId))}</Text>
+                          </Text>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              );
+            })}
+          </ScrollView>
+        )}
+      </SafeAreaView>
+
+      {/* Today's talk, floating above the tab bar on the map */}
+      {view === 'map' ? (
+        <View style={styles.todayWrap} pointerEvents="box-none">
+          <Pressable onPress={openTodayTalk} style={({ pressed }) => [styles.today, pressed && { transform: [{ scale: 0.99 }] }]} accessibilityRole="button">
+            <Image source={mivoVoiceImages.speak} style={styles.todayFace} resizeMode="contain" />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.todayKicker}>{todayTalk ? t("Bugünün konuşması") : t("Mivo ile serbest sohbet")}</Text>
+              <Text style={styles.todayTitle} numberOfLines={2}>
+                {todayTalk ? t("“{{title}}” bölümünü Mivo'yla konuş", { title: todayTalk.title }) : t("İstediğin konuda konuş")}
+              </Text>
+              {todayTalk ? (
+                <Pressable onPress={openMivoChat} hitSlop={6} accessibilityRole="button">
+                  <Text style={styles.todayLink}>{chatTrialUsed ? t("👑 Pro ile sınırsız") : t("ya da serbest sohbet ›")}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <View style={[styles.todayMic, chatTrialUsed && { backgroundColor: '#F5A300' }]}>
+              <Ionicons name={chatTrialUsed ? 'lock-closed' : 'mic'} size={22} color="#FFFFFF" />
+            </View>
+          </Pressable>
         </View>
       ) : null}
 
-      <ScrollView contentContainerStyle={styles.cinemaScrollContent} showsVerticalScrollIndicator={false}>
-        {!videoSearchLower ? (
-          <>
-            {/* Mivo: one compact row — his live tile, what it is, the mic */}
-            <Pressable onPress={openMivoChat} style={({ pressed }) => [styles.mivoCard, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button" accessibilityLabel={t("Mivo ile serbest sohbet")}>
-              <View style={styles.mivoTile}>
-                <MivoStage state="idle" height={MIVO_TILE} fit="cover" zoom={1.35} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <View style={styles.mivoLive}>
-                  <View style={styles.mivoLiveDot} />
-                  <Text style={styles.mivoLiveText}>{t("Mivo hazır")}</Text>
-                </View>
-                <Text style={styles.mivoCardTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
-                  {t("Serbest Sohbet")}
-                </Text>
-                <Text style={styles.mivoCardSub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
-                  {t("Mivo ile istediğin konuda konuş")}
-                </Text>
-                {/* Its own row: the plan on the left, the big mic on the right */}
-                <View style={styles.mivoMicRow}>
-                  <View style={[styles.mivoPlan, (isPro || chatTrialUsed) && styles.mivoPlanPro]}>
-                    <Text style={[styles.mivoPlanText, (isPro || chatTrialUsed) && { color: '#92400E' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                      {isPro ? t("👑 Sınırsız") : chatTrialUsed ? t("👑 Pro ile sınırsız") : t("1 deneme hakkı")}
-                    </Text>
-                  </View>
-                  <View style={[styles.mivoMic, chatTrialUsed && styles.mivoMicPro]}>
-                    <Ionicons name={chatTrialUsed ? 'lock-closed' : 'mic'} size={chatTrialUsed ? 24 : 30} color="#FFFFFF" />
-                  </View>
-                </View>
-              </View>
-            </Pressable>
-
-            {/* Scenes: the head with the stars collected so far */}
-            <View style={styles.scenesHeadRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.scenesHead}>{t("Sahneler")}</Text>
-                <Text style={styles.scenesSub}>{t("Hazır rol oyunları: izle, sıra sende olunca konuş.")}</Text>
-              </View>
-              <View style={styles.starsChip}>
-                <Ionicons name="star" size={15} color="#F59E0B" />
-                <Text style={styles.starsChipText}>
-                  {totalStars}/{readyVideoScenarios.length * 3}
-                </Text>
-              </View>
-            </View>
-          </>
-        ) : null}
-
-
-        {stageSections.length === 0 ? (
-          <View style={styles.cinemaEmptyState}>
-            <Ionicons name="film-outline" size={40} color={colors.textMuted} />
-            <Text style={styles.cinemaEmptyTitle}>{t("Aramanıza uygun senaryo bulunamadı")}</Text>
-            <Pressable onPress={() => setVideoSearch('')} style={styles.cinemaResetBtn}>
-              <Text style={styles.cinemaResetBtnText}>{t("Filtreleri Sıfırla")}</Text>
-            </Pressable>
-          </View>
-        ) : (
-          stageSections.map((sec) => {
-            const played = sec.scenes.filter((sc) => starsOf(sc.id) > 0).length;
-            return (
-              <View key={sec.id} style={styles.section}>
-                <View style={styles.sectionHead}>
-                  <View style={[styles.sectionDot, { backgroundColor: STAGE_COLOR[sec.id] }]} />
-                  <Text style={styles.sectionTitle}>{stageTitle(sec.id)}</Text>
-                  <View style={{ flex: 1 }} />
-                  <View style={[styles.sectionCountPill, { backgroundColor: `${STAGE_COLOR[sec.id]}1A` }]}>
-                    <Text style={[styles.sectionCount, { color: STAGE_COLOR[sec.id] }]}>
-                      {t("{{played}}/{{total}} oynandı", { played, total: sec.scenes.length })}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.grid}>
-                  {(openStages[sec.id] || videoSearchLower ? sec.scenes : sec.scenes.slice(0, GRID_PREVIEW)).map((sc) => (
-                    <SceneTile
-                      key={sc.id}
-                      width={tileWidth}
-                      cover={resolveSceneTileSource(sc)}
-                      title={sc.titleTr}
-                      level={sc.level}
-                      levelColor={STAGE_COLOR[sec.id]}
-                      stars={starsOf(sc.id)}
-                      access={sceneAccess(sc.level, userLevel)}
-                      onPress={() => openVideoScene(sc)}
-                    />
-                  ))}
-                </View>
-                {!videoSearchLower && sec.scenes.length > GRID_PREVIEW ? (
-                  <Pressable
-                    onPress={() => {
-                      haptics.selection();
-                      setOpenStages((o) => ({ ...o, [sec.id]: !o[sec.id] }));
-                    }}
-                    style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.7 }]}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.moreBtnText}>
-                      {openStages[sec.id] ? t("Daha az göster") : t("Tümünü gör ({{n}})", { n: sec.scenes.length })}
-                    </Text>
-                    <Ionicons name={openStages[sec.id] ? 'chevron-up' : 'chevron-down'} size={15} color={colors.brand} />
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })
-        )}
-      </ScrollView>
+      <PlaceSheet
+        scene={placeScene}
+        cover={placeScene ? resolveSceneTileSource(placeScene) : undefined}
+        stars={placeId ? starsOf(placeId) : 0}
+        access={placeId ? accessOf(placeId) : 'open'}
+        lockNote={t("🔒 {{stage}} aşamasında ilerleyince açılır", { stage: unlockStage(placeScene?.level) })}
+        onClose={() => setPlaceId(null)}
+        onEnter={() => {
+          const sc = placeScene;
+          setPlaceId(null);
+          if (sc) openVideoScene(sc);
+        }}
+      />
 
       {toast ? <Toast message={toast} /> : null}
 
@@ -343,7 +410,7 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
         }}
         onNextScene={nextAfterSelected ? () => setSelectedVideoScenario(nextAfterSelected) : undefined}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -354,6 +421,64 @@ const TILE_GAP = 10;
 const GRID_PREVIEW = 6;
 
 const styles = StyleSheet.create({
+  cityRoot: { flex: 1, backgroundColor: '#EEF1E8' },
+  cityHeadWrap: { position: 'absolute', left: 0, right: 0, top: 0 },
+  cityHeadFade: { position: 'absolute', left: 0, right: 0, top: 0, height: 170 },
+  listRoot: { flex: 1, backgroundColor: '#F5F5F7' },
+  cityHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 20, paddingTop: 8 },
+  cityChip: { height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  cityChipText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#111111' },
+  cityPro: { height: 32, paddingHorizontal: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  cityProText: { fontFamily: fonts.headingBold, fontSize: 12, color: '#5A3A00' },
+  cityRound: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  districts: { gap: 8, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 6 },
+  district: {
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    shadowColor: '#000000',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  districtOn: { backgroundColor: '#111111' },
+  districtDot: { width: 8, height: 8, borderRadius: 4 },
+  districtText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#111111' },
+  districtSub: { fontFamily: fonts.bodyMedium, fontSize: 11, color: '#6B6B6B' },
+  todayWrap: { position: 'absolute', left: 14, right: 14, bottom: 112 },
+  today: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 26,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000000',
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
+  },
+  todayFace: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#ECE7FF' },
+  todayKicker: { fontFamily: fonts.headingSemiBold, fontSize: 10.5, letterSpacing: 1.2, color: '#5B3FD0', textTransform: 'uppercase' },
+  todayTitle: { fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: '#111111' },
+  todayLink: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: '#6B6B6B', marginTop: 3 },
+  todayMic: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
+  listContent: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 140, gap: 14 },
+  listSearch: { height: 46, borderRadius: 23, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
+  listSearchInput: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, color: '#111111' },
+  listCard: { borderRadius: 24, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 6 },
+  listKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1.2, color: '#8A8A90', textTransform: 'uppercase', paddingTop: 10, paddingBottom: 4 },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
+  listImg: { width: 52, height: 52, borderRadius: 16 },
+  listTitle: { fontFamily: fonts.headingBold, fontSize: 14.5, color: '#111111' },
+  listSub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#6B6B6B' },
+  listStars: { fontSize: 12, color: '#F5A300' },
   streakChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
   streakChipText: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.textHeading },
   proPill: { height: 36, paddingHorizontal: 11, borderRadius: 18, justifyContent: 'center', backgroundColor: '#FDE68A', borderWidth: 1.5, borderColor: '#F59E0B' },
