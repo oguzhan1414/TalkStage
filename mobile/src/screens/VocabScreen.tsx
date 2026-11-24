@@ -686,6 +686,8 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
     [cardsList]
   );
   const solidShare = totalCardsInChest > 0 ? Math.round((memory.solid / totalCardsInChest) * 100) : 0;
+  /** The chest's ring scales with the screen, so the whole page fits on one screen on most phones. */
+  const ringSize = Math.round(Math.max(128, Math.min(172, windowHeight * 0.2)));
   const openBucket = (bucket: MemoryBucket | 'all') => {
     setChestTab(bucket);
     setMode('collection');
@@ -745,8 +747,8 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
       ) : (
         <View style={styles.v3Hero}>
           <Pressable onPress={() => openBucket('all')} accessibilityRole="button" accessibilityLabel={`${t("Sandığım")}: ${t("{{count}} kelime", { count: totalCardsInChest })}`}>
-            <MemoryRing parts={memoryParts} total={totalCardsInChest} size={232}>
-              <Image source={vocabArt.emptyChest} style={styles.v3Chest} resizeMode="contain" />
+            <MemoryRing parts={memoryParts} total={totalCardsInChest} size={ringSize}>
+              <Image source={vocabArt.emptyChest} style={{ width: ringSize * 0.64, height: ringSize * 0.64, marginTop: -ringSize * 0.04 }} resizeMode="contain" />
             </MemoryRing>
           </Pressable>
           {totalCardsInChest > 0 ? (
@@ -1656,28 +1658,27 @@ const styles = StyleSheet.create({
   addSaveText: { fontFamily: fonts.headingBold, fontSize: 16, color: neutral.white },
   groupsBtn: { height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: neutral.white, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E6E6EA' },
   groupsBtnText: { fontFamily: fonts.headingBold, fontSize: 13, color: neutral.ink },
-  v2Dash: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 126, gap: 18, backgroundColor: neutral.white },
+  v2Dash: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 116, gap: 14, backgroundColor: neutral.white },
   v3Head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   v3HeadRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   v3Round: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F3F2F5', alignItems: 'center', justifyContent: 'center' },
   v3RoundInk: { backgroundColor: neutral.ink },
-  v3State: { minHeight: 280, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 20 },
-  v3Hero: { alignItems: 'center', paddingTop: 6 },
-  v3Chest: { width: 150, height: 150, marginTop: -8 },
-  v3Count: { fontFamily: fonts.headingBold, fontSize: 24, letterSpacing: -0.4, color: neutral.ink, marginTop: 10 },
-  v3CountSub: { fontFamily: fonts.bodyMedium, fontSize: 13, color: neutral.muted, marginTop: 2 },
-  v3Legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14, rowGap: 6, marginTop: 12 },
+  v3State: { minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 20 },
+  v3Hero: { alignItems: 'center', paddingTop: 0 },
+  v3Count: { fontFamily: fonts.headingBold, fontSize: 21, letterSpacing: -0.4, color: neutral.ink, marginTop: 8 },
+  v3CountSub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: neutral.muted, marginTop: 1 },
+  v3Legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 12, rowGap: 4, marginTop: 8 },
   v3LegendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   v3Dot: { width: 9, height: 9, borderRadius: 5 },
   v3LegendText: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#5B6478' },
   v3Grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  v3Tile: { width: '48%', flexGrow: 1, height: 128, borderRadius: 24, padding: 14, justifyContent: 'space-between' },
+  v3Tile: { width: '48%', flexGrow: 1, height: 104, borderRadius: 22, padding: 12, justifyContent: 'space-between' },
   v3TileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  v3TileIcon: { width: 54, height: 54, marginTop: -4, marginLeft: -4 },
+  v3TileIcon: { width: 44, height: 44, marginTop: -2, marginLeft: -2 },
   v3Badge: { minWidth: 26, height: 26, paddingHorizontal: 8, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   v3BadgeText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#FFFFFF' },
-  v3TileTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: neutral.ink },
-  v3TileSub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#5B6478', marginTop: 1 },
+  v3TileTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: neutral.ink },
+  v3TileSub: { fontFamily: fonts.bodyMedium, fontSize: 12, color: '#5B6478', marginTop: 1 },
   v3RowHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   v3RowTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: neutral.ink },
   v3RowLink: { fontFamily: fonts.headingBold, fontSize: 13.5, color: '#7A5AF0' },
