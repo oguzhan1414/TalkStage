@@ -15,7 +15,9 @@ import { lottieAnims } from '../assets/lottie';
 import { FadeIn } from '../components/path/anim';
 import { LetterNode, LetterSheet, letterFor, type LetterContent } from '../components/path/UnitLetter';
 import { MivoFab } from '../components/path/MivoFab';
-import { IslandBase, layoutRoad, NextUnitButton, RoadGap, StepIsland, UnitStrip, type UnitTab } from '../components/path/IslandRoad';
+import { NextUnitButton, UnitStrip, type UnitTab } from '../components/path/IslandRoad';
+import { layoutTiles, TileLines, TileStep } from '../components/path/TileRoad';
+import { xpLevelInfo } from '../constants/xp';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
 import { flatSteps, loc, PATH_LEVELS, pathLevel, stepTitle, stepType, type FlatStep, type PathStep } from '../data/path';
@@ -38,7 +40,7 @@ import type { ProfileOut, ProgressOut, VocabCardOut } from '../types/api';
 
 /** The Today look: grey floor, white cards, ink text, one black button; gold only for stars, coral only for the streak. */
 const C = {
-  floor: '#F5F5F7',
+  floor: '#FBF6EE',
   card: '#FFFFFF',
   ink: '#111111',
   muted: '#6B6B6B',
@@ -63,10 +65,10 @@ const LETTERS_KEY = 'spekvia.letters.read';
 type StarAward = { id: string; key: number; from: number; to: number };
 
 /**
- * Today: the level's road. A two-row head (unit title and level, then the Pro badge, today's goal, streak and the
- * unit's stars), then the steps as tiles on small islands joined by footprints (components/path/IslandRoad.tsx), with
- * Mivo's letter island and the next unit's ribbon at each unit change. The next step's black tag starts it; a tap on a
- * tile opens the step card above the tab bar.
+ * Today: the level's road. One row of counters (level, Pro, today's goal, streak, friendship with Mivo), the peach unit
+ * card (a tap shows all units; the unit guide and Mivo's chat on its right), then the story with the unit's progress
+ * and the steps as tilted tiles zig-zagging on an ink line (components/path/TileRoad.tsx), Mivo's letter and the next
+ * unit's button at the end. The next step's peach tag starts it; a tap on a tile opens the step card above the tab bar.
  */
 export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>) {
   const { transitionTo } = useMivoTransition();
@@ -149,11 +151,15 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
    * It follows the open step unless the learner picked another unit.
    */
   const [pickedUnit, setPickedUnit] = useState<string | null>(null);
+  /** The row of all units under the unit card, shown on a tap on the card. */
+  const [unitsOpen, setUnitsOpen] = useState(false);
+  /** Bumped by the unit card's Mivo button: opens Mivo's "what shall we talk about" menu. */
+  const [mivoMenu, setMivoMenu] = useState(0);
   const shownUnitId = pickedUnit ?? focused.unit.id;
   const roadOf = (unitId: string) => {
     const list = steps.filter((f) => f.unit.id === unitId);
     const next = list.length ? steps[list[list.length - 1].index + 1] : undefined;
-    return layoutRoad(list, roadW, next ? next.index : null);
+    return layoutTiles(list, roadW, next ? next.index : null);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const road = useMemo(() => roadOf(shownUnitId), [shownUnitId, steps, roadW]);
@@ -164,7 +170,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     const y = roadOf(f.unit.id).top[i];
     if (y == null) return;
     // Keep a little of the step before it in view, so the road reads as a road.
-    scrollRef.current?.scrollTo({ y: Math.max(0, y - 120), animated });
+    scrollRef.current?.scrollTo({ y: Math.max(0, y + 70 - 120), animated });
   };
 
   // Show new stars in the open card before moving on to the next step.
@@ -441,46 +447,83 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   };
   const unitAt = level.units.findIndex((u) => u.id === shownUnitId);
   const nextUnitTab = unitTabs[unitAt + 1];
-  const unitStars = progress ? unit.steps.reduce((n, s) => n + Math.min(3, starsOf(progress, s.id)), 0) : 0;
+  const unitPassed = progress ? unit.steps.filter((s) => isPassed(progress, s.id)).length : 0;
+  const friendship = xpLevelInfo(profile?.xp);
   return (
     <View style={styles.container}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <View style={styles.head}>
-          <Pressable onPress={() => setIntroOpen(true)} style={styles.headTitleRow} accessibilityRole="button" accessibilityHint={loc(level.story.title)}>
-            <Text style={styles.title} numberOfLines={1}>
-              {loc(unit.title)}
-            </Text>
-            <Text style={styles.kicker} numberOfLines={1}>
-              {level.id} · {t("Ünite {{n}}", { n: unit.number })}
-            </Text>
+        {/* One row of counters: level (opens the story), Pro, today's goal, streak, friendship with Mivo */}
+        <View style={styles.topRow}>
+          <Pressable onPress={() => setIntroOpen(true)} style={({ pressed }) => [styles.levelBadge, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={loc(level.story.title)}>
+            <Text style={styles.levelBadgeText}>{level.id}</Text>
           </Pressable>
-          <View style={styles.headChips}>
-            {isPro === false ? (
-              <ProBadge
-                onPress={() => {
-                  trackEvent('paywall_opened', { source: 'home_pro_pill' });
-                  navigation.navigate('Paywall');
-                }}
-              />
-            ) : null}
-            <GoalChip minutes={todayMinutes} target={target} />
-            <View style={styles.chip} accessibilityLabel={`${profile?.streak_count ?? 0} ${t("gün serisi")}`}>
-              <Ionicons name="flame" size={16} color={C.coral} />
-              <Text style={styles.chipText}>{profile?.streak_count ?? 0}</Text>
-            </View>
-            <View style={{ flex: 1 }} />
-            <View style={styles.unitStars} accessibilityLabel={t("{{n}} / {{total}} yıldız", { n: unitStars, total: unit.steps.length * 3 })}>
-              <Ionicons name="star" size={13} color={C.gold} />
-              <Text style={styles.stat}>
-                {unitStars} / {unit.steps.length * 3}
-              </Text>
-            </View>
+          {isPro === false ? (
+            <ProBadge
+              onPress={() => {
+                trackEvent('paywall_opened', { source: 'home_pro_pill' });
+                navigation.navigate('Paywall');
+              }}
+            />
+          ) : null}
+          <GoalChip minutes={todayMinutes} target={target} />
+          <View style={styles.stat} accessibilityLabel={`${profile?.streak_count ?? 0} ${t("gün serisi")}`}>
+            <Ionicons name="flame" size={21} color={C.coral} />
+            <Text style={styles.statText}>{profile?.streak_count ?? 0}</Text>
           </View>
+          <Pressable onPress={() => navigation.navigate('Profile')} style={({ pressed }) => [styles.stat, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={t("Mivo ile dostluk")}>
+            <Image source={mivoHomeImages.fab} style={styles.friendFace} resizeMode="cover" />
+            <Text style={styles.statText}>{t("Sv. {{n}}", { n: friendship.level })}</Text>
+          </Pressable>
         </View>
 
-        <View style={{ marginTop: 12 }}>
-          <UnitStrip tabs={unitTabs} openId={shownUnitId} onPick={pickUnit} />
+        {/* The unit card: its number and title (a tap shows all units), the unit guide and Mivo's chat */}
+        <View style={styles.bannerWrap}>
+          <LinearGradient colors={['#FF9A62', '#E8733F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
+            <Pressable onPress={() => setUnitsOpen((o) => !o)} style={styles.bannerText} accessibilityRole="button" accessibilityLabel={t("Üniteler")} accessibilityState={{ expanded: unitsOpen }}>
+              <View style={styles.bannerKickerRow}>
+                <Text style={styles.bannerKicker} numberOfLines={1}>
+                  {t("ÜNİTE {{n}}", { n: unit.number })} · {level.id}
+                </Text>
+                <Ionicons name={unitsOpen ? 'chevron-up' : 'chevron-down'} size={14} color="rgba(255,255,255,0.9)" />
+              </View>
+              <Text style={styles.bannerTitle} numberOfLines={2}>
+                {loc(unit.title)}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                const guideStep = unit.steps.find((st) => st.kind !== 'reading') ?? unit.steps[0];
+                if (guideStep) navigation.navigate('PathGuide', { stepId: guideStep.id });
+              }}
+              style={({ pressed }) => [styles.bannerBtn, pressed && styles.bannerBtnPressed]}
+              accessibilityRole="button"
+              accessibilityLabel={t("Ünite rehberini aç")}
+            >
+              <Ionicons name="reader" size={26} color="#B5532A" />
+            </Pressable>
+            <Pressable
+              onPress={() => setMivoMenu((n) => n + 1)}
+              style={({ pressed }) => [styles.bannerBtn, pressed && styles.bannerBtnPressed]}
+              accessibilityRole="button"
+              accessibilityLabel={t("Mivo ile konuş")}
+            >
+              <Image source={mivoHomeImages.fab} style={styles.bannerFace} resizeMode="cover" />
+            </Pressable>
+          </LinearGradient>
         </View>
+
+        {unitsOpen ? (
+          <View style={{ marginTop: 14 }}>
+            <UnitStrip
+              tabs={unitTabs}
+              openId={shownUnitId}
+              onPick={(id) => {
+                setUnitsOpen(false);
+                pickUnit(id);
+              }}
+            />
+          </View>
+        ) : null}
 
         {levelDone ? (
           <View style={styles.headCard}>
@@ -512,14 +555,29 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         <View style={{ flex: 1 }}>
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: barTop + 120 }}
+            contentContainerStyle={{ paddingTop: 18, paddingHorizontal: 20, paddingBottom: barTop + 120 }}
             showsVerticalScrollIndicator={false}
             onScrollBeginDrag={() => setCardOpen(false)}
           >
+                {/* The story and how far this unit is */}
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle} numberOfLines={1}>
+                    {loc(level.story.title)}
+                  </Text>
+                  <View style={styles.progress} accessibilityLabel={`${unitPassed} / ${unit.steps.length}`}>
+                    <LinearGradient
+                      colors={['#FFB38A', '#E8733F']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={[styles.progressFill, { width: `${unit.steps.length ? Math.max(unitPassed > 0 ? 8 : 0, (unitPassed / unit.steps.length) * 100) : 0}%` }]}
+                    />
+                    <Text style={styles.progressText}>
+                      {unitPassed} / {unit.steps.length}
+                    </Text>
+                  </View>
+                </View>
                 <View style={{ height: road.height }}>
-                  {road.chain.slice(1).map((to, k) => (
-                    <RoadGap key={`gap-${k}`} from={road.chain[k]} to={to} gold={to.step <= current.index} seed={k} width={roadW} />
-                  ))}
+                  <TileLines chain={road.chain} current={current.index} width={roadW} height={road.height} />
                   {road.items.map((item) => {
                     if (item.kind === 'letter') {
                       const done = steps[item.index - 1].unit;
@@ -527,7 +585,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                       const state = !finished ? 'locked' : readLetters.has(done.id) ? 'read' : 'ready';
                       return (
                         <View key={`letter-${item.index}`} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-                          <IslandBase x={item.x} y={item.y + 34} r={46} colors="letter" seed={item.index} />
                           <View style={{ position: 'absolute', left: item.x - 90, width: 180, top: item.y - 66, alignItems: 'center' }}>
                             <LetterNode
                               state={state}
@@ -552,7 +609,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                     const stars = progress ? Math.min(3, starsOf(progress, f.step.id)) : 0;
                     const done = !!progress && isDone(progress, f.step.id);
                     return (
-                      <StepIsland
+                      <TileStep
                         key={f.step.id}
                         f={f}
                         x={item.x}
@@ -560,6 +617,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                         open={i === selected && cardOpen}
                         isNext={i === current.index}
                         locked={locked}
+                        done={done}
                         stars={stars}
                         starsNode={<Stars n={stars} size={18} award={celebrate?.id === f.step.id ? celebrate : null} />}
                         cta={stepType(f.step) === 'scene' ? t("Konuş") : done ? t("Tekrarla") : stars > 0 ? t("Devam") : t("Başla")}
@@ -604,7 +662,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                   </View>
                 ) : null}
           </ScrollView>
-          <LinearGradient pointerEvents="none" colors={['rgba(245,245,247,0)', C.floor]} locations={[0, 0.55]} style={[styles.bottomFade, { height: barTop + 150 }]} />
+          <LinearGradient pointerEvents="none" colors={['rgba(251,246,238,0)', C.floor]} locations={[0, 0.55]} style={[styles.bottomFade, { height: barTop + 150 }]} />
         </View>
       </SafeAreaView>
 
@@ -647,6 +705,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
       {progress && !cardOpen ? (
         <MivoFab
           bottom={barTop + 12}
+          menuSignal={mivoMenu}
           episodeTitle={lastEpisode ? loc(lastEpisode.episode.title) : null}
           locked={chatTrialUsed}
           still={!!reducedMotion}
@@ -913,12 +972,40 @@ const shadow = {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.floor },
-  head: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
-  headTitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  kicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.6, color: C.muted },
-  title: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: C.ink },
-  headChips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  unitStars: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 10 },
+  levelBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#2FA568',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#2FA568',
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  levelBadgeText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40 },
+  statText: { fontFamily: fonts.headingBold, fontSize: 17, color: C.ink },
+  friendFace: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#EFEAFF' },
+  bannerWrap: { marginHorizontal: 18, marginTop: 12, borderRadius: 24, backgroundColor: '#C2652A', paddingBottom: 6 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 24, paddingVertical: 16, paddingLeft: 20, paddingRight: 14 },
+  bannerText: { flex: 1, minWidth: 0 },
+  bannerKickerRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  bannerKicker: { fontFamily: fonts.headingBold, fontSize: 12, letterSpacing: 1.4, color: 'rgba(255,255,255,0.85)' },
+  bannerTitle: { fontFamily: fonts.headingBold, fontSize: 24, lineHeight: 29, letterSpacing: -0.5, color: '#FFFFFF', marginTop: 2 },
+  bannerBtn: { width: 56, height: 56, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderBottomWidth: 5, borderBottomColor: '#F1D3C2' },
+  bannerBtnPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 3 },
+  bannerFace: { width: 40, height: 40, borderRadius: 20 },
+  section: { alignItems: 'center', gap: 10, paddingHorizontal: 4, marginBottom: 22 },
+  sectionTitle: { fontFamily: fonts.headingBold, fontSize: 19, color: C.ink },
+  progress: { alignSelf: 'stretch', height: 22, borderRadius: 11, backgroundColor: '#EEE7DC', overflow: 'hidden', justifyContent: 'center' },
+  progressFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 11 },
+  progressText: { textAlign: 'center', fontFamily: fonts.headingBold, fontSize: 12.5, color: '#5A4A3A' },
   chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { fontFamily: fonts.headingBold, fontSize: 14, color: C.ink },
   headCard: { marginHorizontal: 20, marginTop: 14, marginBottom: 4, backgroundColor: C.card, borderRadius: 16, padding: 16, gap: 10 },
@@ -926,7 +1013,6 @@ const styles = StyleSheet.create({
   bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: C.ink },
   headStats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  stat: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: C.muted },
   doneTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: C.ink },
   smallBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.floor, alignItems: 'center', justifyContent: 'center' },
   smallBtnInk: { backgroundColor: C.ink },
