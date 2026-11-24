@@ -16,8 +16,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 
-import { mivoVoiceImages, onboardingArt, profileArt, vocabArt } from '../../assets/images';
-import { Button } from '../../components/Button';
+import { mivoHomeImages, mivoVoiceImages, onboardingArt, profileArt, vocabArt } from '../../assets/images';
+import { AuthPrimaryButton } from '../../components/auth/AuthShell';
 import { TypewriterText, TypingDots } from '../../components/chat/ChatTyping';
 import { DAILY_GOAL_OPTIONS, GOAL_OPTIONS, personaForGoal } from '../../constants/onboarding';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -59,6 +59,8 @@ type NewMsg = DistributiveOmit<Msg, 'id'>;
 type Say = string | { quote: string } | { note: { corrected: string; explanation: string } } | { plan: true } | { tour: true };
 
 const TYPING_MS = 650;
+/** Soft grounds of the goal cards, from the tab colours. */
+const GOAL_TINTS = ['#FFEDE0', '#EFEAFF', '#E3F0FF', '#E3F6EB', '#FFE6E2'];
 const CARD_PAUSE_MS = 350;
 
 /** Short labels for the goal cards (the long goal titles stay in Settings / the profile). */
@@ -249,7 +251,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
   const answer = (text: string) => push({ who: 'me', kind: 'text', text });
 
   useEffect(() => {
-    void say([t("Selam! Ben Mivo 👋"), t("Önce birbirimizi tanıyalım."), t("Sana nasıl hitap edeyim?")], 'name');
+    void say([t("Selam! Ben Mivo 👋"), t("Seni biraz tanıyayım, sonra sana özel bir plan çıkaracağım."), t("Sana nasıl hitap edeyim?")], 'name');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -441,6 +443,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
   const goalOption = GOAL_OPTIONS.find((g) => g.id === draft.learningGoal);
   const paceOption = DAILY_GOAL_OPTIONS.find((d) => d.minutes === draft.dailyTargetMinutes);
   const progress = (STEP_ORDER.indexOf(step) + (busy ? 0 : 1)) / STEP_ORDER.length;
+  const stepIndex = STEP_ORDER.indexOf(step);
 
   const renderMsg = (msg: Msg, index: number) => {
     const nextMsg = messages[index + 1];
@@ -478,7 +481,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
         <Pressable onPress={() => void pronounce(msg.text)} style={styles.quoteCard} accessibilityRole="button">
           <Text style={styles.quoteText}>“{msg.text}”</Text>
           <View style={styles.quoteListen}>
-            <Ionicons name="volume-medium" size={16} color={colors.brand} />
+            <Ionicons name="volume-medium" size={16} color="#E8833F" />
           </View>
         </Pressable>
       );
@@ -559,7 +562,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <Image source={mivoVoiceImages.wait} style={styles.headerAvatar} resizeMode="contain" />
+        <Image source={mivoHomeImages.fab} style={styles.headerAvatar} resizeMode="cover" />
         <View style={{ flex: 1 }}>
           <Text style={styles.headerName}>Mivo</Text>
           <View style={styles.onlineRow}>
@@ -568,8 +571,10 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
           </View>
         </View>
       </View>
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${Math.max(4, progress * 100)}%` }]} />
+      <View style={styles.progressRow} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: STEP_ORDER.length, now: Math.round(progress * STEP_ORDER.length) }}>
+        {STEP_ORDER.map((s, i) => (
+          <View key={s} style={[styles.progressSeg, i < stepIndex && styles.progressDone, i === stepIndex && styles.progressNow]} />
+        ))}
       </View>
 
       <KeyboardSafe style={{ flex: 1 }}>
@@ -587,7 +592,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
                 <Image source={mivoVoiceImages.wait} style={styles.avatar} resizeMode="contain" />
               </View>
               <View style={[styles.mivoBubble, styles.typingBubble]}>
-                <TypingDots color={colors.brand} />
+                <TypingDots color="#7A5AF0" />
               </View>
             </View>
           ) : null}
@@ -603,7 +608,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
             {step === 'name' && accountName ? (
               <Pressable onPress={() => submitName(accountName)} style={({ pressed }) => [styles.nameSuggest, pressed && styles.pressed]} accessibilityRole="button">
                 <Text style={styles.nameSuggestText}>{t("Bana {{name}} de", { name: accountName })}</Text>
-                <Ionicons name="arrow-forward" size={16} color={colors.brand} />
+                <Ionicons name="arrow-forward" size={16} color="#111111" />
               </Pressable>
             ) : null}
             {step === 'name' ? (
@@ -634,8 +639,8 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
 
             {step === 'goal' ? (
               <View style={styles.grid}>
-                {GOAL_OPTIONS.map((g) => (
-                  <Pressable key={g.id} onPress={() => pickGoal(g.id)} style={({ pressed }) => [styles.goalCard, pressed && styles.pressed]} accessibilityRole="button">
+                {GOAL_OPTIONS.map((g, i) => (
+                  <Pressable key={g.id} onPress={() => pickGoal(g.id)} style={({ pressed }) => [styles.goalCard, { backgroundColor: GOAL_TINTS[i % GOAL_TINTS.length] }, pressed && styles.pressed]} accessibilityRole="button">
                     {g.iconImage ? <Image source={g.iconImage} style={styles.goalImg} resizeMode="contain" /> : <Text style={styles.goalEmoji}>{g.icon}</Text>}
                     <Text style={styles.goalText} numberOfLines={2}>{goalLabel(g.id)}</Text>
                   </Pressable>
@@ -689,7 +694,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
 
             {step === 'mic' ? (
               <View style={{ gap: 4 }}>
-                <Button label={t("İzin ver 🎙️")} variant="chunky" onPress={() => void answerMic(true)} />
+                <AuthPrimaryButton label={t("İzin ver 🎙️")} arrow={false} onPress={() => void answerMic(true)} />
                 <Pressable onPress={() => void answerMic(false)} style={styles.skip} accessibilityRole="button">
                   <Text style={styles.skipText}>{t("Sonra")}</Text>
                 </Pressable>
@@ -727,7 +732,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
             {step === 'plan' ? (
               <View style={{ gap: 10 }}>
                 {error ? <Text style={styles.error}>{error}</Text> : null}
-                <Button label={t("İlk dersime başla 🚀")} variant="chunky" loading={saving} onPress={() => void start()} />
+                <AuthPrimaryButton label={t("İlk dersime başla 🚀")} arrow={false} loading={saving} onPress={() => void start()} />
               </View>
             ) : null}
           </Animated.View>
@@ -749,15 +754,17 @@ function PlanRow({ image, label, value, color, last }: { image?: number; label: 
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md, paddingVertical: 10, backgroundColor: '#FFFFFF' },
-  headerAvatar: { width: 40, height: 40 },
-  headerName: { fontFamily: fonts.headingBold, fontSize: 16, color: colors.textHeading },
+  container: { flex: 1, backgroundColor: '#FBF6EE' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md, paddingTop: 10, paddingBottom: 8 },
+  headerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#EFEAFF' },
+  headerName: { fontFamily: fonts.headingBold, fontSize: 17, color: '#111111' },
   onlineRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#10B981' },
-  onlineText: { fontFamily: fonts.bodyRegular, fontSize: 12, color: colors.textMuted },
-  progressTrack: { height: 4, backgroundColor: '#E2E8F0' },
-  progressFill: { height: 4, backgroundColor: colors.brand, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
+  onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#2FA568' },
+  onlineText: { fontFamily: fonts.bodyRegular, fontSize: 12, color: '#8A8A90' },
+  progressRow: { flexDirection: 'row', gap: 4, paddingHorizontal: spacing.md, paddingBottom: 6 },
+  progressSeg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#ECE6DC' },
+  progressDone: { backgroundColor: '#111111' },
+  progressNow: { backgroundColor: '#FFB38A' },
 
   thread: { padding: spacing.md, gap: 8, paddingBottom: 24 },
   mivoRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '92%' },
@@ -770,36 +777,39 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    shadowColor: '#8A5A2B',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
   },
   typingBubble: { paddingVertical: 14, paddingHorizontal: 16 },
-  mivoText: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 22, color: colors.textHeading },
+  mivoText: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 22, color: '#111111' },
   meRow: { alignItems: 'flex-end' },
-  meBubble: { backgroundColor: colors.brand, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '80%' },
+  meBubble: { backgroundColor: '#111111', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '80%' },
   meText: { fontFamily: fonts.headingSemiBold, fontSize: 15.5, lineHeight: 21, color: '#FFFFFF' },
 
   quoteCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: '#FFF1E6',
     borderLeftWidth: 4,
-    borderLeftColor: colors.brand,
+    borderLeftColor: '#E8833F',
     borderRadius: 16,
     paddingVertical: 12,
     paddingLeft: 14,
     paddingRight: 10,
   },
-  quoteText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 17, color: '#312E81' },
+  quoteText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 17, color: '#111111' },
   quoteListen: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 
-  noteCard: { gap: 4, backgroundColor: '#F5F3FF', borderWidth: 1, borderColor: '#DDD6FE', borderRadius: 16, padding: 12 },
+  noteCard: { gap: 4, backgroundColor: '#E8F7EE', borderWidth: 1.5, borderColor: '#BDEBD2', borderRadius: 18, padding: 12 },
   noteHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   noteAvatar: { width: 30, height: 30 },
-  noteLabel: { fontFamily: fonts.headingBold, fontSize: 12, letterSpacing: 0.3, color: '#6D28D9' },
+  noteLabel: { fontFamily: fonts.headingBold, fontSize: 12, letterSpacing: 0.3, color: '#2FA568' },
   noteCorrect: { fontFamily: fonts.headingBold, fontSize: 16, color: colors.textHeading },
-  noteWhy: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: '#475569' },
+  noteWhy: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: '#4A5A50' },
 
   tourCard: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, gap: 10 },
   tourTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.textHeading },
@@ -827,7 +837,7 @@ const styles = StyleSheet.create({
   planLabel: { fontFamily: fonts.bodyRegular, fontSize: 13, color: colors.textMuted, width: 58 },
   planValue: { flex: 1, fontFamily: fonts.headingBold, fontSize: 14.5, color: colors.textHeading },
   planEdit: { alignSelf: 'flex-start', paddingVertical: 8 },
-  planEditText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: colors.brand },
+  planEditText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#7A5AF0' },
 
   panel: {
     backgroundColor: '#FFFFFF',
@@ -836,8 +846,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: 14,
     paddingBottom: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    shadowColor: '#8A5A2B',
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 6,
   },
   pressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -846,14 +859,14 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 26,
     borderWidth: 1.5,
-    borderColor: colors.brand,
+    borderColor: '#111111',
     paddingHorizontal: 18,
     fontFamily: fonts.bodyMedium,
     fontSize: 16,
     color: colors.textHeading,
     backgroundColor: '#FFFFFF',
   },
-  sendBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
+  sendBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   goalCard: {
@@ -863,14 +876,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 12,
     paddingHorizontal: 8,
-    borderRadius: 18,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderRadius: 20,
   },
   goalImg: { width: 76, height: 76 },
   goalEmoji: { fontSize: 36 },
-  goalText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: colors.textHeading, textAlign: 'center' },
+  goalText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#2A2A2E', textAlign: 'center' },
 
   list: { gap: 10 },
   chip: {
@@ -880,15 +890,15 @@ const styles = StyleSheet.create({
     minHeight: 62,
     paddingHorizontal: 12,
     borderRadius: 18,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: '#ECE6DC',
   },
   chipEmoji: { fontSize: 22 },
   chipImg: { width: 44, height: 44 },
-  chipText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 15, color: colors.textHeading },
+  chipText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 15, color: '#111111' },
   demoChip: { justifyContent: 'center' },
-  demoText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#312E81' },
+  demoText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#111111' },
 
   levelCard: {
     flexDirection: 'row',
@@ -896,15 +906,15 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     borderRadius: 18,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: '#ECE6DC',
     borderLeftWidth: 6,
   },
   levelEmoji: { fontSize: 28 },
   levelImg: { width: 60, height: 60 },
   levelTitle: { fontFamily: fonts.headingBold, fontSize: 17 },
-  levelExample: { fontFamily: fonts.headingSemiBold, fontSize: 14.5, lineHeight: 20, color: '#312E81', marginTop: 4 },
+  levelExample: { fontFamily: fonts.headingSemiBold, fontSize: 14.5, lineHeight: 20, color: '#111111', marginTop: 4 },
   levelSub: { fontFamily: fonts.bodyRegular, fontSize: 13, color: colors.textMuted, marginTop: 3 },
   nameSuggest: {
     flexDirection: 'row',
@@ -915,9 +925,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: '#F3EEE6',
   },
-  nameSuggestText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: colors.brand },
+  nameSuggestText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#111111' },
 
   timeRow: { flexDirection: 'row', gap: 10 },
   timeCard: {
@@ -926,13 +936,13 @@ const styles = StyleSheet.create({
     gap: 2,
     paddingVertical: 12,
     borderRadius: 18,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: '#ECE6DC',
   },
-  timeCardStar: { borderColor: colors.brand, backgroundColor: '#EEF2FF' },
+  timeCardStar: { borderColor: '#111111', borderWidth: 2, backgroundColor: '#FFF8E6' },
   timeImg: { width: 64, height: 64 },
-  timeValue: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.textHeading },
+  timeValue: { fontFamily: fonts.headingBold, fontSize: 18, color: '#111111' },
   timeLabel: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: colors.textMuted },
 
   reminderChip: {
@@ -941,11 +951,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderRadius: 18,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: '#ECE6DC',
   },
-  reminderLabel: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: colors.textHeading },
+  reminderLabel: { fontFamily: fonts.headingSemiBold, fontSize: 15, color: '#111111' },
   reminderTime: { fontFamily: fonts.bodyRegular, fontSize: 13, color: colors.textMuted, marginTop: 2 },
   skip: { alignItems: 'center', paddingTop: 12, paddingBottom: 2 },
   skipText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: colors.textMuted },

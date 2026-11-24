@@ -18,9 +18,8 @@ export type AuthStackScreenProps<T extends keyof AuthStackParamList> = NativeSta
   T
 >;
 
-/** Onboarding: Welcome, then one chat with Mivo. Answers live in `useOnboarding()`'s `draft`, not in params. */
+/** Onboarding: one chat with Mivo. Answers live in `useOnboarding()`'s `draft`, not in params. */
 export type OnboardingStackParamList = {
-  Welcome: undefined;
   /** The whole onboarding as one chat with Mivo (screens/onboarding/OnboardingChatScreen.tsx). */
   Chat: undefined;
 };

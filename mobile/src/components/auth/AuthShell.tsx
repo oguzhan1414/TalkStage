@@ -80,7 +80,7 @@ export function AuthDivider() {
 }
 
 /** The black pill at the bottom of the form, with an arrow. */
-export function AuthPrimaryButton({ label, onPress, loading, disabled }: { label: string; onPress: () => void; loading?: boolean; disabled?: boolean }) {
+export function AuthPrimaryButton({ label, onPress, loading, disabled, arrow = true }: { label: string; onPress: () => void; loading?: boolean; disabled?: boolean; arrow?: boolean }) {
   const off = disabled || loading;
   return (
     <BouncyPressable
@@ -96,7 +96,7 @@ export function AuthPrimaryButton({ label, onPress, loading, disabled }: { label
         <ActivityIndicator color="#FFFFFF" />
       ) : (
         <Text style={styles.primaryText} maxFontSizeMultiplier={1.2}>
-          {label}  →
+          {arrow ? `${label}  →` : label}
         </Text>
       )}
     </BouncyPressable>
