@@ -7,12 +7,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getLocale, t } from '../i18n';
 import { api } from '../lib/api';
 import type { ProgressScreenProps } from '../navigation/types';
-import { colors, fonts, spacing } from '../theme/tokens';
-import { VP } from '../theme/vocabPalette';
+import { SubPageHeader } from '../components/SubPageHeader';
+import { fonts, profileLook as L, softCard } from '../theme/tokens';
 import type { DailyActivityOut, ProfileOut } from '../types/api';
 
-const TEAL = '#14B8A6';
-const TEAL_DEEP = '#0D9488';
 
 const activeDay = (d: DailyActivityOut) => d.minutes > 0 || d.steps > 0 || d.scenes > 0 || d.vocab_reviews > 0 || d.words_added > 0;
 
@@ -42,13 +40,7 @@ export function ProgressScreen({ navigation }: ProgressScreenProps) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} style={styles.back} accessibilityRole="button" accessibilityLabel={t("Geri")}>
-          <Ionicons name="chevron-back" size={22} color={VP.ink} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{t("Gelişimim")}</Text>
-        <View style={{ width: 38 }} />
-      </View>
+      <SubPageHeader title={t("Gelişimim")} onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* This week or the last 30 days */}
@@ -78,7 +70,7 @@ export function ProgressScreen({ navigation }: ProgressScreenProps) {
                     {on && range === 7 ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
                   </View>
                   {range === 7 ? (
-                    <Text style={[styles.dotLabel, isToday && { color: VP.ink }]} numberOfLines={1}>
+                    <Text style={[styles.dotLabel, isToday && { color: L.ink }]} numberOfLines={1}>
                       {new Date(`${d.day}T12:00:00`).toLocaleDateString(locale, { weekday: 'narrow' })}
                     </Text>
                   ) : null}
@@ -87,7 +79,7 @@ export function ProgressScreen({ navigation }: ProgressScreenProps) {
             })}
           </View>
           <View style={styles.streakRow}>
-            <Ionicons name="flame" size={16} color="#F97316" />
+            <Ionicons name="flame" size={16} color="#FF385C" />
             <Text style={styles.streakText}>
               {t("Seri: {{n}} gün · en uzun {{m}}", { n: profile?.streak_count ?? 0, m: profile?.longest_streak ?? 0 })}
             </Text>
@@ -96,10 +88,10 @@ export function ProgressScreen({ navigation }: ProgressScreenProps) {
 
         {/* Four totals */}
         <View style={styles.tiles}>
-          <Tile icon="sparkles" color="#F59E0B" soft="#FEF3C7" value={words} label={t("Yeni kelime")} />
-          <Tile icon="repeat" color={TEAL_DEEP} soft="#CCFBF1" value={reviews} label={t("Kelime tekrarı")} />
-          <Tile icon="book" color="#6366F1" soft="#E0E7FF" value={finished} label={t("Bitirilen adım ve sahne")} />
-          <Tile icon="time" color="#0EA5E9" soft="#E0F2FE" value={minutes} label={t("Pratik dakikası")} />
+          <Tile icon="sparkles" color={L.peach[1]} soft={L.peach[0]} value={words} label={t("Yeni kelime")} />
+          <Tile icon="repeat" color={L.mint[1]} soft={L.mint[0]} value={reviews} label={t("Kelime tekrarı")} />
+          <Tile icon="book" color={L.lav[1]} soft={L.lav[0]} value={finished} label={t("Bitirilen adım ve sahne")} />
+          <Tile icon="time" color={L.sky[1]} soft={L.sky[0]} value={minutes} label={t("Pratik dakikası")} />
         </View>
 
         {/* Practice minutes per day */}
@@ -113,7 +105,7 @@ export function ProgressScreen({ navigation }: ProgressScreenProps) {
                     {d.minutes > 0 ? <View style={[styles.barFill, { height: `${Math.max(8, (d.minutes / maxMinutes) * 100)}%` }]} /> : null}
                   </View>
                   {range === 7 ? (
-                    <Text style={[styles.dotLabel, i === days.length - 1 && { color: VP.ink }]} numberOfLines={1}>
+                    <Text style={[styles.dotLabel, i === days.length - 1 && { color: L.ink }]} numberOfLines={1}>
                       {d.minutes || ''}
                     </Text>
                   ) : null}
@@ -133,7 +125,7 @@ function Tile({ icon, color, soft, value, label }: { icon: React.ComponentProps<
   return (
     <View style={styles.tile}>
       <View style={[styles.tileIcon, { backgroundColor: soft }]}>
-        <Ionicons name={icon} size={17} color={color} />
+        <Ionicons name={icon} size={19} color={color} />
       </View>
       <Text style={styles.tileValue}>{value}</Text>
       <Text style={styles.tileLabel} numberOfLines={2}>
@@ -144,45 +136,42 @@ function Tile({ icon, color, soft, value, label }: { icon: React.ComponentProps<
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: VP.floor },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: 8 },
-  back: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: VP.card, borderWidth: 1, borderColor: VP.line },
-  headerTitle: { fontFamily: fonts.headingBold, fontSize: 18, color: VP.ink },
-  scroll: { paddingHorizontal: spacing.md, paddingBottom: 40, gap: 14 },
+  container: { flex: 1, backgroundColor: L.floor },
+  scroll: { paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
 
-  segment: { flexDirection: 'row', padding: 4, borderRadius: 999, backgroundColor: '#EFE8DD' },
-  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 999 },
-  segmentOn: { backgroundColor: '#FFFFFF' },
-  segmentText: { fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: VP.inkSoft },
-  segmentTextOn: { color: VP.ink },
+  segment: { flexDirection: 'row', padding: 4, borderRadius: 999, backgroundColor: L.soft },
+  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999 },
+  segmentOn: { backgroundColor: L.ink },
+  segmentText: { fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: L.body },
+  segmentTextOn: { color: '#FFFFFF', fontFamily: fonts.headingBold },
 
-  card: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 16, gap: 14, borderWidth: 1, borderColor: VP.line },
+  card: { ...softCard, padding: 16, gap: 14 },
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  cardTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: VP.ink },
-  cardValue: { fontFamily: fonts.headingBold, fontSize: 16, color: TEAL_DEEP },
+  cardTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: L.ink },
+  cardValue: { fontFamily: fonts.headingBold, fontSize: 16, color: L.mint[1] },
 
   dots: { flexDirection: 'row', justifyContent: 'space-between' },
   dotsMonth: { flexWrap: 'wrap', justifyContent: 'flex-start', gap: 7 },
   dotCol: { alignItems: 'center', gap: 6 },
   dotColMonth: { gap: 0 },
-  dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4EFE7' },
+  dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: L.soft },
   dotSmall: { width: 22, height: 22, borderRadius: 11 },
-  dotOn: { backgroundColor: TEAL },
-  dotToday: { borderWidth: 2, borderColor: TEAL },
-  dotLabel: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: VP.inkSoft },
+  dotOn: { backgroundColor: L.mint[1] },
+  dotToday: { borderWidth: 2, borderColor: L.ink },
+  dotLabel: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: L.muted },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  streakText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: VP.inkSoft },
+  streakText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: L.body },
 
   tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
-  tile: { width: '48.5%', gap: 4, padding: 14, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: VP.line },
-  tileIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  tileValue: { fontFamily: fonts.headingBold, fontSize: 24, color: VP.ink },
-  tileLabel: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 16, color: VP.inkSoft },
+  tile: { ...softCard, width: '48.5%', gap: 4, padding: 14, borderRadius: 22 },
+  tileIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  tileValue: { fontFamily: fonts.headingBold, fontSize: 26, letterSpacing: -0.5, color: L.ink },
+  tileLabel: { fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 16, color: L.muted },
 
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 110 },
   barCol: { flex: 1, alignItems: 'center', gap: 4 },
-  barTrack: { width: '100%', maxWidth: 28, height: 90, borderRadius: 6, backgroundColor: '#F4EFE7', justifyContent: 'flex-end', overflow: 'hidden' },
-  barFill: { width: '100%', backgroundColor: '#0EA5E9', borderRadius: 6 },
+  barTrack: { width: '100%', maxWidth: 28, height: 90, borderRadius: 8, backgroundColor: L.soft, justifyContent: 'flex-end', overflow: 'hidden' },
+  barFill: { width: '100%', backgroundColor: L.lav[1], borderRadius: 8 },
 
-  note: { fontFamily: fonts.bodyRegular, fontSize: 12, lineHeight: 17, color: colors.textMuted, textAlign: 'center', paddingHorizontal: 8 },
+  note: { fontFamily: fonts.bodyRegular, fontSize: 12, lineHeight: 17, color: L.muted, textAlign: 'center', paddingHorizontal: 8 },
 });

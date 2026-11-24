@@ -10,7 +10,8 @@ import { Toast } from '../components/Toast';
 import { t } from '../i18n';
 import { api } from '../lib/api';
 import type { MivoMemoryScreenProps } from '../navigation/types';
-import { colors, fonts, radii, spacing } from '../theme/tokens';
+import { SubPageHeader } from '../components/SubPageHeader';
+import { fonts, profileLook as L, softCard } from '../theme/tokens';
 import type { ChatMemory } from '../types/api';
 
 /** "Mivo'nun Hatırladıkları" — serbest sohbetlerden çıkarılan özet, konular ve kişisel
@@ -65,13 +66,7 @@ export function MivoMemoryScreen({ navigation }: MivoMemoryScreenProps) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={24} color={colors.textHeading} />
-        </Pressable>
-        <Text style={styles.title}>{t("Mivo'nun Hatırladıkları")}</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <SubPageHeader title={t("Mivo'nun Hatırladıkları")} onBack={() => navigation.goBack()} />
 
       {isLoading ? (
         <View style={styles.center}>
@@ -89,14 +84,14 @@ export function MivoMemoryScreen({ navigation }: MivoMemoryScreenProps) {
         <ScrollView contentContainerStyle={styles.content}>
           {memory!.summary ? (
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>{t("Genel olarak")}</Text>
+              <CardHead icon="sparkles" pal={L.peach} label={t("Genel olarak")} />
               <Text style={styles.summary}>{memory!.summary}</Text>
             </View>
           ) : null}
 
           {memory!.topics.length > 0 ? (
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>{t("Konuştuğumuz konular")}</Text>
+              <CardHead icon="chatbubbles" pal={L.lav} label={t("Konuştuğumuz konular")} />
               <View style={styles.chipRow}>
                 {memory!.topics.map((topic, i) => (
                   <View key={`${topic.topic}-${i}`} style={styles.chip}>
@@ -109,7 +104,7 @@ export function MivoMemoryScreen({ navigation }: MivoMemoryScreenProps) {
 
           {memory!.facts.length > 0 ? (
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>{t("Senin hakkında bildiklerim")}</Text>
+              <CardHead icon="heart" pal={L.mint} label={t("Senin hakkında bildiklerim")} />
               {memory!.facts.map((fact, i) => (
                 <View key={`${fact}-${i}`} style={styles.factRow}>
                   <Text style={styles.factText}>{fact}</Text>
@@ -118,7 +113,7 @@ export function MivoMemoryScreen({ navigation }: MivoMemoryScreenProps) {
                     onPress={() => factsMutation.mutate(memory!.facts.filter((_, idx) => idx !== i))}
                     accessibilityLabel={t("Bu bilgiyi sil")}
                   >
-                    <Ionicons name="close-circle-outline" size={20} color={colors.textMuted} />
+                    <Ionicons name="close-circle" size={20} color="#C8C4CC" />
                   </Pressable>
                 </View>
               ))}
@@ -127,7 +122,7 @@ export function MivoMemoryScreen({ navigation }: MivoMemoryScreenProps) {
           ) : null}
 
           <Pressable onPress={confirmClear} style={styles.clearBtn} disabled={clearMutation.isPending}>
-            <Ionicons name="trash-outline" size={16} color={colors.error} />
+            <Ionicons name="trash-outline" size={16} color={L.coral[1]} />
             <Text style={styles.clearText}>{t("Hepsini unut")}</Text>
           </Pressable>
         </ScrollView>
@@ -137,43 +132,36 @@ export function MivoMemoryScreen({ navigation }: MivoMemoryScreenProps) {
   );
 }
 
+/** A card's head: a small icon on its soft colour and the card's name. */
+function CardHead({ icon, pal, label }: { icon: React.ComponentProps<typeof Ionicons>['name']; pal: readonly [string, string]; label: string }) {
+  return (
+    <View style={styles.cardHead}>
+      <View style={[styles.cardIcon, { backgroundColor: pal[0] }]}>
+        <Ionicons name={icon} size={17} color={pal[1]} />
+      </View>
+      <Text style={styles.cardLabel}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  title: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.textHeading },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: 8 },
-  emptyImage: { width: 120, height: 120 },
-  emptyTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: colors.textHeading },
-  emptyText: { fontFamily: fonts.bodyRegular, fontSize: 14, color: colors.textBody, textAlign: 'center' },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: 40 },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: spacing.md,
-    gap: 8,
-  },
-  cardLabel: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: colors.brand },
-  summary: { fontFamily: fonts.bodyRegular, fontSize: 15, lineHeight: 15 * 1.55, color: colors.textBody },
+  container: { flex: 1, backgroundColor: L.floor },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 },
+  emptyImage: { width: 130, height: 130 },
+  emptyTitle: { fontFamily: fonts.headingBold, fontSize: 18, color: L.ink, textAlign: 'center' },
+  emptyText: { fontFamily: fonts.bodyRegular, fontSize: 14, lineHeight: 20, color: L.body, textAlign: 'center' },
+  content: { paddingHorizontal: 16, gap: 14, paddingBottom: 40 },
+  card: { ...softCard, padding: 16, gap: 10 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  cardIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  cardLabel: { fontFamily: fonts.headingBold, fontSize: 15, color: L.ink },
+  summary: { fontFamily: fonts.bodyRegular, fontSize: 15, lineHeight: 15 * 1.55, color: L.body },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { backgroundColor: '#EEF2FF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  chipText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.brand },
-  factRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  factText: { flex: 1, fontFamily: fonts.bodyRegular, fontSize: 14, color: colors.textBody },
-  note: { fontFamily: fonts.bodyRegular, fontSize: 12, color: colors.textMuted },
-  clearBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-  },
-  clearText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.error },
+  chip: { backgroundColor: L.lav[0], borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  chipText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#4B32B8' },
+  factRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: L.line },
+  factText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: L.ink },
+  note: { fontFamily: fonts.bodyRegular, fontSize: 12, color: L.muted },
+  clearBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14 },
+  clearText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: L.coral[1] },
 });

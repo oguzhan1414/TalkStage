@@ -22,6 +22,39 @@ export const neutral = {
   surfaceAlt: '#F5F5F7',
 } as const;
 
+/**
+ * The profile look, shared by Profil and the pages it opens (Gelişimim, Rozetlerim, Hata Defterim, Mivo'nun
+ * Hatırladıkları, the level and reminder sheets): cream floor, white cards with a soft shadow, ink type, and the tab
+ * bar's pastels as [soft tile, ink] pairs.
+ */
+export const profileLook = {
+  floor: '#FBF7F1',
+  card: '#FFFFFF',
+  soft: '#F4EFE7',
+  line: '#EFEAE2',
+  ink: '#111111',
+  body: '#4A4A4F',
+  muted: '#8A8A90',
+  peach: ['#FFEDE0', '#E8833F'],
+  lav: ['#EFEAFF', '#7A5AF0'],
+  mint: ['#E3F6EB', '#2FA568'],
+  sky: ['#E3F0FF', '#3B8BE0'],
+  coral: ['#FFE6E2', '#E5484D'],
+  gold: ['#FFF4D6', '#C98A00'],
+  slate: ['#EEF0F3', '#5F6672'],
+} as const;
+
+/** The white cards' soft shadow in the profile look. */
+export const softCard = {
+  backgroundColor: '#FFFFFF',
+  borderRadius: 24,
+  shadowColor: '#000000',
+  shadowOpacity: 0.05,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 5 },
+  elevation: 2,
+} as const;
+
 /** One pastel per tab: `tint` is the active pill, `deep` the icon fill (Bugün peach, Sahneler lavender, Kelimeler mint, Profil sky). */
 export const tabColors = {
   home: { tint: '#FFE8D6', deep: '#F3A26B' },

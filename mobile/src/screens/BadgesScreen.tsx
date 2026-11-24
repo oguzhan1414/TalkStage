@@ -7,7 +7,9 @@ import { premiumModuleIcons } from '../assets/images';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
 import { BADGES } from '../constants/badges';
 import { useEarnedBadges } from '../hooks/useEarnedBadges';
-import { colors, fonts, radii, shadow, spacing, typography } from '../theme/tokens';
+import { LinearGradient } from 'expo-linear-gradient';
+import { SubPageHeader } from '../components/SubPageHeader';
+import { fonts, profileLook as L, softCard } from '../theme/tokens';
 import type { BadgesScreenProps } from '../navigation/types';
 import { MivoLoader } from '../components/MivoLoader';
 import { getLocale, t } from '../i18n';
@@ -22,29 +24,23 @@ export function BadgesScreen({ navigation }: BadgesScreenProps) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={24} color={colors.textHeading} />
-        </Pressable>
-        <Text style={styles.title}>{t("Başarılar")}</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <SubPageHeader title={t("Rozetlerim")} onBack={() => navigation.goBack()} />
 
       {isLoading ? (
         <MivoLoader size={110} label={t("Rozetlerin yükleniyor…")} style={styles.loading} />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.progressHero}>
+          <LinearGradient colors={['#FFF4D6', '#FFE3A3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.progressHero}>
             <Image source={premiumModuleIcons.achievements} style={styles.heroImage} resizeMode="contain" />
             <View style={styles.heroCopy}>
-              <Text style={styles.heroEyebrow}>{t("GELİŞİM PORTFÖYÜ")}</Text>
+              <Text style={styles.heroEyebrow}>{t("ROZET KOLEKSİYONU")}</Text>
               <Text style={styles.heroTitle}>{t("{{size}} başarı tamamlandı", { size: earnedBadgeIds.size })}</Text>
               <Text style={styles.heroSubtitle}>{t("Konuşma, süreklilik ve kelime gelişimin tek yerde.")}</Text>
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${(earnedBadgeIds.size / BADGES.length) * 100}%` }]} />
               </View>
             </View>
-          </View>
+          </LinearGradient>
           <Text style={styles.sectionTitle}>{t("Tüm başarılar")}</Text>
           <View style={styles.grid}>
             {BADGES.map((badge) => {
@@ -52,7 +48,7 @@ export function BadgesScreen({ navigation }: BadgesScreenProps) {
               const state = states.get(badge.id);
               const pct = state ? Math.min(100, Math.round((state.current / Math.max(1, state.target)) * 100)) : 0;
               return (
-                <View key={badge.id} style={[styles.card, shadow.card]}>
+                <View key={badge.id} style={styles.card}>
                   <View style={[styles.badgeMedallion, earned && styles.badgeMedallionEarned]}>
                     <Image
                       source={badge.image}
@@ -64,7 +60,7 @@ export function BadgesScreen({ navigation }: BadgesScreenProps) {
                         <Text style={styles.levelTagText}>{badge.id.slice(6).toUpperCase()}</Text>
                       </View>
                     ) : null}
-                    {!earned && <View style={styles.lockDot}><Ionicons name="lock-closed" size={9} color="#64748B" /></View>}
+                    {!earned && <View style={styles.lockDot}><Ionicons name="lock-closed" size={12} color={L.ink} /></View>}
                   </View>
                   <Text style={[styles.badgeTitle, !earned && styles.badgeTitleLocked]}>{badge.title}</Text>
                   <Text style={styles.badgeCriteria}>{badge.criteriaText}</Text>
@@ -89,122 +85,33 @@ export function BadgesScreen({ navigation }: BadgesScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  title: { ...typography.h2 },
-  loading: {
-    marginTop: spacing.xl,
-  },
-  content: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  progressHero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#0F172A',
-    borderRadius: 20,
-    padding: 16,
-    overflow: 'hidden',
-  },
-  heroImage: { width: 92, height: 92, marginRight: 12 },
+  container: { flex: 1, backgroundColor: L.floor },
+  loading: { marginTop: 40 },
+  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
+  progressHero: { flexDirection: 'row', alignItems: 'center', borderRadius: 26, padding: 16, overflow: 'hidden' },
+  heroImage: { width: 88, height: 88, marginRight: 12 },
   heroCopy: { flex: 1 },
-  heroEyebrow: { fontFamily: fonts.headingBold, fontSize: 9, letterSpacing: 1.1, color: '#67E8F9' },
-  heroTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: '#FFFFFF', marginTop: 4 },
-  heroSubtitle: { fontFamily: fonts.bodyRegular, fontSize: 10.5, lineHeight: 15, color: '#CBD5E1', marginTop: 3 },
-  progressTrack: { height: 4, borderRadius: 2, backgroundColor: '#334155', overflow: 'hidden', marginTop: 10 },
-  progressFill: { height: '100%', borderRadius: 2, backgroundColor: '#22D3EE' },
-  sectionTitle: {
-    fontFamily: fonts.headingBold,
-    fontSize: 15,
-    color: colors.textHeading,
-    marginTop: spacing.xs,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  card: {
-    width: '47%',
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: spacing.md,
-    alignItems: 'center',
-    gap: 2,
-  },
-  badgeMedallion: {
-    width: 74,
-    height: 74,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  badgeMedallionEarned: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#FDE68A',
-  },
-  badgeImage: {
-    width: 70,
-    height: 70,
-    borderRadius: 18,
-  },
-  levelTag: {
-    position: 'absolute',
-    left: -4,
-    bottom: -4,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: '#1F2A44',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-  },
+  heroEyebrow: { fontFamily: fonts.headingBold, fontSize: 10.5, letterSpacing: 1.3, color: '#8A5A00' },
+  heroTitle: { fontFamily: fonts.headingBold, fontSize: 19, letterSpacing: -0.3, color: L.ink, marginTop: 4 },
+  heroSubtitle: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16, color: '#6B5A3A', marginTop: 3 },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.7)', overflow: 'hidden', marginTop: 12 },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: L.ink },
+  sectionTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: L.ink, marginTop: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  card: { ...softCard, width: '48.5%', borderRadius: 22, padding: 14, alignItems: 'center', gap: 3 },
+  badgeMedallion: { width: 78, height: 78, borderRadius: 39, backgroundColor: L.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  badgeMedallionEarned: { backgroundColor: L.gold[0] },
+  badgeImage: { width: 66, height: 66 },
+  levelTag: { position: 'absolute', left: -4, bottom: -2, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: L.ink, borderWidth: 2, borderColor: '#FFFFFF' },
   levelTagText: { fontFamily: fonts.headingBold, fontSize: 11, color: '#FFFFFF', letterSpacing: 0.4 },
-  badgeImageLocked: {
-    opacity: 0.42,
-  },
-  lockDot: {
-    position: 'absolute',
-    right: -4,
-    bottom: -4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeTitle: {
-    ...typography.bodyMedium,
-    fontFamily: fonts.headingSemiBold,
-    textAlign: 'center',
-  },
-  badgeTitleLocked: {
-    color: colors.textMuted,
-  },
-  badgeCriteria: {
-    ...typography.caption,
-    textAlign: 'center',
-  },
-  badgeDate: { fontFamily: fonts.bodyMedium, fontSize: 10.5, color: '#059669', marginTop: 4 },
+  badgeImageLocked: { opacity: 0.35 },
+  lockDot: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  badgeTitle: { fontFamily: fonts.headingBold, fontSize: 14.5, color: L.ink, textAlign: 'center' },
+  badgeTitleLocked: { color: L.muted },
+  badgeCriteria: { fontFamily: fonts.bodyRegular, fontSize: 12, lineHeight: 16, color: L.muted, textAlign: 'center' },
+  badgeDate: { fontFamily: fonts.headingSemiBold, fontSize: 11, color: L.mint[1], marginTop: 4 },
   badgeProgress: { width: '100%', marginTop: 6, gap: 3, alignItems: 'center' },
-  badgeProgressTrack: { width: '86%', height: 4, borderRadius: 2, backgroundColor: '#E2E8F0', overflow: 'hidden' },
-  badgeProgressFill: { height: '100%', borderRadius: 2, backgroundColor: colors.brand },
-  badgeProgressText: { fontFamily: fonts.mono, fontSize: 10, color: colors.textMuted },
+  badgeProgressTrack: { width: '86%', height: 6, borderRadius: 3, backgroundColor: L.soft, overflow: 'hidden' },
+  badgeProgressFill: { height: '100%', borderRadius: 3, backgroundColor: L.lav[1] },
+  badgeProgressText: { fontFamily: fonts.headingSemiBold, fontSize: 11, color: L.muted },
 });
