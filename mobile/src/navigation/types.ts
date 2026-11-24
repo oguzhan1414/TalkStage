@@ -8,6 +8,7 @@ import type { SessionOut } from '../types/api';
 import type { FreeChatChoice } from '../lib/chatStyle';
 
 export type AuthStackParamList = {
+  AuthWelcome: undefined;
   SignIn: undefined;
   SignUp: undefined;
 };

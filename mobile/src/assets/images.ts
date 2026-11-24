@@ -297,3 +297,6 @@ export const vocabArt = {
   iconRooms: require('../../assets/images/vocab/icon_rooms.webp'),
   iconPronunciation: require('../../assets/images/vocab/icon_pronunciation.webp'),
 } as const;
+
+/** The sign-in / welcome scene: Mivo jumping in front of a Bristol café with the cast (1120x1400, cream fade at the bottom). */
+export const authHeroImage = require('../../assets/images/auth/login_hero.webp');

@@ -2,17 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AppleSignInButton } from '../../components/AppleSignInButton';
-import { AuthField } from '../../components/auth/AuthField';
-import { AuthShell } from '../../components/auth/AuthShell';
+import { AuthField, FIELD_TINTS } from '../../components/auth/AuthField';
+import { AuthDivider, AuthPrimaryButton, AuthShell, AuthSocials } from '../../components/auth/AuthShell';
 import { BouncyPressable } from '../../components/BouncyPressable';
-import { Button } from '../../components/Button';
-import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { LegalConsentNote } from '../../components/LegalConsentNote';
 import { friendlyAuthError, looksLikeEmail } from '../../lib/authErrors';
 import { supabase } from '../../lib/supabase';
 import type { AuthStackScreenProps } from '../../navigation/types';
-import { colors, fonts } from '../../theme/tokens';
+import { fonts } from '../../theme/tokens';
 import { t } from '../../i18n';
 
 export function SignInScreen({ navigation }: AuthStackScreenProps<'SignIn'>) {
@@ -46,32 +43,27 @@ export function SignInScreen({ navigation }: AuthStackScreenProps<'SignIn'>) {
   };
 
   return (
-    <AuthShell title={t("Tekrar hoş geldin")} subtitle={t("Kaldığın yerden akıcı pratiğe devam et")}>
-      <View style={styles.social}>
-        <AppleSignInButton onError={setError} />
-        <GoogleSignInButton onError={setError} />
-      </View>
-
-      <View style={styles.divider}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>{t("veya e-posta ile")}</Text>
-        <View style={styles.dividerLine} />
-      </View>
+    <AuthShell title={t("Tekrar hoş geldin")} bubble={t("Seni özledim! ☕")} onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AuthWelcome'))}>
+      <AuthSocials onError={setError} />
+      <AuthDivider />
 
       <AuthField
-        icon="mail-outline"
+        icon="mail"
+        tint={FIELD_TINTS.lav}
+        label={t("E-posta")}
         value={email}
         onChangeText={onChange(setEmail)}
-        placeholder={t("E-posta adresin")}
+        placeholder={t("ornek@mail.com")}
         keyboardType="email-address"
         autoComplete="email"
         returnKeyType="next"
       />
       <AuthField
-        icon="lock-closed-outline"
+        icon="lock-closed"
+        tint={FIELD_TINTS.peach}
+        label={t("Şifre")}
         value={password}
         onChangeText={onChange(setPassword)}
-        placeholder={t("Şifren")}
         secure
         autoComplete="password"
         returnKeyType="go"
@@ -85,23 +77,20 @@ export function SignInScreen({ navigation }: AuthStackScreenProps<'SignIn'>) {
         </View>
       ) : null}
 
-      <Button label={t("Giriş Yap")} variant="chunky" loading={loading} disabled={!canSubmit} onPress={handleSignIn} />
+      <AuthPrimaryButton label={t("Giriş yap")} loading={loading} disabled={!canSubmit} onPress={handleSignIn} />
 
       <LegalConsentNote />
 
       <BouncyPressable onPress={() => navigation.navigate('SignUp')} style={styles.switchRow} hapticType="light" scaleTo={0.96}>
-        <Text style={styles.switchText}>{t("Hesabın yok mu?")}{" "}</Text>
-        <Text style={styles.switchLink}>{t("Hemen Kayıt Ol ➔")}</Text>
+        <Text style={styles.switchText}>
+          {t("Hesabın yok mu?")} <Text style={styles.switchLink}>{t("Kayıt ol")}</Text>
+        </Text>
       </BouncyPressable>
     </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  social: { gap: 10 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: '#E2E8F0' },
-  dividerText: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#94A3B8' },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -109,12 +98,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF2F2',
     borderWidth: 1,
     borderColor: '#FECACA',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   errorText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18, color: '#DC2626' },
-  switchRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: 4 },
-  switchText: { fontFamily: fonts.bodyRegular, fontSize: 14, color: '#64748B' },
-  switchLink: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.brand },
+  switchRow: { alignItems: 'center', paddingVertical: 4 },
+  switchText: { fontFamily: fonts.bodyRegular, fontSize: 14, color: '#6B6B72' },
+  switchLink: { fontFamily: fonts.headingBold, color: '#111111' },
 });

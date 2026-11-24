@@ -3,13 +3,14 @@ import * as Sentry from '@sentry/react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Platform } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text } from 'react-native';
 
 import { friendlyAuthError } from '../lib/authErrors';
 import { clearNativeGoogleAccount } from '../lib/googleSession';
 import { supabase } from '../lib/supabase';
 import { GoogleGlyph } from './auth/GoogleGlyph';
-import { Button } from './Button';
+import { BouncyPressable } from './BouncyPressable';
+import { fonts } from '../theme/tokens';
 import { t } from '../i18n';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -122,12 +123,24 @@ export function GoogleSignInButton({ onError }: Props) {
   };
 
   return (
-    <Button
-      label={t("Google ile devam et")}
-      variant="secondary"
-      loading={loading}
-      onPress={handlePress}
-      icon={<GoogleGlyph size={20} />}
-    />
+    <BouncyPressable onPress={handlePress} disabled={loading} style={styles.button} accessibilityRole="button" accessibilityLabel={t("Google ile devam et")}>
+      {loading ? <ActivityIndicator color="#111111" /> : <GoogleGlyph size={20} />}
+      <Text style={styles.label} maxFontSizeMultiplier={1.2}>{t("Google ile devam et")}</Text>
+    </BouncyPressable>
   );
 }
+
+const styles = StyleSheet.create({
+  button: {
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: '#ECEAF0',
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  label: { fontFamily: fonts.headingBold, fontSize: 15.5, color: '#111111' },
+});

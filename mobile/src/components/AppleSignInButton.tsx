@@ -26,8 +26,8 @@ export function AppleSignInButton({ onError }: Props) {
   return (
     <AppleAuthentication.AppleAuthenticationButton
       buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-      buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE_OUTLINE}
-      cornerRadius={9999}
+      buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+      cornerRadius={28}
       style={styles.button}
       onPress={async () => {
         try {
@@ -61,7 +61,7 @@ export function AppleSignInButton({ onError }: Props) {
 
 const styles = StyleSheet.create({
   button: {
-    height: 52,
+    height: 56,
     width: '100%',
   },
 });
