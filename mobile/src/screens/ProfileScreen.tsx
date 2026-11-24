@@ -56,7 +56,7 @@ const FLOOR = '#FBF7F1';
 /** The whole road, also the levels not written yet (shown as "soon"). */
 const ALL_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 const SUPPORT_EMAIL = 'support@spekvia.com';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const TEAL = '#2FA568';
 /** The switches' colour, the profile tab's own blue. */
 const ACCENT = '#4A9BE8';
