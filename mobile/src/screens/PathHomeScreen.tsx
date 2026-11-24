@@ -17,7 +17,6 @@ import { LetterNode, LetterSheet, letterFor, type LetterContent } from '../compo
 import { MivoFab } from '../components/path/MivoFab';
 import { NextUnitButton, UnitStrip, type UnitTab } from '../components/path/IslandRoad';
 import { layoutTiles, TileLines, TileStep } from '../components/path/TileRoad';
-import { xpLevelInfo } from '../constants/xp';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
 import { flatSteps, loc, PATH_LEVELS, pathLevel, stepTitle, stepType, type FlatStep, type PathStep } from '../data/path';
@@ -439,11 +438,10 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const unitAt = level.units.findIndex((u) => u.id === shownUnitId);
   const nextUnitTab = unitTabs[unitAt + 1];
   const unitPassed = progress ? unit.steps.filter((s) => isPassed(progress, s.id)).length : 0;
-  const friendship = xpLevelInfo(profile?.xp);
   return (
     <View style={styles.container}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        {/* One row of counters: level (opens the story), Pro, today's goal, streak, friendship with Mivo */}
+        {/* One row of counters: level (opens the story), Pro, today's goal, streak */}
         <View style={styles.topRow}>
           <Pressable onPress={() => setIntroOpen(true)} style={({ pressed }) => [styles.levelBadge, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={loc(level.story.title)}>
             <Text style={styles.levelBadgeText}>{level.id}</Text>
@@ -461,10 +459,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
             <Ionicons name="flame" size={21} color={C.coral} />
             <Text style={styles.statText}>{profile?.streak_count ?? 0}</Text>
           </View>
-          <Pressable onPress={() => navigation.navigate('Profile')} style={({ pressed }) => [styles.stat, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={t("Mivo ile dostluk")}>
-            <Image source={mivoHomeImages.fab} style={styles.friendFace} resizeMode="cover" />
-            <Text style={styles.statText}>{t("Sv. {{n}}", { n: friendship.level })}</Text>
-          </Pressable>
         </View>
 
 
@@ -831,7 +825,6 @@ const styles = StyleSheet.create({
   levelBadgeText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40 },
   statText: { fontFamily: fonts.headingBold, fontSize: 17, color: C.ink },
-  friendFace: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#EFEAFF' },
   bannerWrap: { marginBottom: 20, borderRadius: 24, backgroundColor: '#4B32B8', paddingBottom: 6 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 24, paddingVertical: 16, paddingLeft: 20, paddingRight: 14 },
   bannerText: { flex: 1, minWidth: 0 },
