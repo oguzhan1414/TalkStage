@@ -4163,5 +4163,14 @@
   "{{a}}, {{b}} ve {{c}}": "{{a}}, {{b}} und {{c}}",
   "{{a}} ve {{b}}": "{{a}} und {{b}}",
   "ÜNİTE": "EINHEIT",
-  "tümü": "alle"
+  "tümü": "alle",
+  "%{{n}} kalıcı": "{{n}}% gefestigt",
+  "Tekrar et": "Wiederholen",
+  "{{n}} kart bugün": "{{n}} Karten heute",
+  "Zor kelimeler · {{n}}": "Schwere Wörter · {{n}}",
+  "Önce kelime ekle": "Füge zuerst Wörter hinzu",
+  "Kütüphaneden: 900 kelime": "Aus der Bibliothek: 900 Wörter",
+  "Oyna": "Spielen",
+  "16 hafıza odası": "16 Gedächtnisräume",
+  "Son eklenenler": "Zuletzt hinzugefügt"
 }

@@ -4163,5 +4163,14 @@
   "{{a}}, {{b}} ve {{c}}": "{{a}}, {{b}} y {{c}}",
   "{{a}} ve {{b}}": "{{a}} y {{b}}",
   "ÜNİTE": "UNIDAD",
-  "tümü": "todas"
+  "tümü": "todas",
+  "%{{n}} kalıcı": "{{n}}% asentado",
+  "Tekrar et": "Repasar",
+  "{{n}} kart bugün": "{{n}} tarjetas hoy",
+  "Zor kelimeler · {{n}}": "Palabras difíciles · {{n}}",
+  "Önce kelime ekle": "Primero añade palabras",
+  "Kütüphaneden: 900 kelime": "De la biblioteca: 900 palabras",
+  "Oyna": "Jugar",
+  "16 hafıza odası": "16 salas de memoria",
+  "Son eklenenler": "Añadidas recientemente"
 }

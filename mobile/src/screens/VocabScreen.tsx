@@ -16,6 +16,8 @@ import { Button } from '../components/Button';
 
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
 import { FlashCard, type FlashCardHandle } from '../components/vocab/FlashCard';
+import { AddWordIcon, CardsIcon, GameIcon, MicIcon } from '../components/vocab/VocabIcons';
+import Svg, { Circle } from 'react-native-svg';
 import { pathLevel, stepTitle } from '../data/path';
 import { usePathLevel } from '../lib/pathLevel';
 import { currentStep, usePathProgress } from '../lib/pathProgress';
@@ -627,8 +629,6 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
     requestOpenNextStep();
     navigation.navigate('Home');
   };
-  const storyLabel = t("Hikâye · Bölüm {{n}}", { n: '' }).trim();
-  const fromStory = useMemo(() => (dueCards ?? []).filter((c) => c.source_label?.startsWith(storyLabel)).length, [dueCards, storyLabel]);
   const addedThisWeek = useMemo(() => {
     const now = new Date();
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
@@ -636,8 +636,6 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
   }, [cardsList]);
 
   // Today's deck: the first words waiting, shown as a fan of their pictures.
-  const deckPreview = (dueCards ?? []).slice(0, 3);
-  const deckMinutes = Math.max(1, Math.round((dueCount * 20) / 60));
   const tomorrowCount = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -684,16 +682,22 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
   const { data: profile } = useQuery({ queryKey: ['me'], queryFn: () => api.get<ProfileOut>('/me') });
   const { data: isPro } = useQuery({ queryKey: ['isProUser'], queryFn: isProUser, staleTime: 60_000 });
 
+  const recentCards = useMemo(
+    () => [...cardsList].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '')).slice(0, 10),
+    [cardsList]
+  );
+  const solidShare = totalCardsInChest > 0 ? Math.round((memory.solid / totalCardsInChest) * 100) : 0;
+  const openBucket = (bucket: MemoryBucket | 'all') => {
+    setChestTab(bucket);
+    setMode('collection');
+  };
+
   const homeView = (
     <ScrollView contentContainerStyle={styles.v2Dash} showsVerticalScrollIndicator={false}>
-      {/* Head, as on Today: the tab's name with the word count, then the chips */}
-      <View style={styles.v2Head}>
-        <View style={styles.v2TitleRow}>
-          <Text style={styles.v2Title}>{t("Kelimeler")}</Text>
-          {/* The count only once the list is really loaded: a failed load is not "0 words" */}
-          {allCards ? <Text style={styles.v2Kicker}>{t("{{count}} kelime", { count: totalCardsInChest })}</Text> : null}
-        </View>
-        <View style={styles.v2Chips}>
+      {/* Head: the tab's name, Pro and streak, search (opens the chest) and add */}
+      <View style={styles.v3Head}>
+        <Text style={styles.v2Title}>{t("Kelimeler")}</Text>
+        <View style={styles.v3HeadRight}>
           {isPro === false ? (
             <Pressable
               onPress={() => {
@@ -708,164 +712,138 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
               </LinearGradient>
             </Pressable>
           ) : null}
-          <View style={styles.v2Chip}>
-            <Ionicons name="flame" size={16} color="#FF385C" />
-            <Text style={styles.v2ChipText}>{profile?.streak_count ?? 0}</Text>
-          </View>
-          <View style={{ flex: 1 }} />
-          <Pressable onPress={openCreateModal} style={({ pressed }) => [styles.v2Add, pressed && { transform: [{ scale: 0.95 }] }]} accessibilityRole="button" accessibilityLabel={t("Kelime Ekle")}>
+          <Pressable onPress={() => openBucket('all')} style={({ pressed }) => [styles.v3Round, pressed && { transform: [{ scale: 0.95 }] }]} accessibilityRole="button" accessibilityLabel={t("Sandığım")}>
+            <Ionicons name="search" size={20} color={neutral.ink} />
+          </Pressable>
+          <Pressable onPress={openCreateModal} style={({ pressed }) => [styles.v3Round, styles.v3RoundInk, pressed && { transform: [{ scale: 0.95 }] }]} accessibilityRole="button" accessibilityLabel={t("Kelime Ekle")}>
             <Ionicons name="add" size={24} color={neutral.white} />
           </Pressable>
         </View>
       </View>
 
-      {/* Sandığım: all saved words, a slim card on top (search, tags, groups inside) */}
-      <Pressable
-        onPress={() => {
-          setChestTab('all');
-          setMode('collection');
-        }}
-        style={({ pressed }) => [styles.v2ChestCard, pressed && { transform: [{ scale: 0.99 }] }]}
-        accessibilityRole="button"
-        accessibilityLabel={t("Sandığım")}
-      >
-        <Image source={vocabArt.emptyChest} style={styles.v2ChestArt} resizeMode="contain" />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.v2DoorTitle}>{t("Sandığım")}</Text>
-          <Text style={styles.v2DoorSub} numberOfLines={1}>
-            {allCards ? t("{{count}} kelime · ara, düzenle, etiketle", { count: totalCardsInChest }) : t("Yükleniyor…")}
-          </Text>
+      {/* The chest in the middle, ringed by how settled the words are (a tap opens the chest) */}
+      {(dueError && !dueCards) || (allError && !allCards) ? (
+        <View style={styles.v3State}>
+          <Ionicons name="cloud-offline-outline" size={34} color={VP.mintDeep} />
+          <Text style={styles.v2DeckDone}>{t("Kelimelerin yüklenemedi")}</Text>
+          <Text style={[styles.v2DeckSub, { textAlign: 'center' }]}>{t("Bağlantını kontrol edip tekrar dene.")}</Text>
+          <Pressable
+            onPress={() => {
+              void refetchDueCards();
+              void refetchAllCards();
+            }}
+            style={({ pressed }) => [styles.v2Start, { flex: 0, alignSelf: 'stretch', marginTop: 8 }, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="refresh" size={18} color={neutral.white} />
+            <Text style={styles.v2StartText}>{t("Tekrar dene")}</Text>
+          </Pressable>
         </View>
-        <View style={styles.v2ChestSearch}>
-          <Ionicons name="search" size={17} color={neutral.ink} />
+      ) : (dueLoading && !dueCards) || (allLoading && !allCards) ? (
+        <View style={styles.v3State}>
+          <MivoLoader size={72} />
         </View>
-      </Pressable>
+      ) : (
+        <View style={styles.v3Hero}>
+          <Pressable onPress={() => openBucket('all')} accessibilityRole="button" accessibilityLabel={`${t("Sandığım")}: ${t("{{count}} kelime", { count: totalCardsInChest })}`}>
+            <MemoryRing parts={memoryParts} total={totalCardsInChest} size={232}>
+              <Image source={vocabArt.emptyChest} style={styles.v3Chest} resizeMode="contain" />
+            </MemoryRing>
+          </Pressable>
+          {totalCardsInChest > 0 ? (
+            <>
+              <Text style={styles.v3Count}>{t("{{count}} kelime", { count: totalCardsInChest })}</Text>
+              <Text style={styles.v3CountSub}>
+                {t("%{{n}} kalıcı", { n: solidShare })}
+                {addedThisWeek > 0 ? ` · ${t("bu hafta +{{n}} kelime", { n: addedThisWeek })}` : ''}
+              </Text>
+              <View style={styles.v3Legend}>
+                {memoryParts.map((part) => (
+                  <Pressable key={part.key} onPress={() => openBucket(part.key as MemoryBucket)} hitSlop={6} style={styles.v3LegendItem} accessibilityRole="button">
+                    <View style={[styles.v3Dot, { backgroundColor: part.color }]} />
+                    <Text style={styles.v3LegendText}>
+                      {part.label} <Text style={{ fontFamily: fonts.headingBold, color: part.deep }}>{part.count}</Text>
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.v3Count}>{t("İlk kelimeni ekle")}</Text>
+              <Text style={styles.v3CountSub}>{t("Kütüphaneden seç ya da kendin yaz.")}</Text>
+            </>
+          )}
+        </View>
+      )}
 
-      {/* Today's deck: the biggest thing on the page */}
-      <View style={styles.v2Deck}>
-        {(dueError && !dueCards) || (allError && !allCards) ? (
-          // The words could not be loaded (no connection, server down): say so instead of an empty chest.
-          <View style={styles.v2DeckLoading}>
-            <Ionicons name="cloud-offline-outline" size={34} color="#1F8A57" />
-            <Text style={styles.v2DeckDone}>{t("Kelimelerin yüklenemedi")}</Text>
-            <Text style={[styles.v2DeckSub, { textAlign: 'center' }]}>{t("Bağlantını kontrol edip tekrar dene.")}</Text>
-            <Pressable
-              onPress={() => {
-                void refetchDueCards();
-                void refetchAllCards();
-              }}
-              style={({ pressed }) => [styles.v2Start, { flex: 0, alignSelf: 'stretch', marginTop: 8 }, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="refresh" size={18} color={neutral.white} />
-              <Text style={styles.v2StartText}>{t("Tekrar dene")}</Text>
+      {/* Four things to do */}
+      <View style={styles.v3Grid}>
+        <ActionTile
+          tint={VP.mintSoft}
+          ink={VP.mintDeep}
+          icon={<CardsIcon color={VP.mintDeep} />}
+          title={t("Tekrar et")}
+          sub={
+            dueCount > 0
+              ? t("{{n}} kart bugün", { n: dueCount })
+              : hardCards.length > 0
+                ? t("Zor kelimeler · {{n}}", { n: hardCards.length })
+                : totalCardsInChest > 0
+                  ? t("Bugünlük bitti 🎉")
+                  : t("Önce kelime ekle")
+          }
+          badge={dueCount > 0 ? String(dueCount) : undefined}
+          onPress={dueCount > 0 ? startPractice : hardCards.length > 0 ? startHardPractice : totalCardsInChest > 0 ? startFreePractice : () => navigation.navigate('VocabLibrary')}
+        />
+        <ActionTile
+          tint={VP.skySoft}
+          ink={VP.skyDeep}
+          icon={<AddWordIcon color={VP.skyDeep} />}
+          title={t("Kelime ekle")}
+          sub={t("Kütüphaneden: 900 kelime")}
+          onPress={() => navigation.navigate('VocabLibrary')}
+        />
+        <ActionTile
+          tint={VP.sunSoft}
+          ink={VP.sunDeep}
+          icon={<GameIcon color={VP.sunDeep} />}
+          title={t("Oyna")}
+          sub={t("16 hafıza odası")}
+          onPress={() => navigation.navigate('WordRooms')}
+        />
+        <ActionTile
+          tint={VP.coralSoft}
+          ink={VP.coralDeep}
+          icon={<MicIcon color={VP.coralDeep} />}
+          title={t("Telaffuz")}
+          sub={t("Zorlandıkların")}
+          onPress={() => navigation.navigate('MispronouncedWords')}
+        />
+      </View>
+
+      {/* The latest words, a row of chips (a tap opens the chest) */}
+      {recentCards.length > 0 ? (
+        <View style={{ gap: 10 }}>
+          <View style={styles.v3RowHead}>
+            <Text style={styles.v3RowTitle}>{t("Son eklenenler")}</Text>
+            <Pressable onPress={() => openBucket('all')} hitSlop={8} accessibilityRole="button">
+              <Text style={styles.v3RowLink}>{t("Tümü")} ›</Text>
             </Pressable>
           </View>
-        ) : (dueLoading && !dueCards) || (allLoading && !allCards) ? (
-          <View style={styles.v2DeckLoading}>
-            <MivoLoader size={72} />
-          </View>
-        ) : (
-          <>
-            <View style={styles.v2DeckTop}>
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text style={styles.v2DeckKicker}>{t("Bugünün destesi")}</Text>
-                {dueCount > 0 ? (
-                  <>
-                    <Text style={styles.v2DeckNum}>{t("{{count}} kelime", { count: dueCount })}</Text>
-                    <Text style={styles.v2DeckSub}>
-                      {fromStory > 0 ? t("yaklaşık {{n}} dakika · {{k}} tanesi hikâyeden", { n: deckMinutes, k: fromStory }) : t("yaklaşık {{n}} dakika", { n: deckMinutes })}
-                    </Text>
-                  </>
-                ) : totalCardsInChest === 0 ? (
-                  <>
-                    <Text style={styles.v2DeckDone}>{t("İlk kelimeni ekle")}</Text>
-                    <Text style={styles.v2DeckSub}>{t("Kütüphaneden seç ya da kendin yaz.")}</Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.v2DeckDone}>{t("Bugünlük bitti 🎉")}</Text>
-                    <Text style={styles.v2DeckSub}>{tomorrowCount > 0 ? t("Yarın {{n}} kelime seni bekliyor", { n: tomorrowCount }) : t("Yarın yeni bir deste gelecek")}</Text>
-                  </>
-                )}
-              </View>
-              {dueCount > 0 ? <DeckFan cards={deckPreview} /> : <Image source={totalCardsInChest === 0 ? vocabArt.emptyChest : vocabArt.deckDone} style={styles.v2DeckArt} resizeMode="contain" />}
-            </View>
-            <View style={styles.v2DeckActions}>
-              <Pressable
-                onPress={dueCount > 0 ? startPractice : totalCardsInChest === 0 ? () => navigation.navigate('VocabLibrary') : startFreePractice}
-                style={({ pressed }) => [styles.v2Start, pressed && { transform: [{ scale: 0.98 }] }]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.v2StartText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                  {dueCount > 0 ? t("Başla") : totalCardsInChest === 0 ? t("Kütüphaneyi aç") : t("Serbest pratik")}
-                </Text>
-                <Ionicons name="arrow-forward" size={18} color={neutral.white} />
-              </Pressable>
-              {hardCards.length > 0 ? (
-                <Pressable onPress={startHardPractice} style={({ pressed }) => [styles.v2Hard, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-                  <Text style={styles.v2HardText} numberOfLines={1}>
-                    🎯 {hardCards.length}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 20 }} style={{ marginRight: -20 }}>
+            {recentCards.map((c) => {
+              const img = wordImage(c.term);
+              return (
+                <Pressable key={c.id} onPress={() => openBucket('all')} style={({ pressed }) => [styles.v3Chip, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+                  {img ? <Image source={img} style={styles.v3ChipImg} resizeMode="contain" /> : null}
+                  <Text style={styles.v3ChipText} numberOfLines={1}>
+                    {c.term}
                   </Text>
                 </Pressable>
-              ) : null}
-            </View>
-          </>
-        )}
-      </View>
-
-      {/* Three doors */}
-      <View style={styles.v2Doors}>
-        <Pressable onPress={() => navigation.navigate('VocabLibrary')} style={({ pressed }) => [styles.v2Door, pressed && styles.v2DoorPressed]} accessibilityRole="button">
-          <Image source={vocabArt.iconLibrary} style={styles.v2DoorArt} resizeMode="contain" />
-          <View>
-            <Text style={styles.v2DoorTitle}>{t("Kütüphane")}</Text>
-            <Text style={styles.v2DoorSub} numberOfLines={1}>{t("900 temel kelime")}</Text>
-          </View>
-        </Pressable>
-        <Pressable onPress={() => navigation.navigate('WordRooms')} style={({ pressed }) => [styles.v2Door, pressed && styles.v2DoorPressed]} accessibilityRole="button">
-          <Image source={vocabArt.iconRooms} style={styles.v2DoorArt} resizeMode="contain" />
-          <View>
-            <Text style={styles.v2DoorTitle}>{t("Odalar")}</Text>
-            <Text style={styles.v2DoorSub} numberOfLines={1}>{t("16 oda · oyun")}</Text>
-          </View>
-        </Pressable>
-        <Pressable onPress={() => navigation.navigate('MispronouncedWords')} style={({ pressed }) => [styles.v2Door, pressed && styles.v2DoorPressed]} accessibilityRole="button">
-          <Image source={vocabArt.iconPronunciation} style={styles.v2DoorArt} resizeMode="contain" />
-          <View>
-            <Text style={styles.v2DoorTitle}>{t("Telaffuz")}</Text>
-            <Text style={styles.v2DoorSub} numberOfLines={1}>{t("Zorlandıkların")}</Text>
-          </View>
-        </Pressable>
-      </View>
-
-      {/* The memory: one bar, four parts (a tap lists them) */}
-      {totalCardsInChest > 0 ? (
-        <View style={styles.v2Memory}>
-          <View style={styles.v2MemoryHead}>
-            <Text style={styles.v2MemoryTitle}>{t("Hafızan")}</Text>
-            {addedThisWeek > 0 ? <Text style={styles.v2MemorySub}>{t("bu hafta +{{n}} kelime", { n: addedThisWeek })}</Text> : null}
-          </View>
-          <View style={styles.v2Bar}>
-            {memoryParts.map((part) => (part.count > 0 ? <View key={part.key} style={{ flex: part.count, backgroundColor: part.color }} /> : null))}
-          </View>
-          <View style={styles.v2MemoryRow}>
-            {memoryParts.map((part) => (
-              <Pressable
-                key={part.key}
-                onPress={() => {
-                  setChestTab(part.key as MemoryBucket);
-                  setMode('collection');
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.v2MemoryLabel, part.key === 'solid' && { color: part.deep, fontFamily: fonts.headingBold }]}>
-                  {part.label} {part.count}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+              );
+            })}
+          </ScrollView>
         </View>
       ) : null}
     </ScrollView>
@@ -1575,30 +1553,65 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
   );
 }
 
-/** The first words of today's deck as a small fan of cards: the word's 3D picture, or the word itself. */
-function DeckFan({ cards }: { cards: VocabCardOut[] }) {
-  if (cards.length === 0) return <Image source={stateImages.goalCelebration} style={styles.fanEmpty} resizeMode="contain" />;
-  const angles = cards.length === 1 ? [0] : cards.length === 2 ? [-8, 8] : [-14, 0, 14];
+/** The chest's ring: one arc per memory step (new, learning, settling, solid), sized by its share of the words. */
+function MemoryRing({ parts, total, size, children }: { parts: { key: string; count: number; color: string }[]; total: number; size: number; children: React.ReactNode }) {
+  const stroke = 14;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const gap = total > 0 && parts.filter((p) => p.count > 0).length > 1 ? 7 : 0;
+  let offset = 0;
   return (
-    <View style={styles.fan}>
-      {cards.map((card, i) => {
-        const pic = wordImage(card.term);
-        return (
-          <View
-            key={card.id}
-            style={[styles.fanCard, { transform: [{ translateX: (i - (cards.length - 1) / 2) * 22 }, { rotate: `${angles[i]}deg` }], zIndex: i }]}
-          >
-            {pic ? (
-              <Image source={pic} style={styles.fanImage} resizeMode="cover" />
-            ) : (
-              <Text style={styles.fanWord} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45}>
-                {card.term}
-              </Text>
-            )}
-          </View>
-        );
-      })}
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#F1EEF4" strokeWidth={stroke} fill="none" />
+        {total > 0
+          ? parts.map((p) => {
+              if (p.count === 0) return null;
+              const len = (p.count / total) * c;
+              const arc = (
+                <Circle
+                  key={p.key}
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r}
+                  stroke={p.color}
+                  strokeWidth={stroke}
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={`${Math.max(0.1, len - gap)} ${c}`}
+                  strokeDashoffset={-offset}
+                  transform={`rotate(-90 ${size / 2} ${size / 2})`}
+                />
+              );
+              offset += len;
+              return arc;
+            })
+          : null}
+      </Svg>
+      {children}
     </View>
+  );
+}
+
+/** One of the four things to do under the chest: a soft colour, a two-tone icon on white, title and a short line. */
+function ActionTile({ tint, ink, icon, title, sub, badge, onPress }: { tint: string; ink: string; icon: React.ReactNode; title: string; sub: string; badge?: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.v3Tile, { backgroundColor: tint }, pressed && { transform: [{ scale: 0.97 }] }]} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`}>
+      <View style={styles.v3TileTop}>
+        <View style={styles.v3TileIcon}>{icon}</View>
+        {badge ? (
+          <View style={[styles.v3Badge, { backgroundColor: ink }]}>
+            <Text style={styles.v3BadgeText}>{badge}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View>
+        <Text style={styles.v3TileTitle}>{title}</Text>
+        <Text style={styles.v3TileSub} numberOfLines={1}>
+          {sub}
+        </Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -1644,7 +1657,34 @@ const styles = StyleSheet.create({
   addSaveText: { fontFamily: fonts.headingBold, fontSize: 16, color: neutral.white },
   groupsBtn: { height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: neutral.white, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E6E6EA' },
   groupsBtnText: { fontFamily: fonts.headingBold, fontSize: 13, color: neutral.ink },
-  v2Dash: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 126, gap: 14, backgroundColor: neutral.surfaceAlt },
+  v2Dash: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 126, gap: 18, backgroundColor: neutral.white },
+  v3Head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  v3HeadRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  v3Round: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F3F2F5', alignItems: 'center', justifyContent: 'center' },
+  v3RoundInk: { backgroundColor: neutral.ink },
+  v3State: { minHeight: 280, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 20 },
+  v3Hero: { alignItems: 'center', paddingTop: 6 },
+  v3Chest: { width: 150, height: 150, marginTop: -8 },
+  v3Count: { fontFamily: fonts.headingBold, fontSize: 24, letterSpacing: -0.4, color: neutral.ink, marginTop: 10 },
+  v3CountSub: { fontFamily: fonts.bodyMedium, fontSize: 13, color: neutral.muted, marginTop: 2 },
+  v3Legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14, rowGap: 6, marginTop: 12 },
+  v3LegendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  v3Dot: { width: 9, height: 9, borderRadius: 5 },
+  v3LegendText: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#5B6478' },
+  v3Grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  v3Tile: { width: '48%', flexGrow: 1, height: 128, borderRadius: 24, padding: 14, justifyContent: 'space-between' },
+  v3TileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  v3TileIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  v3Badge: { minWidth: 26, height: 26, paddingHorizontal: 8, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  v3BadgeText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#FFFFFF' },
+  v3TileTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: neutral.ink },
+  v3TileSub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#5B6478', marginTop: 1 },
+  v3RowHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  v3RowTitle: { fontFamily: fonts.headingBold, fontSize: 17, color: neutral.ink },
+  v3RowLink: { fontFamily: fonts.headingBold, fontSize: 13.5, color: '#7A5AF0' },
+  v3Chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingLeft: 6, paddingRight: 14, borderRadius: 21, backgroundColor: '#FAFAFB', borderWidth: 1, borderColor: '#F0ECE6' },
+  v3ChipImg: { width: 30, height: 30 },
+  v3ChipText: { fontFamily: fonts.headingBold, fontSize: 14, color: neutral.ink, maxWidth: 140 },
   v2Head: { gap: 10 },
   v2TitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   v2Title: { fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: neutral.ink },
@@ -1918,7 +1958,7 @@ const styles = StyleSheet.create({
   collectionRoot: { flex: 1 },
   container: {
     flex: 1,
-    backgroundColor: neutral.surfaceAlt,
+    backgroundColor: neutral.white,
   },
   headerRow: {
     flexDirection: 'row',

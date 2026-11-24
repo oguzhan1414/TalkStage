@@ -4140,5 +4140,14 @@
   "{{a}}, {{b}} ve {{c}}": "{{a}}, {{b}} and {{c}}",
   "{{a}} ve {{b}}": "{{a}} and {{b}}",
   "ÜNİTE": "UNIT",
-  "tümü": "all"
+  "tümü": "all",
+  "%{{n}} kalıcı": "{{n}}% solid",
+  "Tekrar et": "Review",
+  "{{n}} kart bugün": "{{n}} cards today",
+  "Zor kelimeler · {{n}}": "Hard words · {{n}}",
+  "Önce kelime ekle": "Add words first",
+  "Kütüphaneden: 900 kelime": "From the library: 900 words",
+  "Oyna": "Play",
+  "16 hafıza odası": "16 memory rooms",
+  "Son eklenenler": "Recently added"
 }
