@@ -292,6 +292,7 @@ export const vocabArt = {
   coverNouns: require('../../assets/images/vocab/cover_nouns.webp'),
   coverVerbs: require('../../assets/images/vocab/cover_verbs.webp'),
   coverAdjectives: require('../../assets/images/vocab/cover_adjectives.webp'),
+  iconReview: require('../../assets/images/vocab/icon_review.webp'),
   iconLibrary: require('../../assets/images/vocab/icon_library.webp'),
   iconGroups: require('../../assets/images/vocab/icon_groups.webp'),
   iconRooms: require('../../assets/images/vocab/icon_rooms.webp'),

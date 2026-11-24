@@ -16,7 +16,6 @@ import { Button } from '../components/Button';
 
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
 import { FlashCard, type FlashCardHandle } from '../components/vocab/FlashCard';
-import { AddWordIcon, CardsIcon, GameIcon, MicIcon } from '../components/vocab/VocabIcons';
 import Svg, { Circle } from 'react-native-svg';
 import { pathLevel, stepTitle } from '../data/path';
 import { usePathLevel } from '../lib/pathLevel';
@@ -782,7 +781,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
         <ActionTile
           tint={VP.mintSoft}
           ink={VP.mintDeep}
-          icon={<CardsIcon color={VP.mintDeep} />}
+          icon={vocabArt.iconReview}
           title={t("Tekrar et")}
           sub={
             dueCount > 0
@@ -799,7 +798,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
         <ActionTile
           tint={VP.skySoft}
           ink={VP.skyDeep}
-          icon={<AddWordIcon color={VP.skyDeep} />}
+          icon={vocabArt.iconLibrary}
           title={t("Kütüphane")}
           sub={t("900 kelimeden seç")}
           onPress={() => navigation.navigate('VocabLibrary')}
@@ -807,7 +806,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
         <ActionTile
           tint={VP.sunSoft}
           ink={VP.sunDeep}
-          icon={<GameIcon color={VP.sunDeep} />}
+          icon={vocabArt.iconRooms}
           title={t("Kelime Odaları")}
           sub={t("Hafıza oyunu · 16 oda")}
           onPress={() => navigation.navigate('WordRooms')}
@@ -815,7 +814,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
         <ActionTile
           tint={VP.coralSoft}
           ink={VP.coralDeep}
-          icon={<MicIcon color={VP.coralDeep} />}
+          icon={vocabArt.iconPronunciation}
           title={t("Telaffuz")}
           sub={t("Zorlandıkların")}
           onPress={() => navigation.navigate('MispronouncedWords')}
@@ -1593,12 +1592,12 @@ function MemoryRing({ parts, total, size, children }: { parts: { key: string; co
   );
 }
 
-/** One of the four things to do under the chest: a soft colour, a two-tone icon on white, title and a short line. */
-function ActionTile({ tint, ink, icon, title, sub, badge, onPress }: { tint: string; ink: string; icon: React.ReactNode; title: string; sub: string; badge?: string; onPress: () => void }) {
+/** One of the four things to do under the chest: a soft colour, its 3D icon, title and a short line. */
+function ActionTile({ tint, ink, icon, title, sub, badge, onPress }: { tint: string; ink: string; icon: number; title: string; sub: string; badge?: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.v3Tile, { backgroundColor: tint }, pressed && { transform: [{ scale: 0.97 }] }]} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`}>
       <View style={styles.v3TileTop}>
-        <View style={styles.v3TileIcon}>{icon}</View>
+        <Image source={icon} style={styles.v3TileIcon} resizeMode="contain" />
         {badge ? (
           <View style={[styles.v3Badge, { backgroundColor: ink }]}>
             <Text style={styles.v3BadgeText}>{badge}</Text>
@@ -1674,7 +1673,7 @@ const styles = StyleSheet.create({
   v3Grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   v3Tile: { width: '48%', flexGrow: 1, height: 128, borderRadius: 24, padding: 14, justifyContent: 'space-between' },
   v3TileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  v3TileIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  v3TileIcon: { width: 54, height: 54, marginTop: -4, marginLeft: -4 },
   v3Badge: { minWidth: 26, height: 26, paddingHorizontal: 8, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   v3BadgeText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#FFFFFF' },
   v3TileTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: neutral.ink },
