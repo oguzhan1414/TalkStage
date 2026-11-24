@@ -2,6 +2,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
+import { friendlyAuthError } from '../lib/authErrors';
 import { supabase } from '../lib/supabase';
 import { t } from '../i18n';
 
@@ -47,7 +48,7 @@ export function AppleSignInButton({ onError }: Props) {
             token: credential.identityToken,
           });
 
-          if (error) onError(error.message);
+          if (error) onError(friendlyAuthError(error.message, t("Apple ile giriş yapılamadı. Lütfen tekrar dene.")));
         } catch (err) {
           const code = (err as { code?: string }).code;
           if (code === 'ERR_REQUEST_CANCELED') return;

@@ -4136,5 +4136,8 @@
   "Biraz hızlı gittik. Birkaç saniye bekleyip tekrar dene.": "Das ging etwas zu schnell. Warte ein paar Sekunden und versuche es erneut.",
   "Sunucuda bir sorun var. Biraz sonra tekrar dene.": "Auf dem Server gibt es ein Problem. Versuche es gleich noch einmal.",
   "Bir şeyler ters gitti. Tekrar dene.": "Etwas ist schiefgelaufen. Versuche es erneut.",
-  "Ödemen alınmadı. Biraz sonra tekrar dene.": "Es wurde nichts abgebucht. Versuche es gleich noch einmal."
+  "Ödemen alınmadı. Biraz sonra tekrar dene.": "Es wurde nichts abgebucht. Versuche es gleich noch einmal.",
+  "Giriş yapılamadı. Lütfen tekrar dene.": "Anmeldung fehlgeschlagen. Bitte versuche es erneut.",
+  "Hesap oluşturulamadı. Lütfen tekrar dene.": "Dein Konto konnte nicht erstellt werden. Bitte versuche es erneut.",
+  "E-posta tekrar gönderilemedi. Biraz sonra tekrar dene.": "Die E-Mail konnte nicht erneut gesendet werden. Versuche es gleich noch einmal."
 }

@@ -46,7 +46,7 @@ export function SignUpScreen({ navigation }: AuthStackScreenProps<'SignUp'>) {
     try {
       const { data, error: signUpError } = await supabase.auth.signUp({ email: email.trim(), password });
       if (signUpError) {
-        setError(friendlyAuthError(signUpError.message));
+        setError(friendlyAuthError(signUpError.message, t("Hesap oluşturulamadı. Lütfen tekrar dene.")));
         return;
       }
       // No session yet + no error means Supabase is waiting on email confirmation.
@@ -68,7 +68,7 @@ export function SignUpScreen({ navigation }: AuthStackScreenProps<'SignUp'>) {
     setResent(false);
     try {
       const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
-      if (resendError) setError(friendlyAuthError(resendError.message));
+      if (resendError) setError(friendlyAuthError(resendError.message, t("E-posta tekrar gönderilemedi. Biraz sonra tekrar dene.")));
       else setResent(true);
     } catch {
       setError(t("İnternet bağlantını kontrol edip tekrar dene."));
@@ -111,7 +111,7 @@ export function SignUpScreen({ navigation }: AuthStackScreenProps<'SignUp'>) {
     <AuthShell title={t("Sahneni Oluştur")} subtitle={t("Birkaç saniyede ücretsiz hesabını aç")}>
       <View style={styles.social}>
         <AppleSignInButton onError={setError} />
-        <GoogleSignInButton onError={(message) => setError(friendlyAuthError(message))} />
+        <GoogleSignInButton onError={setError} />
       </View>
 
       <View style={styles.divider}>

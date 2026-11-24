@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
+import { friendlyAuthError } from '../lib/authErrors';
 import { clearNativeGoogleAccount } from '../lib/googleSession';
 import { supabase } from '../lib/supabase';
 import { GoogleGlyph } from './auth/GoogleGlyph';
@@ -57,7 +58,7 @@ async function signInWithBrowser(onError: (message: string) => void) {
     options: { redirectTo, skipBrowserRedirect: true },
   });
   if (error || !data?.url) {
-    onError(error?.message ?? t("Google giriş ekranı açılamadı. Lütfen tekrar dene."));
+    onError(friendlyAuthError(error?.message, t("Google giriş ekranı açılamadı. Lütfen tekrar dene.")));
     return;
   }
 
@@ -69,12 +70,12 @@ async function signInWithBrowser(onError: (message: string) => void) {
   const code = typeof params.code === 'string' ? params.code : null;
   if (!code) {
     const reason = typeof params.error_description === 'string' ? params.error_description : null;
-    onError(reason ?? t("Google ile giriş yapılamadı. Bağlantını kontrol edip tekrar dene."));
+    onError(friendlyAuthError(reason, t("Google ile giriş yapılamadı. Bağlantını kontrol edip tekrar dene.")));
     return;
   }
 
   const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-  if (exchangeError) onError(exchangeError.message);
+  if (exchangeError) onError(friendlyAuthError(exchangeError.message, t("Google ile giriş yapılamadı. Bağlantını kontrol edip tekrar dene.")));
 }
 
 /** Returns true when the attempt is finished (signed in, cancelled, or a Supabase error already reported). */
@@ -88,7 +89,7 @@ async function signInNatively(google: NativeGoogle, onError: (message: string) =
     if (!idToken) throw new Error('Google returned no id token');
 
     const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
-    if (error) onError(error.message);
+    if (error) onError(friendlyAuthError(error.message, t("Google ile giriş yapılamadı. Bağlantını kontrol edip tekrar dene.")));
     return true;
   } catch (e) {
     if (google.isErrorWithCode(e) && e.code === google.statusCodes.SIGN_IN_CANCELLED) return true;

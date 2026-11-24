@@ -31,7 +31,7 @@ export function SignInScreen({ navigation }: AuthStackScreenProps<'SignIn'>) {
     setLoading(true);
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (signInError) setError(friendlyAuthError(signInError.message));
+      if (signInError) setError(friendlyAuthError(signInError.message, t("Giriş yapılamadı. Lütfen tekrar dene.")));
     } catch {
       setError(t("Giriş yapılamadı. İnternet bağlantını kontrol edip tekrar dene."));
     } finally {
@@ -49,7 +49,7 @@ export function SignInScreen({ navigation }: AuthStackScreenProps<'SignIn'>) {
     <AuthShell title={t("Tekrar hoş geldin")} subtitle={t("Kaldığın yerden akıcı pratiğe devam et")}>
       <View style={styles.social}>
         <AppleSignInButton onError={setError} />
-        <GoogleSignInButton onError={(message) => setError(friendlyAuthError(message))} />
+        <GoogleSignInButton onError={setError} />
       </View>
 
       <View style={styles.divider}>
