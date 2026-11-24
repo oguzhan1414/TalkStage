@@ -170,7 +170,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     const y = roadOf(f.unit.id).top[i];
     if (y == null) return;
     // Keep a little of the step before it in view, so the road reads as a road.
-    scrollRef.current?.scrollTo({ y: Math.max(0, y + 70 - 120), animated });
+    scrollRef.current?.scrollTo({ y: Math.max(0, y + 190 - 120), animated });
   };
 
   // Show new stars in the open card before moving on to the next step.
@@ -476,54 +476,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
           </Pressable>
         </View>
 
-        {/* The unit card: its number and title (a tap shows all units), the unit guide and Mivo's chat */}
-        <View style={styles.bannerWrap}>
-          <LinearGradient colors={['#FF9A62', '#E8733F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
-            <Pressable onPress={() => setUnitsOpen((o) => !o)} style={styles.bannerText} accessibilityRole="button" accessibilityLabel={t("Üniteler")} accessibilityState={{ expanded: unitsOpen }}>
-              <View style={styles.bannerKickerRow}>
-                <Text style={styles.bannerKicker} numberOfLines={1}>
-                  {t("ÜNİTE {{n}}", { n: unit.number })} · {level.id}
-                </Text>
-                <Ionicons name={unitsOpen ? 'chevron-up' : 'chevron-down'} size={14} color="rgba(255,255,255,0.9)" />
-              </View>
-              <Text style={styles.bannerTitle} numberOfLines={2}>
-                {loc(unit.title)}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                const guideStep = unit.steps.find((st) => st.kind !== 'reading') ?? unit.steps[0];
-                if (guideStep) navigation.navigate('PathGuide', { stepId: guideStep.id });
-              }}
-              style={({ pressed }) => [styles.bannerBtn, pressed && styles.bannerBtnPressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t("Ünite rehberini aç")}
-            >
-              <Ionicons name="reader" size={26} color="#B5532A" />
-            </Pressable>
-            <Pressable
-              onPress={() => setMivoMenu((n) => n + 1)}
-              style={({ pressed }) => [styles.bannerBtn, pressed && styles.bannerBtnPressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t("Mivo ile konuş")}
-            >
-              <Image source={mivoHomeImages.fab} style={styles.bannerFace} resizeMode="cover" />
-            </Pressable>
-          </LinearGradient>
-        </View>
-
-        {unitsOpen ? (
-          <View style={{ marginTop: 14 }}>
-            <UnitStrip
-              tabs={unitTabs}
-              openId={shownUnitId}
-              onPick={(id) => {
-                setUnitsOpen(false);
-                pickUnit(id);
-              }}
-            />
-          </View>
-        ) : null}
 
         {levelDone ? (
           <View style={styles.headCard}>
@@ -555,10 +507,58 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         <View style={{ flex: 1 }}>
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={{ paddingTop: 18, paddingHorizontal: 20, paddingBottom: barTop + 120 }}
+            contentContainerStyle={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: barTop + 120 }}
             showsVerticalScrollIndicator={false}
             onScrollBeginDrag={() => setCardOpen(false)}
           >
+                {/* The unit card: its number and title (a tap shows all units), the unit guide and Mivo's chat */}
+                <View style={styles.bannerWrap}>
+                  <LinearGradient colors={['#9B7BFF', '#6E4FE8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
+                    <Pressable onPress={() => setUnitsOpen((o) => !o)} style={styles.bannerText} accessibilityRole="button" accessibilityLabel={t("Üniteler")} accessibilityState={{ expanded: unitsOpen }}>
+                      <View style={styles.bannerKickerRow}>
+                        <Text style={styles.bannerKicker} numberOfLines={1}>
+                          {t("ÜNİTE {{n}}", { n: unit.number })} · {level.id}
+                        </Text>
+                        <Ionicons name={unitsOpen ? 'chevron-up' : 'chevron-down'} size={14} color="rgba(255,255,255,0.9)" />
+                      </View>
+                      <Text style={styles.bannerTitle} numberOfLines={2}>
+                        {loc(unit.title)}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        const guideStep = unit.steps.find((st) => st.kind !== 'reading') ?? unit.steps[0];
+                        if (guideStep) navigation.navigate('PathGuide', { stepId: guideStep.id });
+                      }}
+                      style={({ pressed }) => [styles.bannerBtn, pressed && styles.bannerBtnPressed]}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("Ünite rehberini aç")}
+                    >
+                      <Ionicons name="reader" size={26} color="#5B3FD0" />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setMivoMenu((n) => n + 1)}
+                      style={({ pressed }) => [styles.bannerBtn, pressed && styles.bannerBtnPressed]}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("Mivo ile konuş")}
+                    >
+                      <Image source={mivoHomeImages.fab} style={styles.bannerFace} resizeMode="cover" />
+                    </Pressable>
+                  </LinearGradient>
+                </View>
+
+                {unitsOpen ? (
+                  <View style={{ marginTop: -6, marginBottom: 20, marginHorizontal: -20 }}>
+                    <UnitStrip
+                      tabs={unitTabs}
+                      openId={shownUnitId}
+                      onPick={(id) => {
+                        setUnitsOpen(false);
+                        pickUnit(id);
+                      }}
+                    />
+                  </View>
+                ) : null}
                 {/* The story and how far this unit is */}
                 <View style={styles.section}>
                   <Text style={styles.sectionTitle} numberOfLines={1}>
@@ -566,7 +566,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                   </Text>
                   <View style={styles.progress} accessibilityLabel={`${unitPassed} / ${unit.steps.length}`}>
                     <LinearGradient
-                      colors={['#FFB38A', '#E8733F']}
+                      colors={['#C9BBFF', '#7A5AF0']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                       style={[styles.progressFill, { width: `${unit.steps.length ? Math.max(unitPassed > 0 ? 8 : 0, (unitPassed / unit.steps.length) * 100) : 0}%` }]}
@@ -992,20 +992,20 @@ const styles = StyleSheet.create({
   stat: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40 },
   statText: { fontFamily: fonts.headingBold, fontSize: 17, color: C.ink },
   friendFace: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#EFEAFF' },
-  bannerWrap: { marginHorizontal: 18, marginTop: 12, borderRadius: 24, backgroundColor: '#C2652A', paddingBottom: 6 },
+  bannerWrap: { marginBottom: 20, borderRadius: 24, backgroundColor: '#4B32B8', paddingBottom: 6 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 24, paddingVertical: 16, paddingLeft: 20, paddingRight: 14 },
   bannerText: { flex: 1, minWidth: 0 },
   bannerKickerRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   bannerKicker: { fontFamily: fonts.headingBold, fontSize: 12, letterSpacing: 1.4, color: 'rgba(255,255,255,0.85)' },
   bannerTitle: { fontFamily: fonts.headingBold, fontSize: 24, lineHeight: 29, letterSpacing: -0.5, color: '#FFFFFF', marginTop: 2 },
-  bannerBtn: { width: 56, height: 56, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderBottomWidth: 5, borderBottomColor: '#F1D3C2' },
+  bannerBtn: { width: 56, height: 56, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderBottomWidth: 5, borderBottomColor: '#DCD3FF' },
   bannerBtnPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 3 },
   bannerFace: { width: 40, height: 40, borderRadius: 20 },
   section: { alignItems: 'center', gap: 10, paddingHorizontal: 4, marginBottom: 22 },
   sectionTitle: { fontFamily: fonts.headingBold, fontSize: 19, color: C.ink },
-  progress: { alignSelf: 'stretch', height: 22, borderRadius: 11, backgroundColor: '#EEE7DC', overflow: 'hidden', justifyContent: 'center' },
+  progress: { alignSelf: 'stretch', height: 22, borderRadius: 11, backgroundColor: '#ECE7FA', overflow: 'hidden', justifyContent: 'center' },
   progressFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 11 },
-  progressText: { textAlign: 'center', fontFamily: fonts.headingBold, fontSize: 12.5, color: '#5A4A3A' },
+  progressText: { textAlign: 'center', fontFamily: fonts.headingBold, fontSize: 12.5, color: '#3A2E6B' },
   chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { fontFamily: fonts.headingBold, fontSize: 14, color: C.ink },
   headCard: { marginHorizontal: 20, marginTop: 14, marginBottom: 4, backgroundColor: C.card, borderRadius: 16, padding: 16, gap: 10 },

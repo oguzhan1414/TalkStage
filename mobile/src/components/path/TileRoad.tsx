@@ -13,7 +13,7 @@ const INK = '#111111';
 const MUTED = '#9A958E';
 const GOLD = '#FFC21A';
 const GOLD_EDGE = '#E8A200';
-const PEACH = '#E8733F';
+const ACCENT = '#7A5AF0';
 const LOCK = '#E2DED8';
 const LOCK_EDGE = '#CFCAC2';
 
@@ -81,7 +81,7 @@ export function TileLines({ chain, current, width, height }: { chain: TilePoint[
   );
 }
 
-/** The next step's tile breathes: a soft peach glow behind it. */
+/** The next step's tile breathes: a soft lavender glow behind it. */
 function Glow({ size, still }: { size: number; still: boolean }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -105,7 +105,7 @@ function Glow({ size, still }: { size: number; still: boolean }) {
         width: size + 24,
         height: size + 30,
         borderRadius: 40,
-        backgroundColor: 'rgba(232,115,63,0.22)',
+        backgroundColor: 'rgba(122,90,240,0.2)',
         opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
         transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.04] }) }],
       }}
@@ -115,7 +115,7 @@ function Glow({ size, still }: { size: number; still: boolean }) {
 
 /**
  * One step on the road: a slightly tilted rounded square with the picture on a hard coloured edge (gold when its
- * stars are in, ink with a peach "go" tag on the next step, grey with a lock while locked), then its stars and title.
+ * stars are in, ink with a lavender "go" tag on the next step, grey with a lock while locked), then its stars and title.
  * A tap on the tile opens the step card; the tag starts the step right away.
  */
 export function TileStep({
@@ -235,12 +235,12 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 16,
     borderRadius: 16,
-    backgroundColor: PEACH,
+    backgroundColor: ACCENT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     borderBottomWidth: 4,
-    borderBottomColor: '#B9551F',
+    borderBottomColor: '#4B32B8',
   },
   goText: { fontFamily: fonts.headingBold, fontSize: 15, color: '#FFFFFF', maxWidth: 110 },
   title: { fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: INK, textAlign: 'center' },
