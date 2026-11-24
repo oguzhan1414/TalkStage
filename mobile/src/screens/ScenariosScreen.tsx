@@ -199,40 +199,6 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
     setPlaceId(place.sceneId);
   };
 
-  // ---- Today's talk: Mivo asks about the last story episode the learner read ----
-  const { progress: pathProgress } = usePathProgress();
-  const [pathLevelId] = usePathLevel();
-  const todayTalk = useMemo(() => {
-    if (!pathProgress) return null;
-    const level = pathLevel(pathLevelId);
-    const steps = flatSteps(level);
-    const cur = currentStep(level, pathProgress);
-    for (let i = cur.index; i >= 0; i -= 1) {
-      const st = steps[i].step;
-      if (st.kind === 'reading' && (i < cur.index || isPassed(pathProgress, st.id))) {
-        return {
-          title: loc(st.episode.title),
-          focus: { title: loc(st.episode.title), grammar: loc(st.episode.grammar), story: loc(level.story.title), words: st.episode.words.slice(0, 8).map((w) => w.en) },
-        };
-      }
-    }
-    return null;
-  }, [pathProgress, pathLevelId]);
-  const openTodayTalk = () => {
-    if (!todayTalk) {
-      openMivoChat();
-      return;
-    }
-    if (chatTrialUsed) {
-      trackEvent('paywall_opened', { source: 'konus_today_trial_used' });
-      navigation.navigate('Paywall');
-      return;
-    }
-    haptics.success();
-    trackEvent('mivo_chat_opened', { with_story: true, from: 'konus_today' });
-    transitionTo(() => navigation.navigate('FreeChatRoom', { storyFocus: todayTalk.focus }), t("Mivo hazırlanıyor…"));
-  };
-
   return (
     <View style={styles.cityRoot}>
       {view === 'map' ? (
@@ -250,7 +216,7 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
           onPlace={openPlace}
           onDistrictInView={setDistrictIndex}
           topInset={cityTop}
-          bottomInset={240}
+          bottomInset={130}
         />
       ) : null}
 
@@ -369,54 +335,6 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
           </ScrollView>
         )}
       </SafeAreaView>
-
-      {/* Mivo stands at the bottom of the map and asks; his bubble holds the talk and the way to a free chat */}
-      {view === 'map' ? (
-        <View style={styles.dock} pointerEvents="box-none">
-          <Image source={mivoVoiceImages.speak} style={styles.dockMivo} resizeMode="contain" />
-          <View style={styles.bubble}>
-            <View style={styles.bubbleTail} />
-            <Text style={styles.bubbleKicker}>{todayTalk ? t("Bugünün konuşması") : t("Mivo")}</Text>
-            <Text style={styles.bubbleText} numberOfLines={2}>
-              {chatTrialUsed
-                ? t("Benimle konuşmaya devam etmek için Pro'ya geç.")
-                : todayTalk
-                  ? t("“{{title}}” bölümünü konuşalım mı?", { title: todayTalk.title })
-                  : t("Canın ne isterse konuşalım mı?")}
-            </Text>
-            <View style={styles.bubbleRow}>
-              {chatTrialUsed ? (
-                <Pressable
-                  onPress={() => {
-                    trackEvent('paywall_opened', { source: 'konus_mivo_bubble' });
-                    navigation.navigate('Paywall');
-                  }}
-                  style={({ pressed }) => [styles.bubbleGo, pressed && { transform: [{ scale: 0.97 }] }]}
-                  accessibilityRole="button"
-                >
-                  <LinearGradient colors={['#FFD15C', '#F5A300']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bubbleGoGold}>
-                    <Text style={[styles.bubbleGoText, { color: '#5A3A00' }]}>👑 {t("Pro ile konuş")}</Text>
-                  </LinearGradient>
-                </Pressable>
-              ) : (
-                <>
-                  <Pressable onPress={openTodayTalk} style={({ pressed }) => [styles.bubbleGo, styles.bubbleGoInk, pressed && { transform: [{ scale: 0.97 }] }]} accessibilityRole="button">
-                    <Ionicons name="mic" size={16} color="#FFFFFF" />
-                    <Text style={styles.bubbleGoText}>{t("Konuş")}</Text>
-                  </Pressable>
-                  {todayTalk ? (
-                    <Pressable onPress={openMivoChat} style={({ pressed }) => [styles.bubbleAlt, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-                      <Text style={styles.bubbleAltText} numberOfLines={1}>
-                        {t("Serbest sohbet")}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </>
-              )}
-            </View>
-          </View>
-        </View>
-      ) : null}
 
       <PlaceSheet
         scene={placeScene}

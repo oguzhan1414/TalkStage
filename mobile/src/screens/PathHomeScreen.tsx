@@ -14,6 +14,7 @@ import LottieView from 'lottie-react-native';
 import { lottieAnims } from '../assets/lottie';
 import { FadeIn } from '../components/path/anim';
 import { LetterNode, LetterSheet, letterFor, type LetterContent } from '../components/path/UnitLetter';
+import { MivoFab } from '../components/path/MivoFab';
 import { IslandBase, layoutRoad, NextUnitButton, RoadGap, StepIsland, UnitStrip, type UnitTab } from '../components/path/IslandRoad';
 import { PathRewardStar, PathStarAward, STAR_STAGGER } from '../components/path/PathRewardStar';
 import { StoryIntroSheet } from '../components/path/StoryIntroSheet';
@@ -79,6 +80,13 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const { data: profile } = useQuery({ queryKey: ['me'], queryFn: () => api.get<ProfileOut>('/me') });
   const { data: practice } = useQuery({ queryKey: ['progress'], queryFn: () => api.get<ProgressOut[]>('/progress') });
   const { data: isPro } = useQuery({ queryKey: ['isProUser'], queryFn: isProUser, staleTime: 60_000 });
+  // Mivo's chat lives on Today (bottom right): the free plan has one chat, then Pro.
+  const { data: voiceAccess } = useQuery({
+    queryKey: ['voiceAccess'],
+    queryFn: () => api.get<{ pro: boolean; quota: boolean; free_chat: boolean; scene: boolean }>('/voice/access'),
+    staleTime: 30_000,
+  });
+  const chatTrialUsed = !isPro && voiceAccess?.free_chat === false;
   // For the reminders: words waiting for review today, and the word bank (new words this week).
   const { data: dueCards } = useQuery({ queryKey: ['vocab-cards'], queryFn: () => api.get<VocabCardOut[]>('/vocab-cards') });
   const { data: allCards } = useQuery({ queryKey: ['vocab-cards', 'all'], queryFn: () => api.get<VocabCardOut[]>('/vocab-cards?all=true') });
@@ -406,6 +414,14 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
 
   // The head: the open step's unit, its steps as bars and its stars.
   const unit = level.units.find((u) => u.id === shownUnitId) ?? focused.unit;
+  const lastEpisode = useMemo(() => {
+    if (!progress) return null;
+    for (let i = current.index; i >= 0; i -= 1) {
+      const st = steps[i].step;
+      if (st.kind === 'reading' && (i < current.index || isPassed(progress, st.id))) return st;
+    }
+    return null;
+  }, [progress, current.index, steps]);
   const unitTabs: UnitTab[] = level.units.map((u) => {
     const list = steps.filter((f) => f.unit.id === u.id);
     const first = list[0];
@@ -625,6 +641,33 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
             </View>
           </FadeIn>
         </View>
+      ) : null}
+
+      {/* Mivo, bottom right: talk about the last episode read, or a free chat */}
+      {progress && !cardOpen ? (
+        <MivoFab
+          bottom={barTop + 12}
+          episodeTitle={lastEpisode ? loc(lastEpisode.episode.title) : null}
+          locked={chatTrialUsed}
+          still={!!reducedMotion}
+          onEpisode={() => {
+            if (!lastEpisode) return;
+            const ep = lastEpisode.episode;
+            trackEvent('mivo_chat_opened', { with_story: true, from: 'home_fab' });
+            transitionTo(
+              () =>
+                navigation.navigate('FreeChatRoom', {
+                  storyFocus: { title: loc(ep.title), grammar: loc(ep.grammar), story: loc(level.story.title), words: ep.words.slice(0, 8).map((w) => w.en) },
+                }),
+              t("Mivo hazırlanıyor…")
+            );
+          }}
+          onFree={() => navigation.navigate('FreeChatSetup')}
+          onPro={() => {
+            trackEvent('paywall_opened', { source: 'home_mivo_fab' });
+            navigation.navigate('Paywall');
+          }}
+        />
       ) : null}
 
       <LetterSheet content={letter} visible={!!letter} onClose={() => setLetter(null)} />
@@ -896,7 +939,7 @@ const styles = StyleSheet.create({
   unitSepLine: { flex: 1, height: 1, backgroundColor: C.line },
   unitSepText: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.4, color: C.muted, maxWidth: '70%' },
 
-  hintWrap: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
+  hintWrap: { position: 'absolute', left: 20, right: 96, alignItems: 'center' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 340, paddingVertical: 8, paddingLeft: 6, paddingRight: 14, borderRadius: 22, backgroundColor: C.card, shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   hintFace: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.goldTint },
   hintText: { flexShrink: 1, fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18, color: C.ink },
