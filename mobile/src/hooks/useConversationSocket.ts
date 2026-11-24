@@ -614,7 +614,7 @@ export function useConversationSocket(
               socket?.close();
               setCloseInfo({ code: 0, reason: message.code });
             }
-            setLiveError(WS_ERROR_TEXT[message.code] ?? message.message);
+            setLiveError(WS_ERROR_TEXT[message.code] ?? t("Bir şeyler ters gitti. Tekrar dene."));
             break;
           case 'fluency_score':
             // Not shown live — accumulated here so /sessions/end (Görev 11) can average them server-side.

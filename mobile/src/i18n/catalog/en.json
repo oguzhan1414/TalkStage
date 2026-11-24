@@ -4108,5 +4108,10 @@
   "Mivo ile dostluk · {{name}}": "Friendship with Mivo · {{name}}",
   "Rozet": "Badges",
   "Sv. {{n}}": "Lv. {{n}}",
-  "gün seri": "day streak"
+  "gün seri": "day streak",
+  "Oturumun sona erdi. Lütfen tekrar giriş yap.": "Your session has ended. Please sign in again.",
+  "Biraz hızlı gittik. Birkaç saniye bekleyip tekrar dene.": "That was a bit fast. Wait a few seconds and try again.",
+  "Sunucuda bir sorun var. Biraz sonra tekrar dene.": "Something is wrong on our server. Try again in a little while.",
+  "Bir şeyler ters gitti. Tekrar dene.": "Something went wrong. Try again.",
+  "Ödemen alınmadı. Biraz sonra tekrar dene.": "You weren't charged. Try again in a little while."
 }

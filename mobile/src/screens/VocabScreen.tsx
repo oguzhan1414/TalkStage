@@ -25,7 +25,7 @@ import { TagSheet } from '../components/TagSheet';
 import { Toast } from '../components/Toast';
 import { CEFR_LEVELS } from '../constants/cefr';
 import { prefetchPronunciation, usePronunciation } from '../hooks/usePronunciation';
-import { api, ApiError } from '../lib/api';
+import { api, apiErrorMessage } from '../lib/api';
 import { trackEvent } from '../lib/analytics';
 import { VP } from '../theme/vocabPalette';
 import type { ProfileOut } from '../types/api';
@@ -34,7 +34,7 @@ import { useAnalytics } from '../lib/analytics';
 import { formatIntervalLabel, predictNextIntervalDays } from '../lib/sm2Preview';
 import { inFocus, migrateLocalFolders, NO_LEVEL, tagGroups } from '../lib/vocabGroups';
 import type { MainTabScreenProps } from '../navigation/types';
-import { colors, fonts, radii, shadow, spacing } from '../theme/tokens';
+import { colors, fonts, neutral, radii, shadow, spacing, tabColors } from '../theme/tokens';
 import type {
   VocabCardCreate,
   VocabCardOut,
@@ -47,7 +47,7 @@ import { t } from '../i18n';
 /** The three answers in the new practice: coral to see again, mint for known, sky for easy. */
 const GRADE_LOOK: Record<VocabGrade, { label: () => string; bg: string; ink: string }> = {
   again: { label: () => t("Tekrar"), bg: '#FFE0DA', ink: '#B4402E' },
-  good: { label: () => t("Bildim"), bg: '#DDF4E7', ink: '#1F8A57' },
+  good: { label: () => t("Bildim"), bg: tabColors.vocab.tint, ink: '#1F8A57' },
   easy: { label: () => t("Kolay"), bg: '#DDEEFF', ink: '#2F6FB0' },
 };
 
@@ -71,7 +71,7 @@ const GRADE_BUTTONS: {
     grade: 'good',
     label: t("İyi"),
     iconName: 'thumbs-up-outline',
-    color: '#4F46E5',
+    color: colors.brand,
     bgColor: '#EEF2FF',
     borderColor: '#C7D2FE',
   },
@@ -356,7 +356,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
       queryClient.invalidateQueries({ queryKey: ['vocab-cards'] });
       queryClient.invalidateQueries({ queryKey: ['vocab-cards', 'all'] });
     } catch (err) {
-      setReviewError(err instanceof ApiError ? err.message : t("Kart güncellenemedi"));
+      setReviewError(apiErrorMessage(err, t("Kart güncellenemedi")));
     }
   };
 
@@ -469,7 +469,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
       setEditingCardId(null);
     } catch (err) {
       // Keep the form open with everything the learner typed, and say what went wrong right above the button.
-      setFormError(err instanceof ApiError ? err.message : t("Kaydedilemedi. Bağlantını kontrol edip tekrar dene."));
+      setFormError(apiErrorMessage(err, t("Kaydedilemedi. Bağlantını kontrol edip tekrar dene.")));
     } finally {
       setIsSaving(false);
     }
@@ -486,7 +486,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
       setTagSheetCard(null);
       showToast(tags.length ? t("“{{term}}” etiketlendi: {{tags}}", { term, tags: tags.join(', ') }) : t("“{{term}}” etiketlerinden çıkarıldı", { term }));
     } catch (err) {
-      setTagError(err instanceof ApiError ? err.message : t("Etiketler kaydedilemedi. Bağlantını kontrol edip tekrar dene."));
+      setTagError(apiErrorMessage(err, t("Etiketler kaydedilemedi. Bağlantını kontrol edip tekrar dene.")));
     } finally {
       setSavingTags(false);
     }
@@ -501,7 +501,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
       setQueue((prev) => prev.filter((c) => c.id !== cardId));
       showToast(t("“{{term}}” sandığından silindi. 🗑️", { term }));
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : t("Kelime silinemedi."));
+      showToast(apiErrorMessage(err, t("Kelime silinemedi.")));
     } finally {
       setActionCard(null);
       setDeleteConfirmVisible(false);
@@ -714,7 +714,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
           </View>
           <View style={{ flex: 1 }} />
           <Pressable onPress={openCreateModal} style={({ pressed }) => [styles.v2Add, pressed && { transform: [{ scale: 0.95 }] }]} accessibilityRole="button" accessibilityLabel={t("Kelime Ekle")}>
-            <Ionicons name="add" size={24} color="#FFFFFF" />
+            <Ionicons name="add" size={24} color={neutral.white} />
           </Pressable>
         </View>
       </View>
@@ -737,7 +737,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
           </Text>
         </View>
         <View style={styles.v2ChestSearch}>
-          <Ionicons name="search" size={17} color="#111111" />
+          <Ionicons name="search" size={17} color={neutral.ink} />
         </View>
       </Pressable>
 
@@ -757,7 +757,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
               style={({ pressed }) => [styles.v2Start, { flex: 0, alignSelf: 'stretch', marginTop: 8 }, pressed && { opacity: 0.85 }]}
               accessibilityRole="button"
             >
-              <Ionicons name="refresh" size={18} color="#FFFFFF" />
+              <Ionicons name="refresh" size={18} color={neutral.white} />
               <Text style={styles.v2StartText}>{t("Tekrar dene")}</Text>
             </Pressable>
           </View>
@@ -800,7 +800,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                 <Text style={styles.v2StartText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                   {dueCount > 0 ? t("Başla") : totalCardsInChest === 0 ? t("Kütüphaneyi aç") : t("Serbest pratik")}
                 </Text>
-                <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                <Ionicons name="arrow-forward" size={18} color={neutral.white} />
               </Pressable>
               {hardCards.length > 0 ? (
                 <Pressable onPress={startHardPractice} style={({ pressed }) => [styles.v2Hard, pressed && { opacity: 0.85 }]} accessibilityRole="button">
@@ -876,16 +876,16 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
     <View style={styles.v2Practice}>
       <View style={styles.v2PracticeTop}>
         <Pressable onPress={() => setMode('home')} style={styles.v2Close} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Kapat")}>
-          <Ionicons name="close" size={20} color="#111111" />
+          <Ionicons name="close" size={20} color={neutral.ink} />
         </Pressable>
         <View style={styles.v2Segs}>
           {sessionTotal <= 20 ? (
             Array.from({ length: Math.max(1, sessionTotal) }, (_, k) => (
-              <View key={k} style={[styles.v2Seg, { backgroundColor: k < reviewedCount ? '#3FB67A' : k === reviewedCount ? '#111111' : '#E2E2E6' }]} />
+              <View key={k} style={[styles.v2Seg, { backgroundColor: k < reviewedCount ? tabColors.vocab.deep : k === reviewedCount ? neutral.ink : neutral.line }]} />
             ))
           ) : (
-            <View style={[styles.v2Seg, { backgroundColor: '#E2E2E6' }]}>
-              <View style={{ width: `${Math.max(4, sessionPct)}%`, height: '100%', borderRadius: 3, backgroundColor: '#3FB67A' }} />
+            <View style={[styles.v2Seg, { backgroundColor: neutral.line }]}>
+              <View style={{ width: `${Math.max(4, sessionPct)}%`, height: '100%', borderRadius: 3, backgroundColor: tabColors.vocab.deep }} />
             </View>
           )}
         </View>
@@ -894,7 +894,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
         </Text>
         {currentCard ? (
           <Pressable onPress={() => setActionCard(currentCard)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Seçenekler")}>
-            <Ionicons name="ellipsis-horizontal" size={20} color="#8A8A90" />
+            <Ionicons name="ellipsis-horizontal" size={20} color={neutral.faint} />
           </Pressable>
         ) : null}
       </View>
@@ -988,7 +988,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                   </Text>
                 </View>
                 <View style={styles.v2NextArrow}>
-                  <Ionicons name="arrow-forward" size={20} color="#111111" />
+                  <Ionicons name="arrow-forward" size={20} color={neutral.ink} />
                 </View>
               </Pressable>
             ) : null}
@@ -1013,11 +1013,11 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {/* Gruplarım (tags and levels) lives here now, next to the word list */}
             <Pressable onPress={() => navigation.navigate('VocabDecks')} style={styles.groupsBtn} accessibilityRole="button" accessibilityLabel={t("Gruplarım")}>
-              <Ionicons name="pricetags-outline" size={16} color="#111111" />
+              <Ionicons name="pricetags-outline" size={16} color={neutral.ink} />
               <Text style={styles.groupsBtnText}>{t("Gruplar")}</Text>
             </Pressable>
             <Pressable onPress={openCreateModal} style={styles.addCircle} accessibilityRole="button" accessibilityLabel={t("Kelime Ekle")}>
-              <Ionicons name="add" size={22} color="#FFFFFF" />
+              <Ionicons name="add" size={22} color={neutral.white} />
             </Pressable>
           </View>
         }
@@ -1050,7 +1050,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                 <Ionicons
                   name="options-outline"
                   size={20}
-                  color={filtersOpen || levelFilter || posFilter ? '#FFFFFF' : colors.textMuted}
+                  color={filtersOpen || levelFilter || posFilter ? neutral.white : colors.textMuted}
                 />
                 {levelFilter || posFilter ? (
                   <View style={styles.filterToggleDot} />
@@ -1076,7 +1076,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
                   >
-                    <Text style={[styles.chestTabText, on && { color: '#FFFFFF' }]}>{tab.label}</Text>
+                    <Text style={[styles.chestTabText, on && { color: neutral.white }]}>{tab.label}</Text>
                     <Text style={[styles.chestTabCount, on && { color: 'rgba(255,255,255,0.85)' }]}>{tab.count}</Text>
                   </Pressable>
                 );
@@ -1262,7 +1262,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
             <View style={styles.addHead}>
               <Text style={styles.addTitle}>{editingCardId ? t("Kelimeyi Düzenle") : t("Yeni Kelime Ekle")}</Text>
               <Pressable onPress={() => setModalVisible(false)} hitSlop={12} style={styles.closeModalButton} accessibilityRole="button" accessibilityLabel={t("Kapat")}>
-                <Ionicons name="close" size={20} color="#111111" />
+                <Ionicons name="close" size={20} color={neutral.ink} />
               </Pressable>
             </View>
 
@@ -1304,7 +1304,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
 
               <Pressable onPress={() => setFormMore((v) => !v)} style={styles.addMore} accessibilityRole="button">
                 <Text style={styles.addMoreText}>{formMore ? t("Daha az") : t("Daha fazla: seviye, tür, cümle, etiket")}</Text>
-                <Ionicons name={formMore ? 'chevron-up' : 'chevron-down'} size={16} color="#6B6B6B" />
+                <Ionicons name={formMore ? 'chevron-up' : 'chevron-down'} size={16} color={neutral.muted} />
               </Pressable>
 
               {formMore ? (
@@ -1359,7 +1359,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
                       returnKeyType="done"
                     />
                     <Pressable onPress={addFormTag} disabled={!newTagDraft.trim()} style={[styles.addTagBtn, !newTagDraft.trim() && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={t("Ekle")}>
-                      <Ionicons name="add" size={22} color="#FFFFFF" />
+                      <Ionicons name="add" size={22} color={neutral.white} />
                     </Pressable>
                   </View>
                 </View>
@@ -1469,7 +1469,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
               }}
             >
               <View style={[styles.actionIconBox3D, { backgroundColor: '#EEF2FF' }]}>
-                <Ionicons name="pricetags" size={22} color="#4F46E5" />
+                <Ionicons name="pricetags" size={22} color={colors.brand} />
               </View>
               <View style={styles.actionTextCol}>
                 <Text style={styles.actionRowTitle}>{t("Etiketle")}</Text>
@@ -1623,111 +1623,111 @@ function Shortcut({ icon, tint, label, sub, onPress }: { icon: number; tint: str
 }
 
 /** The warm floor shared with the home, the lessons and the profile. */
-const FLOOR = '#FBF7F1';
+const FLOOR = VP.floor;
 
 const styles = StyleSheet.create({
-  addSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10, gap: 12 },
+  addSheet: { backgroundColor: neutral.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10, gap: 12 },
   addHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  addTitle: { fontFamily: fonts.headingBold, fontSize: 20, color: '#111111' },
-  addInputBig: { height: 58, borderRadius: 18, paddingHorizontal: 16, backgroundColor: '#F5F5F7', fontFamily: fonts.headingBold, fontSize: 20, color: '#111111', borderWidth: 1.5, borderColor: 'transparent' },
-  addInput: { minHeight: 50, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#F5F5F7', fontFamily: fonts.bodyMedium, fontSize: 15, color: '#111111', borderWidth: 1.5, borderColor: 'transparent' },
-  addInputFocused: { borderColor: '#111111', backgroundColor: '#FFFFFF' },
+  addTitle: { fontFamily: fonts.headingBold, fontSize: 20, color: neutral.ink },
+  addInputBig: { height: 58, borderRadius: 18, paddingHorizontal: 16, backgroundColor: neutral.surfaceAlt, fontFamily: fonts.headingBold, fontSize: 20, color: neutral.ink, borderWidth: 1.5, borderColor: 'transparent' },
+  addInput: { minHeight: 50, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: neutral.surfaceAlt, fontFamily: fonts.bodyMedium, fontSize: 15, color: neutral.ink, borderWidth: 1.5, borderColor: 'transparent' },
+  addInputFocused: { borderColor: neutral.ink, backgroundColor: neutral.white },
   addMore: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4 },
-  addMoreText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#6B6B6B' },
+  addMoreText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: neutral.muted },
   addChips: { gap: 6, paddingRight: 4 },
-  addChip: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' },
-  addChipOn: { backgroundColor: '#111111' },
-  addChipText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#111111' },
-  addChipTextOn: { color: '#FFFFFF' },
-  addTagBtn: { width: 50, height: 50, borderRadius: 16, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
-  addSave: { height: 56, borderRadius: 28, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
-  addSaveText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
-  groupsBtn: { height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E6E6EA' },
-  groupsBtnText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#111111' },
-  v2Dash: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 126, gap: 14, backgroundColor: '#F5F5F7' },
+  addChip: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: neutral.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  addChipOn: { backgroundColor: neutral.ink },
+  addChipText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: neutral.ink },
+  addChipTextOn: { color: neutral.white },
+  addTagBtn: { width: 50, height: 50, borderRadius: 16, backgroundColor: neutral.ink, alignItems: 'center', justifyContent: 'center' },
+  addSave: { height: 56, borderRadius: 28, backgroundColor: neutral.ink, alignItems: 'center', justifyContent: 'center' },
+  addSaveText: { fontFamily: fonts.headingBold, fontSize: 16, color: neutral.white },
+  groupsBtn: { height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: neutral.white, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E6E6EA' },
+  groupsBtnText: { fontFamily: fonts.headingBold, fontSize: 13, color: neutral.ink },
+  v2Dash: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 126, gap: 14, backgroundColor: neutral.surfaceAlt },
   v2Head: { gap: 10 },
   v2TitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  v2Title: { fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: '#111111' },
-  v2Kicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.8, color: '#6B6B6B', textTransform: 'uppercase' },
+  v2Title: { fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: neutral.ink },
+  v2Kicker: { fontFamily: fonts.headingSemiBold, fontSize: 12, letterSpacing: 0.8, color: neutral.muted, textTransform: 'uppercase' },
   v2Chips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   v2Pro: { height: 32, paddingHorizontal: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   v2ProText: { fontFamily: fonts.headingBold, fontSize: 12, color: '#5A3A00' },
-  v2Chip: { height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 4 },
-  v2ChipText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#111111' },
-  v2Add: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
-  v2Deck: { borderRadius: 28, backgroundColor: '#DDF4E7', padding: 20, gap: 18 },
+  v2Chip: { height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: neutral.white, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  v2ChipText: { fontFamily: fonts.headingBold, fontSize: 14, color: neutral.ink },
+  v2Add: { width: 40, height: 40, borderRadius: 20, backgroundColor: neutral.ink, alignItems: 'center', justifyContent: 'center' },
+  v2Deck: { borderRadius: 28, backgroundColor: tabColors.vocab.tint, padding: 20, gap: 18 },
   v2DeckLoading: { minHeight: 200, alignItems: 'center', justifyContent: 'center', gap: 6 },
   v2DeckTop: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 130 },
   v2DeckKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1.2, color: '#1F8A57', textTransform: 'uppercase' },
-  v2DeckNum: { fontFamily: fonts.headingBold, fontSize: 34, lineHeight: 38, letterSpacing: -1, color: '#111111' },
-  v2DeckDone: { fontFamily: fonts.headingBold, fontSize: 24, lineHeight: 29, color: '#111111' },
+  v2DeckNum: { fontFamily: fonts.headingBold, fontSize: 34, lineHeight: 38, letterSpacing: -1, color: neutral.ink },
+  v2DeckDone: { fontFamily: fonts.headingBold, fontSize: 24, lineHeight: 29, color: neutral.ink },
   v2DeckSub: { fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18, color: '#3C6B52' },
   v2DeckArt: { width: 120, height: 120 },
   v2DeckActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  v2Start: { flex: 1, minWidth: 0, height: 56, paddingHorizontal: 16, borderRadius: 28, backgroundColor: '#111111', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  v2StartText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
+  v2Start: { flex: 1, minWidth: 0, height: 56, paddingHorizontal: 16, borderRadius: 28, backgroundColor: neutral.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  v2StartText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 16, color: neutral.white },
   v2Hard: { height: 56, minWidth: 64, paddingHorizontal: 14, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' },
-  v2ChestCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: '#FFFFFF' },
+  v2ChestCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: neutral.white },
   v2ChestArt: { width: 44, height: 44 },
-  v2ChestSearch: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' },
-  v2HardText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#111111' },
+  v2ChestSearch: { width: 40, height: 40, borderRadius: 20, backgroundColor: neutral.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  v2HardText: { fontFamily: fonts.headingBold, fontSize: 13, color: neutral.ink },
   v2Doors: { flexDirection: 'row', gap: 10 },
-  v2Door: { flex: 1, height: 128, borderRadius: 24, backgroundColor: '#FFFFFF', padding: 14, justifyContent: 'space-between' },
+  v2Door: { flex: 1, height: 128, borderRadius: 24, backgroundColor: neutral.white, padding: 14, justifyContent: 'space-between' },
   v2DoorPressed: { transform: [{ scale: 0.97 }] },
   v2DoorArt: { width: 46, height: 46 },
-  v2DoorTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: '#111111' },
-  v2DoorSub: { fontFamily: fonts.bodyMedium, fontSize: 12, color: '#6B6B6B' },
-  v2Memory: { borderRadius: 24, backgroundColor: '#FFFFFF', padding: 16, gap: 12 },
+  v2DoorTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: neutral.ink },
+  v2DoorSub: { fontFamily: fonts.bodyMedium, fontSize: 12, color: neutral.muted },
+  v2Memory: { borderRadius: 24, backgroundColor: neutral.white, padding: 16, gap: 12 },
   v2MemoryHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  v2MemoryTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: '#111111' },
-  v2MemorySub: { fontFamily: fonts.bodyMedium, fontSize: 12, color: '#6B6B6B' },
+  v2MemoryTitle: { fontFamily: fonts.headingBold, fontSize: 15, color: neutral.ink },
+  v2MemorySub: { fontFamily: fonts.bodyMedium, fontSize: 12, color: neutral.muted },
   v2Bar: { flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', gap: 3, backgroundColor: '#F0F0F2' },
   v2MemoryRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  v2MemoryLabel: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: '#6B6B6B' },
+  v2MemoryLabel: { fontFamily: fonts.bodyMedium, fontSize: 11.5, color: neutral.muted },
   v2Link: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F0F0F2' },
-  v2LinkText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#6B6B6B' },
-  v2Practice: { flex: 1, backgroundColor: '#F5F5F7' },
+  v2LinkText: { flex: 1, fontFamily: fonts.headingSemiBold, fontSize: 13, color: neutral.muted },
+  v2Practice: { flex: 1, backgroundColor: neutral.surfaceAlt },
   v2PracticeTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
-  v2Close: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  v2Close: { width: 40, height: 40, borderRadius: 20, backgroundColor: neutral.white, alignItems: 'center', justifyContent: 'center' },
   v2Segs: { flex: 1, flexDirection: 'row', gap: 3 },
   v2Seg: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
-  v2Count: { fontFamily: fonts.headingBold, fontSize: 13, color: '#6B6B6B' },
+  v2Count: { fontFamily: fonts.headingBold, fontSize: 13, color: neutral.muted },
   v2PracticeBody: { flex: 1, paddingHorizontal: 20, paddingBottom: 20, gap: 14 },
   v2Relearn: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: '#FFE0DA' },
   v2RelearnText: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: '#B4402E' },
   v2Bottom: { gap: 10, alignItems: 'center', paddingTop: 6 },
-  v2Reveal: { alignSelf: 'stretch', height: 56, borderRadius: 28, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center' },
-  v2RevealText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
-  v2Hint: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#8A8A90', textAlign: 'center' },
+  v2Reveal: { alignSelf: 'stretch', height: 56, borderRadius: 28, backgroundColor: neutral.ink, alignItems: 'center', justifyContent: 'center' },
+  v2RevealText: { fontFamily: fonts.headingBold, fontSize: 16, color: neutral.white },
+  v2Hint: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: neutral.faint, textAlign: 'center' },
   v2Grades: { alignSelf: 'stretch', flexDirection: 'row', gap: 8 },
   v2Grade: { flex: 1, height: 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 2 },
   v2GradeLabel: { fontFamily: fonts.headingBold, fontSize: 15 },
   v2GradeSub: { fontFamily: fonts.bodyMedium, fontSize: 11.5, opacity: 0.8 },
   v2Done: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 24, paddingTop: 30, paddingBottom: 40, gap: 10 },
   v2DoneArt: { width: 200, height: 200 },
-  v2DoneTitle: { fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: '#111111', textAlign: 'center' },
-  v2DoneSub: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: '#6B6B6B', textAlign: 'center' },
+  v2DoneTitle: { fontFamily: fonts.headingBold, fontSize: 28, letterSpacing: -0.6, color: neutral.ink, textAlign: 'center' },
+  v2DoneSub: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21, color: neutral.muted, textAlign: 'center' },
   v2DoneStats: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, marginTop: 14 },
   v2DoneStat: { flex: 1, padding: 14, borderRadius: 20, gap: 2 },
   v2DoneStatLabel: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase' },
   v2DoneStatNum: { fontFamily: fonts.headingBold, fontSize: 24 },
-  v2DoneNote: { alignSelf: 'stretch', padding: 14, borderRadius: 18, backgroundColor: '#FFFFFF' },
-  v2DoneNoteText: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 20, color: '#111111' },
-  v2Next: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingLeft: 20, paddingRight: 12, paddingVertical: 12, borderRadius: 36, backgroundColor: '#111111' },
+  v2DoneNote: { alignSelf: 'stretch', padding: 14, borderRadius: 18, backgroundColor: neutral.white },
+  v2DoneNoteText: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 20, color: neutral.ink },
+  v2Next: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingLeft: 20, paddingRight: 12, paddingVertical: 12, borderRadius: 36, backgroundColor: neutral.ink },
   v2NextKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 0.8, color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' },
-  v2NextTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF', marginTop: 2 },
-  v2NextArrow: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  v2BackText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: '#8A8A90' },
+  v2NextTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: neutral.white, marginTop: 2 },
+  v2NextArrow: { width: 48, height: 48, borderRadius: 24, backgroundColor: neutral.white, alignItems: 'center', justifyContent: 'center' },
+  v2BackText: { fontFamily: fonts.headingSemiBold, fontSize: 14, color: neutral.faint },
   chestTop: { flexShrink: 0, gap: 10, paddingBottom: 6 },
   chestTabsBar: { flexGrow: 0, flexShrink: 0, height: 38 },
   chestTabs: { gap: 8, alignItems: 'center', paddingRight: 8 },
   chestList: { paddingTop: 4, paddingBottom: 40 },
-  chestTab: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#EDE7DD' },
+  chestTab: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 999, backgroundColor: neutral.white, borderWidth: 1.5, borderColor: VP.line },
   chestTabText: { fontFamily: fonts.headingBold, fontSize: 13, color: VP.ink },
   chestTabCount: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: VP.inkSoft },
   letterHead: { backgroundColor: FLOOR, paddingTop: 10, paddingBottom: 6, paddingHorizontal: 4 },
   letterHeadText: { fontFamily: fonts.headingBold, fontSize: 13, letterSpacing: 1, color: VP.coralDeep },
-  wordRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, backgroundColor: '#FFFFFF', borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#EDE7DD' },
+  wordRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, backgroundColor: neutral.white, borderLeftWidth: 1, borderRightWidth: 1, borderColor: VP.line },
   wordRowFirst: { borderTopWidth: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   wordRowLast: { borderBottomWidth: 1, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
   wordDivider: { position: 'absolute', left: 34, right: 0, bottom: 0, height: 1, backgroundColor: '#F1EDE6' },
@@ -1740,27 +1740,27 @@ const styles = StyleSheet.create({
   sheetListen: { width: 38, height: 38, borderRadius: 19, backgroundColor: VP.skySoft, alignItems: 'center', justifyContent: 'center' },
   sheetExample: { fontFamily: fonts.bodyMedium, fontSize: 13.5, lineHeight: 19, color: VP.inkSoft, fontStyle: 'italic', marginTop: 6 },
   sheetBadges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 10 },
-  textInputError: { borderColor: '#F43F5E', backgroundColor: '#FFF1F2' },
+  textInputError: { borderColor: colors.error, backgroundColor: '#FFF1F2' },
   fieldErrorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 7 },
   fieldErrorText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: '#E11D48' },
   formErrorBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFF1F2', borderRadius: 14, padding: 12, marginBottom: 12 },
   formErrorText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18, color: '#9F1239' },
   dash: { flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: 6, paddingBottom: 96, gap: 11 },
   dashHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
-  streakChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 38, paddingHorizontal: 11, borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
+  streakChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 38, paddingHorizontal: 11, borderRadius: 19, backgroundColor: neutral.white, borderWidth: 1, borderColor: '#E2E8F0' },
   streakChipText: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.textHeading },
-  proPill: { height: 38, paddingHorizontal: 12, borderRadius: 19, justifyContent: 'center', backgroundColor: '#FDE68A', borderWidth: 1.5, borderColor: '#F59E0B' },
+  proPill: { height: 38, paddingHorizontal: 12, borderRadius: 19, justifyContent: 'center', backgroundColor: '#FDE68A', borderWidth: 1.5, borderColor: colors.warning },
   proPillOn: { backgroundColor: '#FFF7D6' },
   proPillText: { fontFamily: fonts.headingBold, fontSize: 12.5, color: '#92400E', letterSpacing: 0.4 },
   dashTitle: { fontFamily: fonts.headingBold, fontSize: 26, color: colors.textHeading },
   dashAdd: { width: 38, height: 38, borderRadius: 19, backgroundColor: VP.ink, alignItems: 'center', justifyContent: 'center' },
-  dashSearch: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#EDE7DD' },
-  chestCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 18, paddingVertical: 8, paddingLeft: 8, paddingRight: 12, borderWidth: 1, borderColor: '#EDE7DD' },
+  dashSearch: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: neutral.white, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: VP.line },
+  chestCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: neutral.white, borderRadius: 18, paddingVertical: 8, paddingLeft: 8, paddingRight: 12, borderWidth: 1, borderColor: VP.line },
   chestArt: { width: 44, height: 44, borderRadius: 14, backgroundColor: VP.sunSoft, alignItems: 'center', justifyContent: 'center' },
   chestImg: { width: 38, height: 38 },
   chestTitle: { fontFamily: fonts.headingBold, fontSize: 15.5, color: VP.ink },
   chestSub: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: VP.inkSoft, marginTop: 1 },
-  chestSearch: { width: 36, height: 36, borderRadius: 18, backgroundColor: VP.floor, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#EDE7DD' },
+  chestSearch: { width: 36, height: 36, borderRadius: 18, backgroundColor: VP.floor, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: VP.line },
   dashSearchText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 14.5, color: colors.textMuted },
 
   deckCard: { borderRadius: 24, padding: 14, backgroundColor: VP.card, borderWidth: 1, borderColor: VP.line, gap: 10, overflow: 'hidden' },
@@ -1770,7 +1770,7 @@ const styles = StyleSheet.create({
   deckLine: { fontFamily: fonts.bodyMedium, fontSize: 13.5, lineHeight: 19, color: VP.inkSoft, marginTop: 2, marginBottom: 9 },
   deckArt: { width: 100, height: 100 },
   inkBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: VP.ink, borderRadius: radii.pill, paddingVertical: 10, paddingHorizontal: 18 },
-  inkBtnText: { fontFamily: fonts.headingBold, fontSize: 14, letterSpacing: 0.4, color: '#FFFFFF' },
+  inkBtnText: { fontFamily: fonts.headingBold, fontSize: 14, letterSpacing: 0.4, color: neutral.white },
   lineBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.pill, paddingVertical: 9, paddingHorizontal: 14, borderWidth: 1.5, borderColor: VP.line, backgroundColor: VP.floor },
   lineBtnText: { fontFamily: fonts.headingBold, fontSize: 13, color: VP.ink },
   week: { flexDirection: 'row', gap: 6, paddingTop: 9, borderTopWidth: 1, borderTopColor: VP.line },
@@ -1789,16 +1789,16 @@ const styles = StyleSheet.create({
   dashHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dashHeroText: { flex: 1, alignItems: 'flex-start' },
   dashHeroKicker: { fontFamily: fonts.headingBold, fontSize: 11, letterSpacing: 1, color: '#C7D2FE' },
-  dashHeroNumber: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: '#FFFFFF', marginTop: 6 },
+  dashHeroNumber: { fontFamily: fonts.headingBold, fontSize: 30, lineHeight: 36, color: neutral.white, marginTop: 6 },
   dashHeroLine: { fontFamily: fonts.headingSemiBold, fontSize: 13.5, color: '#E0E7FF', marginTop: 2, marginBottom: 12 },
-  dashHeroDone: { fontFamily: fonts.headingBold, fontSize: 22, lineHeight: 28, color: '#FFFFFF', marginTop: 6 },
+  dashHeroDone: { fontFamily: fonts.headingBold, fontSize: 22, lineHeight: 28, color: neutral.white, marginTop: 6 },
   fan: { width: 112, height: 96, alignItems: 'center', justifyContent: 'center' },
   fanCard: {
     position: 'absolute',
     width: 60,
     height: 76,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     borderWidth: 1.5,
     borderColor: VP.line,
     alignItems: 'center',
@@ -1815,7 +1815,7 @@ const styles = StyleSheet.create({
   fanWord: { alignSelf: 'stretch', fontFamily: fonts.headingBold, fontSize: 14, color: VP.ink, textAlign: 'center' },
   fanEmpty: { width: 104, height: 104 },
 
-  dashMemory: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 12, gap: 8, borderWidth: 1, borderColor: '#EDE7DD' },
+  dashMemory: { backgroundColor: neutral.white, borderRadius: 22, padding: 12, gap: 8, borderWidth: 1, borderColor: VP.line },
   dashMemoryTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   dashMemoryTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: VP.ink },
   dashMemoryHint: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: VP.mintDeep },
@@ -1830,7 +1830,7 @@ const styles = StyleSheet.create({
   progressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   progressTabs: { flexDirection: 'row', backgroundColor: '#F3EEE6', borderRadius: 999, padding: 3 },
   progressTab: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
-  progressTabOn: { backgroundColor: '#FFFFFF', shadowColor: VP.ink, shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  progressTabOn: { backgroundColor: neutral.white, shadowColor: VP.ink, shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   progressTabText: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: VP.inkSoft },
   progressTabTextOn: { color: VP.ink, fontFamily: fonts.headingBold },
   shortcut: {
@@ -1841,9 +1841,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 9,
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     borderWidth: 1,
-    borderColor: '#EDE7DD',
+    borderColor: VP.line,
     borderBottomWidth: 3,
   },
   shortcutPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 1 },
@@ -1872,15 +1872,15 @@ const styles = StyleSheet.create({
   tagFilterPillText: { fontFamily: fonts.headingBold, fontSize: 13, color: colors.brand },
   dictTagPill: { backgroundColor: '#F5F3FF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, maxWidth: 110 },
   dictTagPillText: { fontFamily: fonts.headingSemiBold, fontSize: 11, color: '#6D28D9' },
-  saveBtnText: { fontFamily: fonts.headingBold, fontSize: 15, color: '#FFFFFF', letterSpacing: 0.3 },
+  saveBtnText: { fontFamily: fonts.headingBold, fontSize: 15, color: neutral.white, letterSpacing: 0.3 },
   saveBtnPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
   saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.brand, borderRadius: radii.pill, paddingVertical: 15, borderBottomWidth: 4, borderBottomColor: '#3730A3' },
-  textInputFocused: { borderColor: colors.brand, backgroundColor: '#FFFFFF' },
-  previewWordLevelText: { fontFamily: fonts.mono, fontSize: 11, fontWeight: 'bold', color: '#FFFFFF' },
+  textInputFocused: { borderColor: colors.brand, backgroundColor: neutral.white },
+  previewWordLevelText: { fontFamily: fonts.mono, fontSize: 11, fontWeight: 'bold', color: neutral.white },
   previewWordLevel: { backgroundColor: colors.brand, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9 },
   previewWordTr: { fontFamily: fonts.bodyMedium, fontSize: 13.5, color: colors.textMuted, marginTop: 1 },
   previewWordTerm: { fontFamily: fonts.headingBold, fontSize: 18, color: colors.textHeading },
-  previewWord: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8FAFC', borderRadius: 18, borderLeftWidth: 6, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 16, borderWidth: 1, borderColor: '#EEF2FF' },
+  previewWord: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.backgroundSecondary, borderRadius: 18, borderLeftWidth: 6, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 16, borderWidth: 1, borderColor: '#EEF2FF' },
   modalIcon: { width: 52, height: 52 },
   modalGrab: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#E2E8F0', marginBottom: 12 },
   dictStrip: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6 },
@@ -1888,7 +1888,7 @@ const styles = StyleSheet.create({
   relearnPill: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FEF3C7', borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 5, marginBottom: 8 },
   practiceCount: { fontFamily: fonts.headingBold, fontSize: 13, color: colors.textMuted, minWidth: 40, textAlign: 'right' },
   tileArt: { position: 'absolute', right: 6, top: 6, width: 62, height: 62 },
-  tileWrap: { flex: 1, borderRadius: 22, backgroundColor: '#FFFFFF' },
+  tileWrap: { flex: 1, borderRadius: 22, backgroundColor: neutral.white },
   heroBtnPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
   heroChipText: { fontFamily: fonts.headingBold, fontSize: 10.5, letterSpacing: 0.8, color: '#E0E7FF' },
   heroChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 5 },
@@ -1901,9 +1901,9 @@ const styles = StyleSheet.create({
   homeScroll: { paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: 130, gap: 14 },
   addCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
   hero: { borderRadius: 26, padding: 18, overflow: 'hidden', minHeight: 150, justifyContent: 'center' },
-  heroTitle: { fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 32, color: '#FFFFFF' },
+  heroTitle: { fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 32, color: neutral.white },
   heroSub: { fontFamily: fonts.bodyRegular, fontSize: 13.5, lineHeight: 20, color: '#E0E7FF' },
-  heroBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: radii.pill, paddingVertical: 13, paddingHorizontal: 22, borderBottomWidth: 4, borderBottomColor: '#C7D2FE', marginTop: 2 },
+  heroBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: neutral.white, borderRadius: radii.pill, paddingVertical: 13, paddingHorizontal: 22, borderBottomWidth: 4, borderBottomColor: '#C7D2FE', marginTop: 2 },
   heroBtnText: { fontFamily: fonts.headingBold, fontSize: 14.5, letterSpacing: 0.4, color: colors.brand },
   heroLink: { alignSelf: 'flex-start', paddingVertical: 2 },
   heroLinkText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#E0E7FF', textDecorationLine: 'underline' },
@@ -1911,14 +1911,14 @@ const styles = StyleSheet.create({
   tile: { flex: 1, minHeight: 92, borderRadius: 22, padding: 14, borderWidth: 1, borderColor: '#EEF2FF', overflow: 'hidden' },
   tileTitle: { fontFamily: fonts.headingBold, fontSize: 16.5, color: colors.textHeading },
   tileSub: { fontFamily: fonts.bodyRegular, fontSize: 12, lineHeight: 17, color: colors.textMuted, marginTop: 2 },
-  practiceRoot: { flex: 1, backgroundColor: '#F8FAFC' },
+  practiceRoot: { flex: 1, backgroundColor: colors.backgroundSecondary },
   practiceTop: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md, paddingTop: 8, paddingBottom: 10 },
-  practiceClose: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E2E8F0' },
+  practiceClose: { width: 38, height: 38, borderRadius: 19, backgroundColor: neutral.white, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E2E8F0' },
   practiceDone: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, gap: 10 },
   collectionRoot: { flex: 1 },
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F7',
+    backgroundColor: neutral.surfaceAlt,
   },
   headerRow: {
     flexDirection: 'row',
@@ -1940,7 +1940,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 10,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: neutral.white,
   },
   cardMenuDotsButton: {
     padding: 4,
@@ -1966,7 +1966,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   dictionaryContainer: { flex: 1, paddingHorizontal: spacing.md },
-  searchBarBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 14, height: 46, borderWidth: 1, borderColor: '#EDE7DD', gap: 8 },
+  searchBarBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: neutral.white, borderRadius: 16, paddingHorizontal: 14, height: 46, borderWidth: 1, borderColor: VP.line, gap: 8 },
   searchBarInput: {
     flex: 1,
     fontFamily: fonts.bodyRegular,
@@ -1977,7 +1977,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   levelFilterChip: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: radii.pill,
@@ -1989,7 +1989,7 @@ const styles = StyleSheet.create({
     borderColor: colors.brand,
   },
   posFilterChip: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: radii.pill,
@@ -2002,7 +2002,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   filterChipTextActive: {
-    color: '#FFFFFF',
+    color: neutral.white,
   },
   activeFilterSummaryBar: {
     flexDirection: 'row',
@@ -2021,7 +2021,7 @@ const styles = StyleSheet.create({
     color: VP.coralDeep,
   },
   dictionaryList: { gap: 10, paddingBottom: 30, marginTop: 4 },
-  dictWordCard: { backgroundColor: '#FFFFFF', borderRadius: 20, paddingVertical: 14, paddingRight: 14, paddingLeft: 20, gap: 8, borderWidth: 1, borderColor: '#F1F5F9', overflow: 'hidden' },
+  dictWordCard: { backgroundColor: neutral.white, borderRadius: 20, paddingVertical: 14, paddingRight: 14, paddingLeft: 20, gap: 8, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   dictBadgesRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -2033,7 +2033,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 9,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: neutral.white,
   },
   dictPosPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   dictPosPillText: {
@@ -2068,39 +2068,39 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.65)',
     justifyContent: 'flex-end',
   },
-  modalCard: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: spacing.lg, paddingTop: 10, maxHeight: '92%' },
+  modalCard: { backgroundColor: neutral.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: spacing.lg, paddingTop: 10, maxHeight: '92%' },
   modalHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   modalTitle: { fontFamily: fonts.headingBold, fontSize: 20, color: colors.textHeading },
   modalSub: { fontFamily: fonts.bodyRegular, fontSize: 12.5, color: colors.textMuted, marginTop: 1 },
-  closeModalButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
+  closeModalButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.borderLight, alignItems: 'center', justifyContent: 'center' },
   inputGroup: {
     marginBottom: spacing.md,
   },
-  inputLabel: { fontFamily: fonts.headingBold, fontSize: 11, color: '#475569', marginBottom: 7, letterSpacing: 0.6 },
+  inputLabel: { fontFamily: fonts.headingBold, fontSize: 11, color: colors.textBody, marginBottom: 7, letterSpacing: 0.6 },
   levelSelectorRow: {
     flexDirection: 'row',
     gap: 6,
   },
-  levelSelectPill: { flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 14, borderWidth: 2, borderColor: '#E2E8F0' },
+  levelSelectPill: { flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: colors.backgroundSecondary, borderRadius: 14, borderWidth: 2, borderColor: '#E2E8F0' },
   levelSelectPillActive: {
     backgroundColor: colors.brand,
     borderColor: colors.brand,
   },
   levelSelectText: { fontFamily: fonts.headingBold, fontSize: 12.5, color: colors.textHeading },
   levelSelectTextActive: {
-    color: '#FFFFFF',
+    color: neutral.white,
   },
   posSelectorGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
   },
-  posSelectPill: { paddingHorizontal: 14, paddingVertical: 9, backgroundColor: '#F8FAFC', borderRadius: radii.pill, borderWidth: 2, borderColor: '#E2E8F0' },
+  posSelectPill: { paddingHorizontal: 14, paddingVertical: 9, backgroundColor: colors.backgroundSecondary, borderRadius: radii.pill, borderWidth: 2, borderColor: '#E2E8F0' },
   posSelectText: { fontFamily: fonts.headingBold, fontSize: 12, color: colors.textHeading },
   posSelectTextActive: {
-    color: '#FFFFFF',
+    color: neutral.white,
   },
-  textInput: { backgroundColor: '#F8FAFC', borderWidth: 2, borderColor: '#E2E8F0', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.bodyRegular, fontSize: 14.5, color: colors.textHeading },
+  textInput: { backgroundColor: colors.backgroundSecondary, borderWidth: 2, borderColor: '#E2E8F0', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.bodyRegular, fontSize: 14.5, color: colors.textHeading },
   textArea: { height: 78, textAlignVertical: 'top' },
   modalActionsRow: { marginTop: spacing.xs, marginBottom: spacing.lg },
   actionSheetOverlay: {
@@ -2109,7 +2109,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   actionSheetCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     borderTopLeftRadius: radii.lg,
     borderTopRightRadius: radii.lg,
     padding: spacing.lg,
@@ -2117,7 +2117,7 @@ const styles = StyleSheet.create({
   },
   actionSheetHeader: {
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: colors.borderLight,
     paddingBottom: spacing.sm,
     marginBottom: spacing.sm,
   },
@@ -2153,10 +2153,10 @@ const styles = StyleSheet.create({
   },
   actionDivider: {
     height: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.backgroundSecondary,
   },
   actionCancelButton: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.borderLight,
     borderRadius: radii.pill,
     paddingVertical: 12,
     alignItems: 'center',
@@ -2175,7 +2175,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   confirmCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     borderRadius: radii.lg,
     padding: spacing.lg,
     alignItems: 'center',
@@ -2205,7 +2205,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radii.md,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.backgroundSecondary,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -2231,7 +2231,7 @@ const styles = StyleSheet.create({
   },
   confirmCancelBtn: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.borderLight,
     borderRadius: radii.pill,
     paddingVertical: 12,
     alignItems: 'center',
@@ -2251,13 +2251,13 @@ const styles = StyleSheet.create({
   confirmDeleteText: {
     fontFamily: fonts.headingBold,
     fontSize: 13,
-    color: '#FFFFFF',
+    color: neutral.white,
   },
   deckSelectScroll: {
     paddingVertical: 4,
     gap: 8,
   },
-  deckSelectChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: radii.pill, backgroundColor: '#F8FAFC', borderWidth: 2, borderColor: '#E2E8F0' },
+  deckSelectChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: radii.pill, backgroundColor: colors.backgroundSecondary, borderWidth: 2, borderColor: '#E2E8F0' },
   deckSelectChipActive: {
     backgroundColor: '#EEF2FF',
     borderColor: colors.brand,
@@ -2265,7 +2265,7 @@ const styles = StyleSheet.create({
   deckSelectChipText: {
     fontFamily: fonts.headingSemiBold,
     fontSize: 11.5,
-    color: '#475569',
+    color: colors.textBody,
   },
   deckSelectChipTextActive: {
     color: colors.brand,
@@ -2273,7 +2273,7 @@ const styles = StyleSheet.create({
   },
   assignModalContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.backgroundSecondary,
   },
   assignModalHeader: {
     flexDirection: 'row',
@@ -2287,7 +2287,7 @@ const styles = StyleSheet.create({
   assignModalTitle: {
     fontFamily: fonts.headingBold,
     fontSize: 16,
-    color: '#0F172A',
+    color: colors.textHeading,
   },
   assignModalSub: {
     fontFamily: fonts.bodyRegular,
@@ -2298,7 +2298,7 @@ const styles = StyleSheet.create({
   assignDeckItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
@@ -2317,7 +2317,7 @@ const styles = StyleSheet.create({
   assignDeckTitle: {
     fontFamily: fonts.headingBold,
     fontSize: 14,
-    color: '#0F172A',
+    color: colors.textHeading,
   },
   assignDeckSub: {
     fontFamily: fonts.bodyRegular,
@@ -2327,7 +2327,7 @@ const styles = StyleSheet.create({
   },
   practiceScrollContent: { flexGrow: 1, paddingHorizontal: spacing.md, paddingBottom: 16 },
   sessionTrack: { height: 14, borderRadius: 7, backgroundColor: '#E2E8F0', overflow: 'hidden' },
-  sessionFill: { height: '100%', borderRadius: 7, backgroundColor: '#10B981' },
+  sessionFill: { height: '100%', borderRadius: 7, backgroundColor: colors.success },
   gradeButtonPressed: {
     transform: [{ translateY: 2 }],
     borderBottomWidth: 2,
@@ -2343,9 +2343,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     borderWidth: 1,
-    borderColor: '#EDE7DD',
+    borderColor: VP.line,
   },
   filterToggleBtnActive: {
     backgroundColor: VP.ink,
@@ -2358,9 +2358,9 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#F43F5E',
+    backgroundColor: colors.error,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: neutral.white,
   },
   filterPanel: {
     gap: 6,

@@ -12,7 +12,7 @@ import { ACTIVITY_XP } from '../constants/xp';
 import { findWordRoom, type RoomItem, type WordRoom } from '../data/wordRooms';
 import { useRoomSpeech } from '../hooks/useRoomSpeech';
 import { getLocale, t } from '../i18n';
-import { api, ApiError } from '../lib/api';
+import { api, apiErrorMessage } from '../lib/api';
 import { haptics } from '../lib/haptics';
 import { postQueued } from '../lib/outbox';
 import { recordStep } from '../lib/pathProgress';
@@ -738,7 +738,7 @@ function ResultsView({
       setSaveState('saved');
     } catch (err) {
       setSaveState('idle');
-      setSaveError(err instanceof ApiError ? err.message : t("Kelimeler eklenirken hata oluştu."));
+      setSaveError(apiErrorMessage(err, t("Kelimeler eklenirken hata oluştu.")));
     }
   };
 

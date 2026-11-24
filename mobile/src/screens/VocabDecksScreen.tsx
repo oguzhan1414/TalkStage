@@ -18,7 +18,7 @@ import { MivoLoader } from '../components/MivoLoader';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Toast } from '../components/Toast';
 import { t } from '../i18n';
-import { api, ApiError } from '../lib/api';
+import { api, apiErrorMessage } from '../lib/api';
 import { pathLevelName } from '../lib/pathLevel';
 import { inFocus, levelGroups, migrateLocalFolders, NO_LEVEL, tagGroups, type VocabFocus } from '../lib/vocabGroups';
 import type { VocabDecksScreenProps } from '../navigation/types';
@@ -79,7 +79,7 @@ export function VocabDecksScreen({ navigation }: VocabDecksScreenProps) {
             await queryClient.invalidateQueries({ queryKey: ['vocab-cards'] });
             setToast(t("“{{tag}}” etiketi kaldırıldı", { tag }));
           } catch (err) {
-            setToast(err instanceof ApiError ? err.message : t("Etiket kaldırılamadı."));
+            setToast(apiErrorMessage(err, t("Etiket kaldırılamadı.")));
           }
         },
       },

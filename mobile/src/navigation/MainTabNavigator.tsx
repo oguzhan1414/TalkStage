@@ -9,7 +9,7 @@ import { PathHomeScreen } from '../screens/PathHomeScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { ScenariosScreen } from '../screens/ScenariosScreen';
 import { VocabScreen } from '../screens/VocabScreen';
-import { fonts } from '../theme/tokens';
+import { fonts, neutral, tabColors } from '../theme/tokens';
 import { BookIcon, HomeIcon, ProfileIcon, TalkIcon } from './TabIcons';
 import type { MainTabParamList } from './types';
 
@@ -20,10 +20,10 @@ type TabIconComponent = ComponentType<{ fill: string; ink: string; size?: number
 
 /** Each tab has its own colour, the same family as the islands on Today: peach, lavender, mint, sky. */
 const TAB_CONFIG: Record<keyof MainTabParamList, { label: string; Icon: TabIconComponent; tint: string; deep: string }> = {
-  Home: { label: t("Bugün"), Icon: HomeIcon, tint: '#FFE8D6', deep: '#F3A26B' },
-  Scenarios: { label: t("Sahneler"), Icon: TalkIcon, tint: '#ECE7FF', deep: '#8B6CF0' },
-  Vocab: { label: t("Kelimeler"), Icon: BookIcon, tint: '#DDF4E7', deep: '#3FB67A' },
-  Profile: { label: t("Profil"), Icon: ProfileIcon, tint: '#DDEEFF', deep: '#4A9BE8' },
+  Home: { label: t("Bugün"), Icon: HomeIcon, ...tabColors.home },
+  Scenarios: { label: t("Sahneler"), Icon: TalkIcon, ...tabColors.scenes },
+  Vocab: { label: t("Kelimeler"), Icon: BookIcon, ...tabColors.vocab },
+  Profile: { label: t("Profil"), Icon: ProfileIcon, ...tabColors.profile },
 };
 
 export function MainTabNavigator() {
@@ -112,7 +112,7 @@ function TabTile({ config, focused }: { config: (typeof TAB_CONFIG)[keyof MainTa
           { transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }, { translateY: grow.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }] },
         ]}
       >
-        <config.Icon fill={focused ? 'rgba(255,255,255,0.35)' : config.deep} ink={focused ? '#FFFFFF' : '#111111'} size={22} />
+        <config.Icon fill={focused ? 'rgba(255,255,255,0.35)' : config.deep} ink={focused ? neutral.white : neutral.ink} size={22} />
       </Animated.View>
       <Text style={[styles.tabLabel, focused && styles.tabLabelOn]} numberOfLines={1}>
         {config.label}
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   },
   floatingBar: {
     height: BAR_HEIGHT,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: neutral.white,
     borderRadius: 30,
     flexDirection: 'row',
     alignItems: 'center',
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: BAR_PAD,
     ...Platform.select({
       ios: {
-        shadowColor: '#000000',
+        shadowColor: neutral.black,
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.12,
         shadowRadius: 16,
@@ -165,11 +165,11 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontFamily: fonts.headingSemiBold,
     fontSize: 11,
-    color: '#6B6B6B',
+    color: neutral.muted,
   },
   tabLabelOn: {
     fontFamily: fonts.headingBold,
-    color: '#111111',
+    color: neutral.ink,
   },
   tileOn: {
     shadowOpacity: 0.35,

@@ -1,11 +1,103 @@
 import { t } from '../i18n';
 /**
- * Spekvia design tokens — Light Edition.
- * Source: `../../CLAUDE.md` (Design Tokens) / repo-root
- * "Spekvia - Uctan Uca Grafik Tasarim..." doc, Bölüm 1.1-1.2.
- * Keep in sync with `landing/tailwind` tokens — same brand, same values.
+ * Spekvia design tokens — the one place for colours.
+ *
+ * The current look (Nov 2026) is white floors, ink type and buttons, one pastel per tab, the lesson palette and the
+ * Kelimeler cream/ink palette: `neutral`, `tabColors`, `lessonPalette`, `vocabPalette` below.
+ * `colors` is the older indigo "Light Edition" set; many screens still read it. Do not use `colors.brand` in new
+ * work, and when you touch a screen, swap its fixed hex values for the named tokens here.
  */
 
+/** Plain neutrals of the current look: white floors, ink type and buttons. */
+export const neutral = {
+  white: '#FFFFFF',
+  black: '#000000',
+  ink: '#111111',
+  body: '#3A3A3F',
+  muted: '#6B6B6B',
+  faint: '#8A8A90',
+  line: '#E2E2E6',
+  lineSoft: '#EFEFF1',
+  lineStrong: '#C8C8CE',
+  surfaceAlt: '#F5F5F7',
+} as const;
+
+/** One pastel per tab: `tint` is the active pill, `deep` the icon fill (Bugün peach, Sahneler lavender, Kelimeler mint, Profil sky). */
+export const tabColors = {
+  home: { tint: '#FFE8D6', deep: '#F3A26B' },
+  scenes: { tint: '#ECE7FF', deep: '#8B6CF0' },
+  vocab: { tint: '#DDF4E7', deep: '#3FB67A' },
+  profile: { tint: '#DDEEFF', deep: '#4A9BE8' },
+} as const;
+
+/**
+ * Lesson look: white floor, ink black for selection and buttons, gold for stars and finished parts, and a soft colour
+ * code for grammar: peach (I / am, the first speaker) and lavender (you / are, the second speaker).
+ */
+export const lessonPalette = {
+  /** Selection, progress, buttons: ink black. */
+  accent: neutral.ink,
+  /** Pressed / deeper accent. */
+  accentDeep: neutral.black,
+  /** Kept for components that still draw a gradient: a flat ink. */
+  grad: [neutral.ink, neutral.ink] as const,
+  /** Peach: the reading lesson's colour and the first colour of the grammar code. */
+  accentTint: '#FFF0EA',
+  accentLine: '#FFD3C4',
+  peachInk: '#A2462A',
+  /** Lavender: the second colour of the grammar code. */
+  lavTint: '#F2EFFF',
+  lavLine: '#E4DDFF',
+  lavInk: '#5B3FD0',
+  /** Stars and finished parts. */
+  gold: '#F5A300',
+  goldTint: '#FFF4D6',
+  /** Right / wrong. */
+  okTint: '#F0FDF4',
+  ok: '#16A34A',
+  okInk: '#15803D',
+  badTint: '#FFF1F2',
+  bad: '#E11D48',
+  badInk: '#BE123C',
+  /** Text. */
+  ink: neutral.ink,
+  body: neutral.body,
+  muted: neutral.muted,
+  /** Hairlines and card borders. */
+  line: neutral.line,
+  lineSoft: neutral.lineSoft,
+  lineStrong: neutral.lineStrong,
+  /** Page and secondary surfaces. */
+  floor: neutral.white,
+  surfaceAlt: neutral.surfaceAlt,
+} as const;
+
+/**
+ * The Kelimeler (word bank) look: cream paper, white cards, ink navy for type and the main buttons, and the
+ * word-type colours of the word pictures (noun mint, verb coral, adjective sun, adverb sky). No purple here.
+ */
+export const vocabPalette = {
+  floor: '#FBF7F1',
+  card: neutral.white,
+  line: '#EDE7DD',
+  ink: '#1F2A44',
+  inkSoft: '#5B6478',
+  mint: '#6CC4A1',
+  mintSoft: '#E6F5EE',
+  mintDeep: '#2F8F6B',
+  coral: '#F2836B',
+  coralSoft: '#FDEBE6',
+  coralDeep: '#C9533A',
+  sun: '#F4C152',
+  sunSoft: '#FDF3DC',
+  sunDeep: '#A87A14',
+  sky: '#8EC5E8',
+  skySoft: '#E7F3FB',
+  skyDeep: '#2F7AAE',
+  gold: '#E8A93B',
+} as const;
+
+/** Older indigo "Light Edition" tokens (Aug 2026). Still read by many screens; prefer the sets above in new work. */
 export const colors = {
   background: '#FFFFFF', // Pure White
   backgroundSecondary: '#F8FAFC', // Porcelain Base

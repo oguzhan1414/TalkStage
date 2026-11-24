@@ -4131,5 +4131,10 @@
   "Mivo ile dostluk · {{name}}": "Freundschaft mit Mivo · {{name}}",
   "Rozet": "Abzeichen",
   "Sv. {{n}}": "St. {{n}}",
-  "gün seri": "Tage Serie"
+  "gün seri": "Tage Serie",
+  "Oturumun sona erdi. Lütfen tekrar giriş yap.": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+  "Biraz hızlı gittik. Birkaç saniye bekleyip tekrar dene.": "Das ging etwas zu schnell. Warte ein paar Sekunden und versuche es erneut.",
+  "Sunucuda bir sorun var. Biraz sonra tekrar dene.": "Auf dem Server gibt es ein Problem. Versuche es gleich noch einmal.",
+  "Bir şeyler ters gitti. Tekrar dene.": "Etwas ist schiefgelaufen. Versuche es erneut.",
+  "Ödemen alınmadı. Biraz sonra tekrar dene.": "Es wurde nichts abgebucht. Versuche es gleich noch einmal."
 }

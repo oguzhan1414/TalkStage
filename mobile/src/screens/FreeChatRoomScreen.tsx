@@ -30,7 +30,7 @@ import { Toast } from '../components/Toast';
 import { Waveform } from '../components/Waveform';
 import { useFreeChatSocket, type TurnPhase } from '../hooks/useFreeChatSocket';
 import { confirmLeave, useConfirmBack } from '../hooks/useConfirmLeave';
-import { api, ApiError } from '../lib/api';
+import { api, apiErrorMessage } from '../lib/api';
 import { postQueued } from '../lib/outbox';
 import { haptics } from '../lib/haptics';
 import { setLearningFlag } from '../lib/learningFlags';
@@ -259,7 +259,7 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
       setSavedWords((list) => (list.includes(word) ? list : [...list, word]));
       showToast(t("\"{{word}}\" kelime defterine eklendi", { word }));
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : t("Kelime kaydedilemedi"));
+      showToast(apiErrorMessage(err, t("Kelime kaydedilemedi")));
     }
   };
 

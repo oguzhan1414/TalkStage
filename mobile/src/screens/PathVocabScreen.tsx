@@ -22,7 +22,8 @@ import { recordStep } from '../lib/pathProgress';
 import { playSfx, preloadSfx } from '../lib/sfx';
 import type { PathVocabScreenProps } from '../navigation/types';
 import { colors, fonts, spacing } from '../theme/tokens';
-import { CountUp, LearnStep, NextButton, PickStep, StepHead } from './PathLessonScreen';
+import { CountUp, NextButton, StepHead } from '../components/path/StepKit';
+import { LearnStep, PickStep } from '../components/path/WordSteps';
 
 const ROUND = 5;
 const FLOOR = '#FBF7F1';

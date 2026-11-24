@@ -21,7 +21,7 @@ import {
   type LibraryWordEntry,
 } from '@talkstage/shared-data/vocabLibrary';
 import { usePronunciation } from '../hooks/usePronunciation';
-import { api, ApiError } from '../lib/api';
+import { api, apiErrorMessage } from '../lib/api';
 import type { VocabLibraryScreenProps } from '../navigation/types';
 import { colors, fonts, radii, shadow, spacing } from '../theme/tokens';
 import type { VocabCardCreate, VocabCardOut, VocabLibraryProgressCreate } from '../types/api';
@@ -428,7 +428,7 @@ export function VocabLibraryScreen({ navigation }: VocabLibraryScreenProps) {
         await queryClient.invalidateQueries({ queryKey: ['vocab-cards'] });
         showToast(t("“{{word}}” bugünkü tekrara eklendi", { word: entry.word }));
       } catch (err) {
-        showToast(err instanceof ApiError ? err.message : t("Kelime eklenemedi"));
+        showToast(apiErrorMessage(err, t("Kelime eklenemedi")));
       }
     },
     [queryClient, showToast]
@@ -452,7 +452,7 @@ export function VocabLibraryScreen({ navigation }: VocabLibraryScreenProps) {
         if (!quiet) showToast(t("“{{word}}” Kelime Sandığına eklendi 📚", { word: entry.word }));
       } catch (err) {
         setHandled(({ [entry.id]: _, ...rest }) => rest);
-        showToast(err instanceof ApiError ? err.message : t("Kelime eklenemedi"));
+        showToast(apiErrorMessage(err, t("Kelime eklenemedi")));
       }
     },
     [queryClient, savedTermsLower, showToast]
@@ -467,7 +467,7 @@ export function VocabLibraryScreen({ navigation }: VocabLibraryScreenProps) {
         if (!quiet) showToast(t("“{{word}}” biliniyor olarak işaretlendi ✓", { word: entry.word }));
       } catch (err) {
         setHandled(({ [entry.id]: _, ...rest }) => rest);
-        showToast(err instanceof ApiError ? err.message : t("İşaretlenemedi"));
+        showToast(apiErrorMessage(err, t("İşaretlenemedi")));
       }
     },
     [queryClient, showToast]
@@ -481,7 +481,7 @@ export function VocabLibraryScreen({ navigation }: VocabLibraryScreenProps) {
         await api.delete(`/vocab-library/progress/${entry.id}`);
         await queryClient.invalidateQueries({ queryKey: ['vocab-library-progress'] });
       } catch (err) {
-        showToast(err instanceof ApiError ? err.message : t("Geri alınamadı"));
+        showToast(apiErrorMessage(err, t("Geri alınamadı")));
       }
     },
     [queryClient, showToast]
@@ -551,7 +551,7 @@ export function VocabLibraryScreen({ navigation }: VocabLibraryScreenProps) {
       await api.delete(`/vocab-cards/${card.id}`);
       await queryClient.invalidateQueries({ queryKey: ['vocab-cards'] });
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : t("Geri alınamadı"));
+      showToast(apiErrorMessage(err, t("Geri alınamadı")));
     }
   };
 

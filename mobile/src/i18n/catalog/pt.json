@@ -4131,5 +4131,10 @@
   "Mivo ile dostluk · {{name}}": "Amizade com o Mivo · {{name}}",
   "Rozet": "Medalhas",
   "Sv. {{n}}": "Nv. {{n}}",
-  "gün seri": "dias seguidos"
+  "gün seri": "dias seguidos",
+  "Oturumun sona erdi. Lütfen tekrar giriş yap.": "Sua sessão terminou. Entre novamente.",
+  "Biraz hızlı gittik. Birkaç saniye bekleyip tekrar dene.": "Foi um pouco rápido. Espere alguns segundos e tente de novo.",
+  "Sunucuda bir sorun var. Biraz sonra tekrar dene.": "Há um problema no servidor. Tente de novo daqui a pouco.",
+  "Bir şeyler ters gitti. Tekrar dene.": "Algo deu errado. Tente de novo.",
+  "Ödemen alınmadı. Biraz sonra tekrar dene.": "Você não foi cobrado. Tente de novo daqui a pouco."
 }

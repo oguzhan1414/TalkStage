@@ -11,7 +11,7 @@ import { haptics } from '../lib/haptics';
 import { playSfx } from '../lib/sfx';
 import { usePronunciation } from '../hooks/usePronunciation';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
-import { api, ApiError } from '../lib/api';
+import { api, apiErrorMessage } from '../lib/api';
 import { postQueued } from '../lib/outbox';
 import { resolveMediaUrl, resolveVideoUrl } from '../lib/media';
 import { hitRatio, tokens } from '../lib/speechMatch';
@@ -287,7 +287,7 @@ export function InteractiveVideoScenarioModal({ visible, scenario, onClose, onCo
       }
     } catch (err) {
       setTurn('idle');
-      setTurnError(err instanceof ApiError ? err.message : t("Ses kontrol edilemedi. Tekrar dene."));
+      setTurnError(apiErrorMessage(err, t("Ses kontrol edilemedi. Tekrar dene.")));
     }
   };
 

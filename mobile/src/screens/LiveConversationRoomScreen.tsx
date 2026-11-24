@@ -26,7 +26,7 @@ import { Waveform } from '../components/Waveform';
 import { useConversationSocket, type TurnPhase } from '../hooks/useConversationSocket';
 import { confirmLeave, useConfirmBack } from '../hooks/useConfirmLeave';
 import { requestBadgeSync } from '../lib/badges';
-import { api, ApiError } from '../lib/api';
+import { api, apiErrorMessage } from '../lib/api';
 import { haptics } from '../lib/haptics';
 import { colors, fonts, radii, spacing, typography } from '../theme/tokens';
 import type { ScenarioOut, SessionEndRequest, SessionOut, VocabCardCreate } from '../types/api';
@@ -262,7 +262,7 @@ export function LiveConversationRoomScreen({ navigation, route }: LiveConversati
       setWordsAddedCount((c) => c + 1);
       showToast(t("“{{word}}” kelime defterine eklendi", { word }));
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : t("Kelime kaydedilemedi"));
+      showToast(apiErrorMessage(err, t("Kelime kaydedilemedi")));
     }
   };
 

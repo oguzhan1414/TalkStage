@@ -5,10 +5,52 @@ const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** The server's own `detail` text, kept for logs and Sentry. Never show it to the learner. */
+  detail?: string;
+  constructor(status: number, message: string, detail?: string) {
     super(message);
     this.status = status;
+    this.detail = detail;
   }
+}
+
+/** The learner-facing text for a failed status. `null` means "no general text, use the screen's own". */
+function messageForStatus(status: number): string | null {
+  if (status === 401) return t("Oturumun sona erdi. Lütfen tekrar giriş yap.");
+  if (status === 429) return t("Biraz hızlı gittik. Birkaç saniye bekleyip tekrar dene.");
+  if (status >= 500) return t("Sunucuda bir sorun var. Biraz sonra tekrar dene.");
+  return null;
+}
+
+/** Pulls FastAPI's `detail` out of an error body (`{"detail":"..."}`, a validation list, or plain text). */
+function parseDetail(body: string): string | undefined {
+  if (!body) return undefined;
+  try {
+    const parsed = JSON.parse(body) as { detail?: unknown };
+    const detail = parsed?.detail;
+    if (typeof detail === 'string') return detail;
+    if (detail !== undefined) return JSON.stringify(detail);
+  } catch {
+    // Not JSON (a proxy's HTML page, plain text): keep it as is.
+  }
+  return body.slice(0, 300);
+}
+
+async function errorFromResponse(response: Response): Promise<ApiError> {
+  const body = await response.text().catch(() => '');
+  const detail = parseDetail(body) ?? response.statusText;
+  const message = messageForStatus(response.status) ?? t("Bir şeyler ters gitti. Tekrar dene.");
+  return new ApiError(response.status, message, detail);
+}
+
+/**
+ * The text a screen shows for a failed call: connection, session, rate-limit and server errors get the
+ * general translated text; any other failure (400, 404, ...) gets the screen's own `fallback`.
+ * Raw server text never reaches the learner.
+ */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && (error.status === 0 || messageForStatus(error.status))) return error.message;
+  return fallback;
 }
 
 /** Minutes east of UTC on this phone right now (Turkey: 180). */
@@ -73,8 +115,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   );
 
   if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new ApiError(response.status, detail || response.statusText);
+    throw await errorFromResponse(response);
   }
   if (response.status === 204) {
     return undefined as T;
@@ -106,8 +147,7 @@ export const api = {
       REQUEST_TIMEOUT_MS
     );
     if (!response.ok) {
-      const detail = await response.text().catch(() => '');
-      throw new ApiError(response.status, detail || response.statusText);
+      throw await errorFromResponse(response);
     }
     return response.arrayBuffer();
   },

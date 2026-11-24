@@ -29,7 +29,7 @@ import { flatSteps, loc, pathLevel } from '../../data/path';
 import { usePronunciation } from '../../hooks/usePronunciation';
 import { t } from '../../i18n';
 import { useAnalytics } from '../../lib/analytics';
-import { ApiError } from '../../lib/api';
+import { apiErrorMessage } from '../../lib/api';
 import { haptics } from '../../lib/haptics';
 import { type Struggle } from '../../lib/learningPlan';
 import { enableNotifications, notificationsAlreadyAllowed, NOTIFICATIONS_UNAVAILABLE, setNotificationTime, TIME_PRESETS } from '../../lib/notifications';
@@ -426,7 +426,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
       requestOpenNextStep();
       finishOnboarding(profile);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("Planın hazırlanamadı, tekrar dene."));
+      setError(apiErrorMessage(err, t("Planın hazırlanamadı, tekrar dene.")));
       setSaving(false);
     }
   };

@@ -77,7 +77,7 @@ export function usePaywall(onPurchased: () => void) {
     } catch (err) {
       const cancelled = (err as { userCancelled?: boolean } | null)?.userCancelled;
       trackEvent(cancelled ? 'purchase_cancelled' : 'purchase_failed', props);
-      if (!cancelled) Alert.alert(t("Satın alma tamamlanamadı"), String(err));
+      if (!cancelled) Alert.alert(t("Satın alma tamamlanamadı"), t("Ödemen alınmadı. Biraz sonra tekrar dene."));
     } finally {
       setPurchasing(false);
     }
