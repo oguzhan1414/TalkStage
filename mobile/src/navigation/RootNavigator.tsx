@@ -91,11 +91,6 @@ export function RootNavigator() {
           <Stack.Screen name="PathVocab" getComponent={() => require('../screens/PathVocabScreen').PathVocabScreen} />
           <Stack.Screen name="Progress" getComponent={() => require('../screens/ProgressScreen').ProgressScreen} />
           <Stack.Screen
-            name="PathGuide"
-            getComponent={() => require('../screens/PathGuideScreen').PathGuideScreen}
-            options={{ animation: 'slide_from_bottom' }}
-          />
-          <Stack.Screen
             name="Paywall"
             component={PaywallScreen}
             options={{ presentation: 'modal', animation: 'slide_from_bottom' }}

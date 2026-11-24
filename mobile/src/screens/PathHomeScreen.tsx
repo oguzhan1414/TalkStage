@@ -59,8 +59,8 @@ const LETTERS_KEY = 'spekvia.letters.read';
 type StarAward = { id: string; key: number; from: number; to: number };
 
 /**
- * Today: the level's road. One row of counters (level, Pro, today's goal, streak, friendship with Mivo), the peach unit
- * card (a tap shows all units; the unit guide and Mivo's chat on its right), then the story with the unit's progress
+ * Today: the level's road. One row of counters (level, Pro, today's goal, streak, friendship with Mivo), the lavender unit
+ * card (a tap shows all units; Mivo's chat on its right), then the story with the unit's progress
  * and the steps as tilted tiles zig-zagging on an ink line (components/path/TileRoad.tsx), Mivo's letter and the next
  * unit's button at the end. A tap on a tile (or the next step's tag) starts that step; finished ones replay.
  */
@@ -501,7 +501,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
             contentContainerStyle={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: barTop + 120 }}
             showsVerticalScrollIndicator={false}
           >
-                {/* The unit card: its number and title (a tap shows all units), the unit guide and Mivo's chat */}
+                {/* The unit card: its number and title (a tap shows all units) and Mivo's chat */}
                 <View style={styles.bannerWrap}>
                   <LinearGradient colors={['#9B7BFF', '#6E4FE8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
                     <Pressable onPress={() => setUnitsOpen((o) => !o)} style={styles.bannerText} accessibilityRole="button" accessibilityLabel={t("Üniteler")} accessibilityState={{ expanded: unitsOpen }}>
@@ -514,17 +514,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                       <Text style={styles.bannerTitle} numberOfLines={2}>
                         {loc(unit.title)}
                       </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => {
-                        const guideStep = unit.steps.find((st) => st.kind !== 'reading') ?? unit.steps[0];
-                        if (guideStep) navigation.navigate('PathGuide', { stepId: guideStep.id });
-                      }}
-                      style={({ pressed }) => [styles.bannerBtn, pressed && styles.bannerBtnPressed]}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("Ünite rehberini aç")}
-                    >
-                      <Ionicons name="reader" size={26} color="#5B3FD0" />
                     </Pressable>
                     <Pressable
                       onPress={() => setMivoMenu((n) => n + 1)}

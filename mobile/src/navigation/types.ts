@@ -97,7 +97,6 @@ export type RootStackParamList = {
   PathLesson: { stepId: string };
   PathVocab: { stepId: string };
   /** The chapter/unit guide opened from the home screen. */
-  PathGuide: { stepId: string };
   /** "Gelişimim": the week or month of activity, from the profile. */
   Progress: undefined;
 };
@@ -135,7 +134,6 @@ export type WordRoomsScreenProps = NativeStackScreenProps<RootStackParamList, 'W
 export type WordRoomScreenProps = NativeStackScreenProps<RootStackParamList, 'WordRoom'>;
 export type PathLessonScreenProps = NativeStackScreenProps<RootStackParamList, 'PathLesson'>;
 export type PathVocabScreenProps = NativeStackScreenProps<RootStackParamList, 'PathVocab'>;
-export type PathGuideScreenProps = NativeStackScreenProps<RootStackParamList, 'PathGuide'>;
 export type ProgressScreenProps = NativeStackScreenProps<RootStackParamList, 'Progress'>;
 
 
