@@ -783,7 +783,7 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
           tint={VP.mintSoft}
           ink={VP.mintDeep}
           icon={<CardsIcon color={VP.mintDeep} />}
-          title={t("Tekrar et")}
+          title={t("Tekrar")}
           sub={
             dueCount > 0
               ? t("{{n}} kart bugün", { n: dueCount })
@@ -800,16 +800,16 @@ export function VocabScreen({ navigation, route }: MainTabScreenProps<'Vocab'>) 
           tint={VP.skySoft}
           ink={VP.skyDeep}
           icon={<AddWordIcon color={VP.skyDeep} />}
-          title={t("Kelime ekle")}
-          sub={t("Kütüphaneden: 900 kelime")}
+          title={t("Kütüphane")}
+          sub={t("900 kelimeden seç")}
           onPress={() => navigation.navigate('VocabLibrary')}
         />
         <ActionTile
           tint={VP.sunSoft}
           ink={VP.sunDeep}
           icon={<GameIcon color={VP.sunDeep} />}
-          title={t("Oyna")}
-          sub={t("16 hafıza odası")}
+          title={t("Kelime Odaları")}
+          sub={t("Hafıza oyunu · 16 oda")}
           onPress={() => navigation.navigate('WordRooms')}
         />
         <ActionTile
