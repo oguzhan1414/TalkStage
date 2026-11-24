@@ -4,7 +4,15 @@ import { t } from '../i18n';
  * Spekvia's character cast (images/kadro, flat 2D style): the story's main people, each with one main colour.
  * The story lines show the speaker's face next to the line; other speakers get initials in a neutral colour.
  */
-export type CastMember = { name: string; color: string; face?: number; talk?: number; bio?: () => string };
+export type CastMember = {
+  name: string;
+  color: string;
+  face?: number;
+  talk?: number;
+  /** Polished portrait on the character's own colour, for small round avatars (Today's unit ticket). */
+  ticket?: number;
+  bio?: () => string;
+};
 
 export const CAST: Record<string, CastMember> = {
   Maya: {
@@ -12,6 +20,7 @@ export const CAST: Record<string, CastMember> = {
     color: '#F26B4E',
     face: require('../../assets/images/cast/maya.webp'),
     talk: require('../../assets/images/cast/maya_talk.webp'),
+    ticket: require('../../assets/images/cast/ticket/maya.webp'),
     bio: () => t("Bristol'a yeni taşındı. Meraklı, iyimser, biraz sakar."),
   },
   Leo: {
@@ -19,6 +28,7 @@ export const CAST: Record<string, CastMember> = {
     color: '#2BB673',
     face: require('../../assets/images/cast/leo.webp'),
     talk: require('../../assets/images/cast/leo_talk.webp'),
+    ticket: require('../../assets/images/cast/ticket/leo.webp'),
     bio: () => t("Ev arkadaşı ve müzisyen. Şakacı, hep geç kalıyor."),
   },
   Rosa: {
@@ -26,6 +36,7 @@ export const CAST: Record<string, CastMember> = {
     color: '#E23D4F',
     face: require('../../assets/images/cast/rosa.webp'),
     talk: require('../../assets/images/cast/rosa_talk.webp'),
+    ticket: require('../../assets/images/cast/ticket/rosa.webp'),
     bio: () => t("Alt kattaki kafenin sahibi. Neşeli, cömert, biraz otoriter."),
   },
   Tom: {
@@ -33,6 +44,7 @@ export const CAST: Record<string, CastMember> = {
     color: '#E0A800',
     face: require('../../assets/images/cast/tom.webp'),
     talk: require('../../assets/images/cast/tom_talk.webp'),
+    ticket: require('../../assets/images/cast/ticket/tom.webp'),
     bio: () => t("Rosa'nın torunu. Yaramaz, hızlı, her şeyi soruyor."),
   },
   'Mr Patel': {
@@ -40,6 +52,7 @@ export const CAST: Record<string, CastMember> = {
     color: '#5B4FE0',
     face: require('../../assets/images/cast/patel.webp'),
     talk: require('../../assets/images/cast/patel_talk.webp'),
+    ticket: require('../../assets/images/cast/ticket/patel.webp'),
     bio: () => t("Yaşlı komşu. Sakin, bilge ve sırlarla dolu."),
   },
   Ana: {
@@ -47,6 +60,7 @@ export const CAST: Record<string, CastMember> = {
     color: '#1FA2C4',
     face: require('../../assets/images/cast/ana.webp'),
     talk: require('../../assets/images/cast/ana_talk.webp'),
+    ticket: require('../../assets/images/cast/ticket/ana.webp'),
     bio: () => t("Hırslı bir gazeteci. Keskin zekâlı ve iddialı."),
   },
 };

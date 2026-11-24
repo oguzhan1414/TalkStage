@@ -72,8 +72,8 @@ export function UnitTicket({ unit, levelId, storyTitle, stars, maxStars, open, o
             <View style={styles.castRow}>
               <View style={styles.faces}>
                 {cast.map((c, i) => (
-                  <View key={c.name} style={[styles.face, { marginLeft: i ? -9 : 0, backgroundColor: '#FFFFFF', zIndex: 3 - i }]}>
-                    <Image source={c.face!} style={styles.faceImg} resizeMode="cover" />
+                  <View key={c.name} style={[styles.face, { marginLeft: i ? -10 : 0, backgroundColor: c.color, zIndex: 3 - i }]}>
+                    <Image source={c.ticket ?? c.face!} style={styles.faceImg} resizeMode="cover" />
                   </View>
                 ))}
               </View>
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: '#FFFFFF', marginTop: 4 },
   castRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
   faces: { flexDirection: 'row' },
-  face: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: '#8F6EFF', overflow: 'hidden' },
+  face: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: '#FFFFFF', overflow: 'hidden' },
   faceImg: { width: '100%', height: '100%' },
   names: { flexShrink: 1, fontFamily: fonts.bodyMedium, fontSize: 12.5, color: 'rgba(255,255,255,0.88)' },
   tear: { width: 3, paddingVertical: 14, zIndex: 2 },
