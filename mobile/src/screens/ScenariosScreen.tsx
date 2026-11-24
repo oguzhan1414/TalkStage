@@ -2,7 +2,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { resolveSceneTileSource } from '../assets/images';
@@ -37,7 +37,8 @@ import { t } from '../i18n';
 import { STAGE_COLOR, STAGE_IDS, stageOfLevel, stageTitle } from '../lib/stages';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useReducedMotion } from 'react-native-reanimated';
-import { CityMap } from '../components/konus/CityMap';
+import { CityScroll, type CityScrollHandle } from '../components/konus/CityMap';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceSheet } from '../components/konus/PlaceSheet';
 import { DISTRICTS, type MapPlace } from '../data/konusMap';
 import { flatSteps, loc, pathLevel } from '../data/path';
@@ -167,8 +168,21 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
   const reducedMotion = useReducedMotion();
   const sceneById = useMemo(() => new Map(readyVideoScenarios.map((sc) => [sc.id, sc])), [readyVideoScenarios]);
   const userStage = stageOfLevel(userLevel);
-  const [districtId, setDistrictId] = useState(() => (DISTRICTS.find((d) => d.stage === userStage) ?? DISTRICTS[0]).id);
-  const district = DISTRICTS.find((d) => d.id === districtId) ?? DISTRICTS[0];
+  const userDistrict = Math.max(0, DISTRICTS.findIndex((d) => d.stage === userStage));
+  /** The district on screen (the city scrolls down through all of them; the chips follow and jump). */
+  const [districtIndex, setDistrictIndex] = useState(userDistrict);
+  const cityRef = useRef<CityScrollHandle>(null);
+  const insets = useSafeAreaInsets();
+  const cityTop = insets.top + 110;
+  const startedAt = useRef(false);
+  useEffect(() => {
+    if (startedAt.current) return;
+    startedAt.current = true;
+    if (userDistrict > 0) {
+      const id = setTimeout(() => cityRef.current?.scrollToDistrict(userDistrict), 350);
+      return () => clearTimeout(id);
+    }
+  }, [userDistrict]);
   const [view, setView] = useState<'map' | 'list'>('map');
   const [placeId, setPlaceId] = useState<string | null>(null);
   const placeScene = placeId ? sceneById.get(placeId) ?? null : null;
@@ -179,8 +193,6 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
     const fogged = ids.length > 0 && ids.every((id) => accessOf(id) === 'locked');
     return { got, total: ids.length * 3, fogged };
   };
-  const current = districtState(district);
-  const firstLevel = sceneById.get(district.places[0]?.sceneId ?? '')?.level;
   const openPlace = (place: MapPlace) => {
     if (!sceneById.has(place.sceneId)) return;
     haptics.selection();
@@ -224,18 +236,21 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
   return (
     <View style={styles.cityRoot}>
       {view === 'map' ? (
-        <CityMap
-          district={district}
+        <CityScroll
+          ref={cityRef}
+          districts={DISTRICTS}
           coverOf={(id) => {
             const sc = sceneById.get(id);
             return sc ? resolveSceneTileSource(sc) : undefined;
           }}
           starsOf={starsOf}
           accessOf={accessOf}
+          foggedOf={(d) => districtState(d).fogged}
+          fogNoteOf={(d) => t("{{stage}} aşamasında ilerledikçe sis açılır.", { stage: unlockStage(sceneById.get(d.places[0]?.sceneId ?? '')?.level) })}
           onPlace={openPlace}
-          fogged={current.fogged}
-          fogNote={t("{{stage}} aşamasında ilerledikçe sis açılır.", { stage: unlockStage(firstLevel) })}
-          still={!!reducedMotion}
+          onDistrictInView={setDistrictIndex}
+          topInset={cityTop}
+          bottomInset={240}
         />
       ) : null}
 
@@ -276,15 +291,16 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
 
         {view === 'map' ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.districts}>
-            {DISTRICTS.map((d) => {
+            {DISTRICTS.map((d, k) => {
               const st = districtState(d);
-              const on = d.id === district.id;
+              const on = k === districtIndex;
               return (
                 <Pressable
                   key={d.id}
                   onPress={() => {
                     haptics.selection();
-                    setDistrictId(d.id);
+                    setDistrictIndex(k);
+                    cityRef.current?.scrollToDistrict(k);
                   }}
                   style={[styles.district, on && styles.districtOn]}
                   accessibilityRole="tab"
@@ -354,26 +370,51 @@ export function ScenariosScreen({ navigation, route }: MainTabScreenProps<'Scena
         )}
       </SafeAreaView>
 
-      {/* Today's talk, floating above the tab bar on the map */}
+      {/* Mivo stands at the bottom of the map and asks; his bubble holds the talk and the way to a free chat */}
       {view === 'map' ? (
-        <View style={styles.todayWrap} pointerEvents="box-none">
-          <Pressable onPress={openTodayTalk} style={({ pressed }) => [styles.today, pressed && { transform: [{ scale: 0.99 }] }]} accessibilityRole="button">
-            <Image source={mivoVoiceImages.speak} style={styles.todayFace} resizeMode="contain" />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.todayKicker}>{todayTalk ? t("Bugünün konuşması") : t("Mivo ile serbest sohbet")}</Text>
-              <Text style={styles.todayTitle} numberOfLines={2}>
-                {todayTalk ? t("“{{title}}” bölümünü Mivo'yla konuş", { title: todayTalk.title }) : t("İstediğin konuda konuş")}
-              </Text>
-              {todayTalk ? (
-                <Pressable onPress={openMivoChat} hitSlop={6} accessibilityRole="button">
-                  <Text style={styles.todayLink}>{chatTrialUsed ? t("👑 Pro ile sınırsız") : t("ya da serbest sohbet ›")}</Text>
+        <View style={styles.dock} pointerEvents="box-none">
+          <Image source={mivoVoiceImages.speak} style={styles.dockMivo} resizeMode="contain" />
+          <View style={styles.bubble}>
+            <View style={styles.bubbleTail} />
+            <Text style={styles.bubbleKicker}>{todayTalk ? t("Bugünün konuşması") : t("Mivo")}</Text>
+            <Text style={styles.bubbleText} numberOfLines={2}>
+              {chatTrialUsed
+                ? t("Benimle konuşmaya devam etmek için Pro'ya geç.")
+                : todayTalk
+                  ? t("“{{title}}” bölümünü konuşalım mı?", { title: todayTalk.title })
+                  : t("Canın ne isterse konuşalım mı?")}
+            </Text>
+            <View style={styles.bubbleRow}>
+              {chatTrialUsed ? (
+                <Pressable
+                  onPress={() => {
+                    trackEvent('paywall_opened', { source: 'konus_mivo_bubble' });
+                    navigation.navigate('Paywall');
+                  }}
+                  style={({ pressed }) => [styles.bubbleGo, pressed && { transform: [{ scale: 0.97 }] }]}
+                  accessibilityRole="button"
+                >
+                  <LinearGradient colors={['#FFD15C', '#F5A300']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bubbleGoGold}>
+                    <Text style={[styles.bubbleGoText, { color: '#5A3A00' }]}>👑 {t("Pro ile konuş")}</Text>
+                  </LinearGradient>
                 </Pressable>
-              ) : null}
+              ) : (
+                <>
+                  <Pressable onPress={openTodayTalk} style={({ pressed }) => [styles.bubbleGo, styles.bubbleGoInk, pressed && { transform: [{ scale: 0.97 }] }]} accessibilityRole="button">
+                    <Ionicons name="mic" size={16} color="#FFFFFF" />
+                    <Text style={styles.bubbleGoText}>{t("Konuş")}</Text>
+                  </Pressable>
+                  {todayTalk ? (
+                    <Pressable onPress={openMivoChat} style={({ pressed }) => [styles.bubbleAlt, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+                      <Text style={styles.bubbleAltText} numberOfLines={1}>
+                        {t("Serbest sohbet")}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </>
+              )}
             </View>
-            <View style={[styles.todayMic, chatTrialUsed && { backgroundColor: '#F5A300' }]}>
-              <Ionicons name={chatTrialUsed ? 'lock-closed' : 'mic'} size={22} color="#FFFFFF" />
-            </View>
-          </Pressable>
+          </View>
         </View>
       ) : null}
 
@@ -451,6 +492,33 @@ const styles = StyleSheet.create({
   districtText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#111111' },
   districtSub: { fontFamily: fonts.bodyMedium, fontSize: 11, color: '#6B6B6B' },
   todayWrap: { position: 'absolute', left: 14, right: 14, bottom: 112 },
+  dock: { position: 'absolute', left: 8, right: 14, bottom: 106, flexDirection: 'row', alignItems: 'flex-end' },
+  dockMivo: { width: 96, height: 108, marginRight: -4 },
+  bubble: {
+    flex: 1,
+    marginBottom: 18,
+    padding: 14,
+    paddingBottom: 12,
+    borderRadius: 24,
+    borderBottomLeftRadius: 8,
+    backgroundColor: '#FFFFFF',
+    gap: 4,
+    shadowColor: '#000000',
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
+  },
+  bubbleTail: { position: 'absolute', left: -6, bottom: 14, width: 14, height: 14, backgroundColor: '#FFFFFF', transform: [{ rotate: '45deg' }] },
+  bubbleKicker: { fontFamily: fonts.headingSemiBold, fontSize: 10.5, letterSpacing: 1.2, color: '#5B3FD0', textTransform: 'uppercase' },
+  bubbleText: { fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 20, color: '#111111' },
+  bubbleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  bubbleGo: { borderRadius: 20, overflow: 'hidden' },
+  bubbleGoInk: { height: 40, paddingHorizontal: 16, backgroundColor: '#111111', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bubbleGoGold: { height: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  bubbleGoText: { fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
+  bubbleAlt: { flexShrink: 1, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#F2EFFF', justifyContent: 'center' },
+  bubbleAltText: { fontFamily: fonts.headingBold, fontSize: 13, color: '#5B3FD0' },
   today: {
     flexDirection: 'row',
     alignItems: 'center',

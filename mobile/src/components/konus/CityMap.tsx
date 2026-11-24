@@ -1,37 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { Image, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { MAP_ART_H, MAP_ART_W, type MapDistrict, type MapPlace } from '../../data/konusMap';
 import { t } from '../../i18n';
 import type { SceneAccess } from '../../lib/sceneProgress';
+import { stageTitle } from '../../lib/stages';
 import { fonts } from '../../theme/tokens';
 
 const PIN = 54;
+/** The drawn maps end in grass and start in pale ground: each district fades in from the one above. */
+const SEAM = 140;
+const GRASS = 'rgb(203,216,166)';
 
-/** Where the art lands in a box of this size when it covers it (centred, cropped), so pins follow the drawing. */
-function coverFrame(w: number, h: number) {
-  const s = Math.max(w / MAP_ART_W, h / MAP_ART_H);
-  const dw = MAP_ART_W * s;
-  const dh = MAP_ART_H * s;
-  return { s, dw, dh, ox: (w - dw) / 2, oy: (h - dh) / 2 };
-}
-
-/** The district until its drawn map exists: soft ground, roads, a river and a block under every place. */
+/** The district without its drawn map: soft ground, roads, a river and a block under every place. */
 function PlaceholderCity({ district }: { district: MapDistrict }) {
   const W = MAP_ART_W;
   const H = MAP_ART_H;
   return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
+    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill}>
       <Rect width={W} height={H} fill="#EEF1E8" />
-      <Path d={`M-60 ${H * 0.78} C ${W * 0.2} ${H * 0.74}, ${W * 0.42} ${H * 0.83}, ${W * 0.66} ${H * 0.79} S ${W * 0.98} ${H * 0.74}, ${W + 60} ${H * 0.77} L ${W + 60} ${H * 0.88} C ${W * 0.8} ${H * 0.85}, ${W * 0.6} ${H * 0.91}, ${W * 0.4} ${H * 0.89} S ${W * 0.08} ${H * 0.85}, -60 ${H * 0.88} Z`} fill="#CFE3EC" />
-      <Rect x={W * 0.64} y={H * 0.12} width={W * 0.32} height={H * 0.07} rx={70} fill="#D7EBCF" />
-      <Rect x={W * 0.03} y={H * 0.53} width={W * 0.22} height={H * 0.07} rx={60} fill="#D7EBCF" />
-      <Path
-        d={`M-20 ${H * 0.33} H ${W + 20} M -20 ${H * 0.55} H ${W + 20} M ${W * 0.33} ${H * 0.12} V ${H * 0.76} M ${W * 0.68} ${H * 0.12} V ${H * 0.76}`}
-        stroke="#FFFFFF"
-        strokeWidth={40}
-      />
+      <Path d={`M-20 ${H * 0.33} H ${W + 20} M -20 ${H * 0.55} H ${W + 20} M ${W * 0.33} ${H * 0.12} V ${H * 0.76} M ${W * 0.68} ${H * 0.12} V ${H * 0.76}`} stroke="#FFFFFF" strokeWidth={40} />
       {district.places.map((p) => (
         <Rect key={p.sceneId} x={(p.x / 100) * W - 90} y={(p.y / 100) * H - 70} width={180} height={130} rx={34} fill="#E1E3D9" />
       ))}
@@ -71,81 +61,83 @@ function Pin({ place, cover, stars, access, onPress }: { place: MapPlace; cover?
   );
 }
 
-/** "You are here": a soft pulsing dot near the middle of the district. */
-function HereDot({ still }: { still: boolean }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [still, v]);
-  return (
-    <View pointerEvents="none" style={styles.here}>
-      <Animated.View style={[styles.hereHalo, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.4] }) }] }]} />
-      <View style={styles.hereDot} />
-    </View>
-  );
-}
+export type CityScrollHandle = { scrollToDistrict: (index: number) => void };
 
 /**
- * One district: its map (the drawn art when there is one, otherwise a placeholder city) covering the box, and a pin
- * on every place. A district whose places are all still locked lies under a fog with a short note on how it opens.
+ * The whole city as one map that scrolls down: Merkez, then Liman, then Üniversite, each drawn district at the
+ * screen's width with a pin on the roof of every place. A sign marks where a district starts; a district whose
+ * places are all locked lies under a fog that says how it opens. Reports which district is on screen.
  */
-export function CityMap({
-  district,
-  coverOf,
-  starsOf,
-  accessOf,
-  onPlace,
-  fogged,
-  fogNote,
-  still,
-}: {
-  district: MapDistrict;
-  coverOf: (sceneId: string) => number | undefined;
-  starsOf: (sceneId: string) => number;
-  accessOf: (sceneId: string) => SceneAccess;
-  onPlace: (place: MapPlace) => void;
-  fogged: boolean;
-  fogNote: string;
-  still: boolean;
-}) {
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const onLayout = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
-  const f = coverFrame(box.w, box.h);
+export const CityScroll = forwardRef<
+  CityScrollHandle,
+  {
+    districts: MapDistrict[];
+    coverOf: (sceneId: string) => number | undefined;
+    starsOf: (sceneId: string) => number;
+    accessOf: (sceneId: string) => SceneAccess;
+    foggedOf: (district: MapDistrict) => boolean;
+    fogNoteOf: (district: MapDistrict) => string;
+    onPlace: (place: MapPlace) => void;
+    onDistrictInView: (index: number) => void;
+    topInset: number;
+    bottomInset: number;
+  }
+>(function CityScroll({ districts, coverOf, starsOf, accessOf, foggedOf, fogNoteOf, onPlace, onDistrictInView, topInset, bottomInset }, ref) {
+  const { width: W } = useWindowDimensions();
+  const H = Math.round((W * MAP_ART_H) / MAP_ART_W);
+  const scrollRef = useRef<ScrollView>(null);
+  // Each district starts SEAM px above the end of the previous one (the fade overlaps it).
+  const startOf = (i: number) => topInset + i * (H - SEAM);
+  const lastInView = useRef(0);
+  useImperativeHandle(ref, () => ({
+    scrollToDistrict: (i: number) => scrollRef.current?.scrollTo({ y: Math.max(0, startOf(i) - (i === 0 ? topInset : 60)), animated: true }),
+  }));
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const mid = e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height * 0.45;
+    let i = 0;
+    for (let k = 0; k < districts.length; k += 1) if (mid >= startOf(k)) i = k;
+    if (i !== lastInView.current) {
+      lastInView.current = i;
+      onDistrictInView(i);
+    }
+  };
+  const totalH = topInset + districts.length * H - (districts.length - 1) * SEAM + bottomInset;
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={onLayout}>
-      {district.art ? <Image source={district.art} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <PlaceholderCity district={district} />}
-      {box.w > 0
-        ? district.places.map((p) => (
-            <View key={p.sceneId} style={{ position: 'absolute', left: f.ox + (p.x / 100) * f.dw - 40, top: f.oy + (p.y / 100) * f.dh - PIN - 6 }}>
-              <Pin place={p} cover={coverOf(p.sceneId)} stars={starsOf(p.sceneId)} access={accessOf(p.sceneId)} onPress={() => onPlace(p)} />
-            </View>
-          ))
-        : null}
-      {box.w > 0 && !fogged ? (
-        <View style={{ position: 'absolute', left: f.ox + 0.5 * f.dw - 9, top: f.oy + 0.47 * f.dh - 9 }}>
-          <HereDot still={still} />
-        </View>
-      ) : null}
-      {fogged ? (
-        <View style={styles.fog} pointerEvents="box-none">
-          <View style={styles.fogCard}>
-            <Text style={styles.fogIcon}>🌫️</Text>
-            <Text style={styles.fogTitle}>{t("{{name}} sisli", { name: district.title() })}</Text>
-            <Text style={styles.fogText}>{fogNote}</Text>
+    <ScrollView ref={scrollRef} style={StyleSheet.absoluteFill} contentContainerStyle={{ height: totalH, backgroundColor: GRASS }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={64}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: topInset + 20, backgroundColor: 'rgb(235,237,227)' }} />
+      {districts.map((d, i) => {
+        const fogged = foggedOf(d);
+        return (
+          <View key={d.id} style={{ position: 'absolute', left: 0, top: startOf(i), width: W, height: H }}>
+            {d.art ? <Image source={d.art} style={{ width: W, height: H }} resizeMode="cover" /> : <PlaceholderCity district={d} />}
+            {i > 0 ? <LinearGradient pointerEvents="none" colors={[GRASS, 'rgba(203,216,166,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: SEAM }} /> : null}
+            {/* Where the district starts */}
+            {i > 0 ? (
+              <View pointerEvents="none" style={[styles.sign, { top: SEAM * 0.35, left: (W - 168) / 2 }]}>
+                <Text style={styles.signTitle}>{d.title()}</Text>
+                <Text style={styles.signSub}>{stageTitle(d.stage)}</Text>
+              </View>
+            ) : null}
+            {d.places.map((p) => (
+              <View key={p.sceneId} style={{ position: 'absolute', left: (p.x / 100) * W - 40, top: (p.y / 100) * H - PIN - 6 }}>
+                <Pin place={p} cover={coverOf(p.sceneId)} stars={starsOf(p.sceneId)} access={accessOf(p.sceneId)} onPress={() => onPlace(p)} />
+              </View>
+            ))}
+            {fogged ? (
+              <View style={[styles.fog, { top: i > 0 ? SEAM * 0.9 : 0 }]} pointerEvents="box-none">
+                <View style={styles.fogCard}>
+                  <Text style={styles.fogIcon}>🌫️</Text>
+                  <Text style={styles.fogTitle}>{t("{{name}} sisli", { name: d.title() })}</Text>
+                  <Text style={styles.fogText}>{fogNoteOf(d)}</Text>
+                </View>
+              </View>
+            ) : null}
           </View>
-        </View>
-      ) : null}
-    </View>
+        );
+      })}
+    </ScrollView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   pinWrap: { width: 80, alignItems: 'center' },
@@ -188,10 +180,22 @@ const styles = StyleSheet.create({
   pinLabelText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 10.5, color: '#111111' },
   pinStars: { fontSize: 9, color: '#F5A300' },
   pinMeta: { fontFamily: fonts.headingSemiBold, fontSize: 9.5, color: '#6B6B6B' },
-  here: { width: 18, height: 18, alignItems: 'center', justifyContent: 'center' },
-  hereHalo: { position: 'absolute', width: 34, height: 34, borderRadius: 17, backgroundColor: '#8B6CF0' },
-  hereDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8B6CF0', borderWidth: 3, borderColor: '#FFFFFF' },
-  fog: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(238,241,232,0.78)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
+  sign: {
+    position: 'absolute',
+    width: 168,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000000',
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
+  },
+  signTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: '#111111' },
+  signSub: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1, color: '#8A8A90', textTransform: 'uppercase' },
+  fog: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(238,241,232,0.8)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
   fogCard: {
     alignItems: 'center',
     gap: 6,
