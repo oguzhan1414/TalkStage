@@ -132,6 +132,7 @@ export function TileStep({
   still,
   onPress,
   onStart,
+  onSkip,
 }: {
   f: FlatStep;
   x: number;
@@ -146,6 +147,8 @@ export function TileStep({
   still: boolean;
   onPress: () => void;
   onStart: () => void;
+  /** The optional rehearsal, when it is the next step: a small "skip for now" under its title. */
+  onSkip?: () => void;
 }) {
   const s = f.step;
   const type = stepType(s);
@@ -199,11 +202,17 @@ export function TileStep({
           </Pressable>
         ) : null}
       </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: x - 90, width: 180, top: y + size / 2 + 14, alignItems: 'center', gap: 6 }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: x - 90, width: 180, top: y + size / 2 + 14, alignItems: 'center', gap: 6 }}>
         {!locked ? starsNode : null}
         <Text style={[styles.title, next && styles.titleNext, locked && { color: MUTED }]} numberOfLines={2}>
           {stepTitle(s)}
         </Text>
+        {onSkip ? (
+          <Pressable onPress={onSkip} hitSlop={8} style={styles.skip} accessibilityRole="button" accessibilityLabel={t("Şimdilik geç, okumaya devam et")}>
+            <Text style={styles.skipText}>{t("Şimdilik geç")}</Text>
+            <Ionicons name="play-skip-forward" size={12} color={MUTED} />
+          </Pressable>
+        ) : null}
       </View>
     </>
   );
@@ -245,5 +254,7 @@ const styles = StyleSheet.create({
   goText: { fontFamily: fonts.headingBold, fontSize: 15, color: '#FFFFFF', maxWidth: 110 },
   title: { fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: INK, textAlign: 'center' },
   titleNext: { fontSize: 16, lineHeight: 20 },
+  skip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
+  skipText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: MUTED },
   pressed: { transform: [{ scale: 0.97 }] },
 });

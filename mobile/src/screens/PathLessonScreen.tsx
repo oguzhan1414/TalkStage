@@ -113,6 +113,7 @@ export function PathLessonScreen({ navigation, route }: PathLessonScreenProps) {
       episode={found.step.episode}
       art={stepArt(found)}
       onExit={() => navigation.goBack()}
+      onGuide={() => navigation.navigate('PathGuide', { stepId: found.step.id })}
       onLater={() => navigation.popTo('Main', { screen: 'Home', params: { resumeStepId: found.step.id } })}
       // Straight on to the next lesson or word step (no stop on the path in between).
       onNext={(next) => navigation.replace(next.step.kind === 'reading' ? 'PathLesson' : 'PathVocab', { stepId: next.step.id })}
@@ -120,8 +121,8 @@ export function PathLessonScreen({ navigation, route }: PathLessonScreenProps) {
   );
 }
 
-function Lesson({ stepId, episode, art, onExit, onLater, onNext }: {
-  stepId: string; episode: PathEpisode; art?: number; onExit: () => void; onLater: () => void; onNext: (next: FlatStep) => void;
+function Lesson({ stepId, episode, art, onExit, onGuide, onLater, onNext }: {
+  stepId: string; episode: PathEpisode; art?: number; onExit: () => void; onGuide: () => void; onLater: () => void; onNext: (next: FlatStep) => void;
 }) {
   const insets = useSafeAreaInsets();
   const phases = useMemo(() => partPhases(episode), [episode]);
@@ -285,6 +286,9 @@ function Lesson({ stepId, episode, art, onExit, onLater, onNext }: {
         <View style={styles.header}>
           <ExitButton inline onExit={onExit} confirm={inPart >= 0} />
           <PartTrack part={part} value={barValue} partsDone={partsDone} run={run} shineKey={shineKey} />
+          <Pressable onPress={onGuide} hitSlop={8} style={styles.muteBtn} accessibilityRole="button" accessibilityLabel={t("Bölüm rehberini aç")}>
+            <Ionicons name="book-outline" size={21} color={LT.ink} />
+          </Pressable>
           <Pressable
             onPress={() => setMuted(!muted)}
             hitSlop={8}

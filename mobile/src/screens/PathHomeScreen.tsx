@@ -8,7 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { mivoHomeImages, mivoVoiceImages } from '../assets/images';
+import { mivoHomeImages } from '../assets/images';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
 import LottieView from 'lottie-react-native';
 import { lottieAnims } from '../assets/lottie';
@@ -26,7 +26,6 @@ import { api } from '../lib/api';
 import { trackEvent } from '../lib/analytics';
 import { haptics } from '../lib/haptics';
 import { askForNotificationsOnce, noteAppOpen, onReminderTap, scheduleSmartNotifications } from '../lib/notifications';
-import { stepArt } from '../lib/pathArt';
 import { usePathLevel } from '../lib/pathLevel';
 import { preloadStep } from '../lib/pathPreload';
 import { currentStep, isDone, isPassed, skipStep, starsOf, usePathProgress, type PathProgress } from '../lib/pathProgress';
@@ -55,13 +54,6 @@ const C = {
 };
 const CARD_STAR = 32;
 const CARD_STAR_SLOT = 44;
-/** A little colour per step type: the picture's edge and backing, and the soft glow behind the open step. */
-const TINT: Record<'reading' | 'vocab' | 'scene', { edge: string; bg: string }> = {
-  reading: { edge: '#FFD3C4', bg: '#FFF0EA' },
-  vocab: { edge: '#BDEBD5', bg: '#EAF9F2' },
-  scene: { edge: '#D8CEFF', bg: '#F2EFFF' },
-};
-const PART_NAMES = () => [t("Kelimeler"), t("Dil bilgisi"), t("Pratik")];
 const todayKey = () => localDay();
 const LETTERS_KEY = 'spekvia.letters.read';
 type StarAward = { id: string; key: number; from: number; to: number };
@@ -70,7 +62,7 @@ type StarAward = { id: string; key: number; from: number; to: number };
  * Today: the level's road. One row of counters (level, Pro, today's goal, streak, friendship with Mivo), the peach unit
  * card (a tap shows all units; the unit guide and Mivo's chat on its right), then the story with the unit's progress
  * and the steps as tilted tiles zig-zagging on an ink line (components/path/TileRoad.tsx), Mivo's letter and the next
- * unit's button at the end. The next step's peach tag starts it; a tap on a tile opens the step card above the tab bar.
+ * unit's button at the end. A tap on a tile (or the next step's tag) starts that step; finished ones replay.
  */
 export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>) {
   const { transitionTo } = useMivoTransition();
@@ -126,8 +118,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
       return next;
     });
   };
-  /** The step card above the tab bar is open only when asked for (a tap on a step or on the small pill). */
-  const [cardOpen, setCardOpen] = useState(false);
   /** A short line from Mivo (why a step is locked, a cheer when stars land), shown in a small bubble above the pill. */
   const [hint, setHint] = useState<string | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -443,7 +433,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   });
   const pickUnit = (unitId: string) => {
     void haptics.light();
-    setCardOpen(false);
     setPickedUnit(unitId);
     requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
   };
@@ -511,7 +500,6 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
             ref={scrollRef}
             contentContainerStyle={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: barTop + 120 }}
             showsVerticalScrollIndicator={false}
-            onScrollBeginDrag={() => setCardOpen(false)}
           >
                 {/* The unit card: its number and title (a tap shows all units), the unit guide and Mivo's chat */}
                 <View style={styles.bannerWrap}>
@@ -616,7 +604,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                         f={f}
                         x={item.x}
                         y={item.y}
-                        open={i === selected && cardOpen}
+                        open={false}
                         isNext={i === current.index}
                         locked={locked}
                         done={done}
@@ -630,6 +618,15 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                           setSelected(i);
                           openStep(f.step);
                         }}
+                        onSkip={
+                          stepType(f.step) === 'scene' && i === current.index && !!progress && !isPassed(progress, f.step.id)
+                            ? async () => {
+                                void haptics.light();
+                                await skipStep(f.step.id);
+                                reload();
+                              }
+                            : undefined
+                        }
                         onPress={() => {
                           if (locked) {
                             void haptics.light();
@@ -643,16 +640,12 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                             );
                             return;
                           }
+                          // A tap on a tile starts the step (finished ones replay).
                           void haptics.light();
-                          if (i !== selected) {
-                            cancelAdvance();
-                            setCelebrate(null);
-                            setCardOpen(true);
-                          } else {
-                            // A second tap on the open step folds its card away.
-                            setCardOpen((o) => !o);
-                          }
+                          cancelAdvance();
+                          setCelebrate(null);
                           setSelected(i);
+                          openStep(f.step);
                         }}
                       />
                     );
@@ -668,32 +661,8 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         </View>
       </SafeAreaView>
 
-      {progress && cardOpen ? (
-        <View pointerEvents="box-none" style={[styles.nowWrap, { bottom: barTop + 10 }]}>
-          <FadeIn key={focused.step.id} from={14} duration={240}>
-            <NowCard
-              f={focused}
-              progress={progress}
-              locked={focused.step.kind === 'soon' || focused.index > current.index}
-              proLock={isPro === false && focused.step.kind === 'scene' && focused.unit.number !== 1}
-              onOpen={() => {
-                cancelAdvance();
-                setCelebrate(null);
-                openStep(focused.step);
-              }}
-              onGuide={() => navigation.navigate('PathGuide', { stepId: focused.step.id })}
-              onSkip={async () => {
-                await skipStep(focused.step.id);
-                reload();
-              }}
-              onClose={() => setCardOpen(false)}
-            />
-          </FadeIn>
-        </View>
-      ) : null}
-
       {hint ? (
-        <View pointerEvents="none" style={[styles.hintWrap, { bottom: barTop + (cardOpen ? 132 : 14) }]}>
+        <View pointerEvents="none" style={[styles.hintWrap, { bottom: barTop + 14 }]}>
           <FadeIn key={hint} from={8} duration={200}>
             <View style={styles.hint}>
               <Image source={mivoHomeImages.lessonGuide} style={styles.hintFace} resizeMode="contain" />
@@ -704,7 +673,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
       ) : null}
 
       {/* Mivo, bottom right: talk about the last episode read, or a free chat */}
-      {progress && !cardOpen ? (
+      {progress ? (
         <MivoFab
           bottom={barTop + 12}
           menuSignal={mivoMenu}
@@ -840,126 +809,6 @@ function Stars({ n, size, award }: { n: number; size: number; award?: StarAward 
           <AwardSlot index={index} earned={index < n} size={size} award={award} smiling={!!award && index === 2 && n === 3} />
         </View>
       ))}
-    </View>
-  );
-}
-
-/** The open step's card under its picture: the step, its parts as a starred stepper, one button. */
-/**
- * The open step's card, floating right above the tab bar (like a music app's mini player): picture, what comes
- * next, one button, and the three parts as a thin line. Picking another step on the road swaps it.
- */
-function NowCard({
-  f,
-  progress,
-  locked,
-  proLock,
-  onOpen,
-  onGuide,
-  onSkip,
-  onClose,
-}: {
-  f: FlatStep;
-  progress: PathProgress;
-  locked: boolean;
-  proLock: boolean;
-  onOpen: () => void;
-  onGuide: () => void;
-  onSkip: () => void;
-  onClose: () => void;
-}) {
-  const s = f.step;
-  const type = stepType(s);
-  const soon = s.kind === 'soon';
-  const stars = Math.min(3, starsOf(progress, s.id));
-  const done = isDone(progress, s.id);
-  const passed = isPassed(progress, s.id);
-  const parts = PART_NAMES();
-  const nextPart = Math.min(stars, 2);
-  const art = stepArt(f);
-  const fallback = type === 'scene' ? mivoVoiceImages.speak : mivoHomeImages.lessonGuide;
-  const kicker = locked
-    ? t("Kilitli")
-    : s.kind === 'reading'
-      ? done
-        ? `${t("Bölüm {{n}}", { n: s.episode.number })} · ${t("{{n}} / 3 yıldız", { n: stars })}`
-        : `${t("Bölüm {{n}}", { n: s.episode.number })} · ${parts[nextPart]} · ${t("~{{n}} dk", { n: s.episode.minutes })}`
-      : s.kind === 'vocab'
-        ? t("{{n}} kelime", { n: s.words.length })
-        : type === 'scene'
-          ? t("Gerçek hayata hazırlık")
-          : s.kind === 'soon' && s.grammar
-            ? loc(s.grammar)
-            : '';
-  const cta = soon
-    ? t("Yakında")
-    : locked
-      ? t("Kilitli")
-      : type === 'scene'
-        ? proLock
-          ? t("Pro ile prova et")
-          : t("Konuş")
-        : done
-          ? t("Tekrarla")
-          : stars > 0
-            ? t("Devam et")
-            : t("Başla");
-  const replay = done && !locked && !proLock;
-  const off = locked || soon;
-
-  return (
-    <View style={styles.now}>
-      <Pressable onPress={onClose} hitSlop={{ top: 10, bottom: 6, left: 40, right: 40 }} style={styles.nowGrab} accessibilityRole="button" accessibilityLabel={t("Kapat")}>
-        <View style={styles.nowGrabBar} />
-      </Pressable>
-      <View style={styles.nowRow}>
-        <View style={[styles.nowThumb, { backgroundColor: TINT[type].bg }]}>
-          <Image source={art ?? fallback} style={art ? styles.nowThumbImg : styles.nowThumbFallback} resizeMode={art ? 'cover' : 'contain'} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          {kicker ? (
-            <Text style={styles.nowKicker} numberOfLines={1}>
-              {kicker}
-            </Text>
-          ) : null}
-          <Text style={styles.nowTitle} numberOfLines={1}>
-            {stepTitle(s)}
-          </Text>
-        </View>
-        {!off ? (
-          <Pressable onPress={onGuide} hitSlop={6} style={({ pressed }) => [styles.nowGuide, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={s.kind === 'reading' ? t("Bölüm rehberini aç") : t("Ünite rehberini aç")}>
-            <Ionicons name="book-outline" size={18} color={C.ink} />
-          </Pressable>
-        ) : null}
-        <Pressable
-          onPress={onOpen}
-          disabled={off}
-          style={({ pressed }) => [styles.nowCta, replay && styles.nowCtaReplay, off && styles.nowCtaOff, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={cta}
-        >
-          <Ionicons name={proLock ? 'lock-closed' : off ? 'lock-closed' : replay ? 'refresh' : type === 'scene' ? 'mic' : 'play'} size={14} color={replay || off ? C.ink : '#FFFFFF'} />
-          <Text style={[styles.nowCtaText, (replay || off) && { color: off ? C.muted : C.ink }]} numberOfLines={1}>
-            {cta}
-          </Text>
-        </Pressable>
-      </View>
-      {!off ? (
-        <View style={styles.nowFoot}>
-          <View style={styles.nowParts}>
-            {[0, 1, 2].map((k) => (
-              <View key={k} style={[styles.nowPart, { backgroundColor: k < stars ? C.gold : k === nextPart && !done ? C.ink : C.line }]} />
-            ))}
-          </View>
-          {type === 'scene' && !passed ? (
-            // The rehearsal is optional: the learner can go on reading without speaking.
-            <Pressable onPress={onSkip} hitSlop={8} style={styles.linkBtn} accessibilityRole="button" accessibilityLabel={t("Şimdilik geç, okumaya devam et")}>
-              <Text style={styles.linkText}>{t("Şimdilik geç")}</Text>
-              <Ionicons name="play-skip-forward" size={12} color={C.muted} />
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
     </View>
   );
 }
