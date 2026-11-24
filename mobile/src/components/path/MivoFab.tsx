@@ -26,11 +26,8 @@ export function MivoFab({
   onEpisode,
   onFree,
   onPro,
-  menuSignal = 0,
 }: {
   bottom: number;
-  /** Bumped from outside (the unit card's Mivo button) to open the menu. */
-  menuSignal?: number;
   episodeTitle: string | null;
   locked: boolean;
   still: boolean;
@@ -40,9 +37,6 @@ export function MivoFab({
 }) {
   const [open, setOpen] = useState(false);
   const [teaser, setTeaser] = useState(false);
-  useEffect(() => {
-    if (menuSignal > 0) setOpen(true);
-  }, [menuSignal]);
   const bob = useRef(new Animated.Value(0)).current;
   const peek = useRef(new Animated.Value(0)).current;
 
