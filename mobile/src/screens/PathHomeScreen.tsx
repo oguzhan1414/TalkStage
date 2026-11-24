@@ -40,7 +40,9 @@ import type { ProfileOut, ProgressOut, VocabCardOut } from '../types/api';
 
 /** The Today look: grey floor, white cards, ink text, one black button; gold only for stars, coral only for the streak. */
 const C = {
-  floor: '#FBF6EE',
+  floor: '#FFFFFF',
+  /** Quiet grey for small buttons inside white cards. */
+  soft: '#F3F2F5',
   card: '#FFFFFF',
   ink: '#111111',
   muted: '#6B6B6B',
@@ -662,7 +664,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                   </View>
                 ) : null}
           </ScrollView>
-          <LinearGradient pointerEvents="none" colors={['rgba(251,246,238,0)', C.floor]} locations={[0, 0.55]} style={[styles.bottomFade, { height: barTop + 150 }]} />
+          <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0)', C.floor]} locations={[0, 0.55]} style={[styles.bottomFade, { height: barTop + 150 }]} />
         </View>
       </SafeAreaView>
 
@@ -1014,7 +1016,7 @@ const styles = StyleSheet.create({
   barFill: { height: 6, borderRadius: 3, backgroundColor: C.ink },
   headStats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   doneTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: C.ink },
-  smallBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.floor, alignItems: 'center', justifyContent: 'center' },
+  smallBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
   smallBtnInk: { backgroundColor: C.ink },
   smallBtnText: { fontFamily: fonts.headingBold, fontSize: 14, color: C.ink },
 
@@ -1039,7 +1041,7 @@ const styles = StyleSheet.create({
   weekDotFull: { backgroundColor: C.gold },
   weekDotSome: { backgroundColor: C.goldTint, borderWidth: 1.5, borderColor: C.gold },
   weekDotToday: { borderWidth: 2, borderColor: C.ink, borderStyle: 'dashed' },
-  weekDotFuture: { backgroundColor: C.floor },
+  weekDotFuture: { backgroundColor: C.soft },
   weekDotMissed: { backgroundColor: C.line },
   nodeTitle: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 18, color: C.ink, textAlign: 'center' },
   nodeTitleOpen: { fontFamily: fonts.headingBold, fontSize: 15 },
@@ -1056,11 +1058,11 @@ const styles = StyleSheet.create({
   stepStar: { width: CARD_STAR, height: CARD_STAR },
   stepDotGot: { backgroundColor: C.goldTint },
   stepDotNow: { borderWidth: 2, borderColor: C.ink },
-  stepDotTodo: { backgroundColor: C.floor },
+  stepDotTodo: { backgroundColor: C.soft },
   stepName: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: C.ink },
   cta: { height: 52, borderRadius: 26, backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16 },
   ctaReplay: { backgroundColor: C.card, borderWidth: 1.5, borderColor: C.line },
-  ctaOff: { backgroundColor: C.floor },
+  ctaOff: { backgroundColor: C.soft },
   ctaText: { fontFamily: fonts.headingBold, fontSize: 16, color: '#FFFFFF' },
   mivoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   mivoFace: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.goldTint },
@@ -1089,10 +1091,10 @@ const styles = StyleSheet.create({
   nowThumbFallback: { width: 40, height: 40 },
   nowKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 0.6, color: C.muted, textTransform: 'uppercase' },
   nowTitle: { fontFamily: fonts.headingBold, fontSize: 16, color: C.ink },
-  nowGuide: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.floor, alignItems: 'center', justifyContent: 'center' },
+  nowGuide: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
   nowCta: { height: 44, borderRadius: 22, backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, maxWidth: 150 },
-  nowCtaReplay: { backgroundColor: C.floor },
-  nowCtaOff: { backgroundColor: C.floor },
+  nowCtaReplay: { backgroundColor: C.soft },
+  nowCtaOff: { backgroundColor: C.soft },
   nowCtaText: { flexShrink: 1, fontFamily: fonts.headingBold, fontSize: 14, color: '#FFFFFF' },
   nowFoot: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   nowParts: { flex: 1, flexDirection: 'row', gap: 4 },
