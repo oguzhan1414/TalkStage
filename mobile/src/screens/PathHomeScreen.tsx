@@ -34,6 +34,7 @@ import { playSfx, preloadSfx } from '../lib/sfx';
 import { onOpenNextStepRequest, requestOpenNextStep, takeOpenNextStepRequest, updateHomeWidget } from '../widget/homeWidget';
 import { localDay } from '../widget/widgetData';
 import { unitSceneFor } from '../data/path/unitScenes';
+import { DEV_UNLOCK_ALL } from '../lib/devFlags';
 import type { MainTabScreenProps } from '../navigation/types';
 import { fonts } from '../theme/tokens';
 import type { ProfileOut, ProgressOut, VocabCardOut } from '../types/api';
@@ -101,6 +102,8 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
   const level = pathLevel(levelId);
   const steps = useMemo(() => flatSteps(level), [level]);
   const current = progress ? currentStep(level, progress) : steps[0];
+  // Steps after this one are locked (local testing can open them all, lib/devFlags.ts).
+  const lockAfter = DEV_UNLOCK_ALL ? steps.length - 1 : current.index;
   /** The step whose card is open: the next step, or a finished one the learner tapped. */
   const [selected, setSelected] = useState(current.index);
   /** Mivo's letters already read (one per finished unit), kept on this phone. */
@@ -428,7 +431,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
     return {
       unit: u,
       cover: list.find((f) => f.step.kind === 'reading') ?? first,
-      state: !first || first.index > current.index ? 'locked' : progress && u.steps.every((st) => isPassed(progress, st.id)) ? 'done' : 'open',
+      state: !first || first.index > lockAfter ? 'locked' : progress && u.steps.every((st) => isPassed(progress, st.id)) ? 'done' : 'open',
       passed: progress ? u.steps.filter((st) => isPassed(progress, st.id)).length : 0,
       total: u.steps.length,
     };
@@ -568,7 +571,7 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
                     }
                     const i = item.index;
                     const f = steps[i];
-                    const locked = f.step.kind === 'soon' || i > current.index;
+                    const locked = f.step.kind === 'soon' || i > lockAfter;
                     const stars = progress ? Math.min(3, starsOf(progress, f.step.id)) : 0;
                     const done = !!progress && isDone(progress, f.step.id);
                     return (

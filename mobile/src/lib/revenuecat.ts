@@ -2,6 +2,8 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
 
+import { DEV_FORCE_PRO } from './devFlags';
+
 const IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const ANDROID_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
 
@@ -29,9 +31,8 @@ export function configureRevenueCat(supabaseUserId: string) {
 }
 
 export async function isProUser(): Promise<boolean> {
-  // Local testing only: EXPO_PUBLIC_DEV_FORCE_PRO=true in a dev build (Expo Go / dev client) unlocks Pro screens.
-  // `__DEV__` is false in every store build, so this can never reach real users.
-  if (__DEV__ && process.env.EXPO_PUBLIC_DEV_FORCE_PRO === 'true') return true;
+  // Local testing only (lib/devFlags.ts): never true in a store build.
+  if (DEV_FORCE_PRO) return true;
   if (!isRevenueCatConfigured) return false;
   try {
     const customerInfo = await Purchases.getCustomerInfo();
