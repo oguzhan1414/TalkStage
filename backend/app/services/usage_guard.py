@@ -65,6 +65,9 @@ def _day() -> str:
 
 
 async def voice_seconds_left(user_id: str) -> int:
+    # Local testing (TEST_MODE_UNLIMITED=true, never on the live server): the daily voice allowance does not run out.
+    if settings.test_mode_unlimited:
+        return DAILY_VOICE_SECONDS
     key = f"voice_used:{user_id}:{_day()}"
     used = 0
     client = get_redis_client()
