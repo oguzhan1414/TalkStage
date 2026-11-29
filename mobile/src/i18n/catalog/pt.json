@@ -4206,5 +4206,7 @@
   "Yola devam et": "Continuar no caminho",
   "Şimdilik çık": "Sair por enquanto",
   "Hedefler bitmeden çıkarsan sahne sonucu bu haliyle hesaplanır.": "Se você sair antes de concluir os objetivos, a cena é avaliada como está.",
-  "Sıradaki: {{goal}}": "Próximo: {{goal}}"
+  "Sıradaki: {{goal}}": "Próximo: {{goal}}",
+  "Koçun notu": "Nota do coach",
+  "koçun notu": "notas do coach"
 }

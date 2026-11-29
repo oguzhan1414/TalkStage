@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, FlatList, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { mivoVoiceImages } from '../assets/images';
+import { coachImages, mivoVoiceImages } from '../assets/images';
 import { type MivoStageState } from '../assets/videos';
 import { MivoStage } from './MivoStage';
 import { TappableWords } from './TappableWords';
@@ -737,8 +737,9 @@ function ChatBubble({
       {bubble.correction?.has_error ? (
         <View style={styles.inlineCorrection}>
           <View style={styles.inlineCorrectionHead}>
-            <Image source={mivoVoiceImages.note} style={styles.inlineCorrectionAvatar} resizeMode="contain" />
-            <Text style={styles.inlineCorrectionLabel}>{t("Mivo'nun notu")}</Text>
+            {/* Notes come from the coach, never from Mivo (the friend). */}
+            <Image source={bubble.correction.severity === 'natural' ? coachImages.natural : coachImages.fix} style={styles.inlineCorrectionAvatar} resizeMode="contain" />
+            <Text style={styles.inlineCorrectionLabel}>{bubble.correction.severity === 'natural' ? t("Daha doğal") : t("Koçun notu")}</Text>
             {onListen && bubble.correction.corrected ? (
               <Pressable
                 onPress={() => onListen(bubble.correction?.corrected ?? '')}
@@ -1097,7 +1098,7 @@ export const voiceRoomStyles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   inlineCorrectionHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  inlineCorrectionAvatar: { width: 30, height: 30 },
+  inlineCorrectionAvatar: { width: 34, height: 34 },
   inlineCorrectionLabel: { flex: 1, fontFamily: fonts.headingBold, fontSize: 11.5, letterSpacing: 0.3, color: '#6D28D9' },
   inlineCorrectionMain: {
     fontFamily: fonts.headingSemiBold,

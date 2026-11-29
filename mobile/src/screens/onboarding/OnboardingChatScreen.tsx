@@ -16,7 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 
-import { mivoHomeImages, mivoVoiceImages, onboardingArt, profileArt, vocabArt } from '../../assets/images';
+import { coachImages, mivoHomeImages, mivoVoiceImages, onboardingArt, profileArt, vocabArt } from '../../assets/images';
 import { AuthPrimaryButton } from '../../components/auth/AuthShell';
 import { TypewriterText, TypingDots } from '../../components/chat/ChatTyping';
 import { DAILY_GOAL_OPTIONS, GOAL_OPTIONS, personaForGoal } from '../../constants/onboarding';
@@ -489,8 +489,8 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
       body = (
         <View style={styles.noteCard}>
           <View style={styles.noteHead}>
-            <Image source={mivoVoiceImages.note} style={styles.noteAvatar} resizeMode="contain" />
-            <Text style={styles.noteLabel}>{t("Mivo'nun notu")}</Text>
+            <Image source={coachImages.fix} style={styles.noteAvatar} resizeMode="contain" />
+            <Text style={styles.noteLabel}>{t("Koçun notu")}</Text>
           </View>
           <Text style={styles.noteCorrect}>{msg.corrected}</Text>
           <Text style={styles.noteWhy}>{msg.explanation}</Text>

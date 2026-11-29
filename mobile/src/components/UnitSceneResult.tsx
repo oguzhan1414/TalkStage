@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MivoAvatar } from './MivoAvatar';
+import { coachImages } from '../assets/images';
 import { loc } from '../data/path/types';
 import type { UnitScene } from '../data/path/unitScenes';
 import { t } from '../i18n';
@@ -64,15 +64,15 @@ export function UnitSceneResult({
       <SafeAreaView style={styles.sheet} edges={['bottom']}>
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           <View style={styles.head}>
+            {/* The result is the coach's: Mivo (the friend) never grades. */}
+            <Image source={passed ? coachImages.review : coachImages.patient} style={styles.coach} resizeMode="contain" accessibilityIgnoresInvertColors />
             {passed ? (
               <View style={styles.stars} accessible accessibilityLabel={t("3 yıldızdan {{n}}", { n: outcome.stars })}>
                 {[1, 2, 3].map((i) => (
-                  <Ionicons key={i} name={i <= outcome.stars ? 'star' : 'star-outline'} size={i === 2 ? 52 : 42} color="#F5B82E" />
+                  <Ionicons key={i} name={i <= outcome.stars ? 'star' : 'star-outline'} size={i === 2 ? 40 : 32} color="#F5B82E" />
                 ))}
               </View>
-            ) : (
-              <MivoAvatar state="idle" size={84} showGlow={false} />
-            )}
+            ) : null}
             <Text style={styles.title}>
               {passed ? t("{{name}} ile sahneyi bitirdin!", { name: scene.partner }) : t("Neredeyse oldu")}
             </Text>
@@ -119,7 +119,10 @@ export function UnitSceneResult({
               <Text style={styles.section}>{t("Notların")}</Text>
               {natural.map((n, i) => (
                 <View key={`n-${i}`} style={[styles.note, { backgroundColor: '#FFF4D6' }]}>
-                  <Text style={[styles.noteKicker, { color: '#8A5A00' }]}>{t("Daha doğal")}</Text>
+                  <View style={styles.noteHead}>
+                    <Image source={coachImages.natural} style={styles.noteCoach} resizeMode="contain" />
+                    <Text style={[styles.noteKicker, { color: '#8A5A00' }]}>{t("Daha doğal")}</Text>
+                  </View>
                   <Text style={styles.noteText}>
                     “{n.said}” → <Text style={styles.noteBetter}>“{n.better}”</Text>
                   </Text>
@@ -127,7 +130,10 @@ export function UnitSceneResult({
               ))}
               {mistakes.map((n, i) => (
                 <View key={`m-${i}`} style={[styles.note, { backgroundColor: '#FFE6E2' }]}>
-                  <Text style={[styles.noteKicker, { color: '#B4232A' }]}>{n.fixed ? t("Hata · düzelttin") : t("Hata")}</Text>
+                  <View style={styles.noteHead}>
+                    <Image source={n.fixed ? coachImages.ok : coachImages.fix} style={styles.noteCoach} resizeMode="contain" />
+                    <Text style={[styles.noteKicker, { color: '#B4232A' }]}>{n.fixed ? t("Hata · düzelttin") : t("Hata")}</Text>
+                  </View>
                   <Text style={styles.noteText}>
                     “{n.said}” → <Text style={styles.noteBetter}>“{n.better}”</Text>
                   </Text>
@@ -179,7 +185,10 @@ const styles = StyleSheet.create({
   sheet: { flex: 1 },
   body: { paddingHorizontal: 20, paddingTop: 36, paddingBottom: 20, gap: 18 },
   head: { alignItems: 'center', gap: 10 },
+  coach: { width: 120, height: 120 },
   stars: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
+  noteHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  noteCoach: { width: 26, height: 26 },
   title: { fontFamily: fonts.headingBold, fontSize: 23, color: neutral.ink, textAlign: 'center' },
   lead: { fontFamily: fonts.bodyRegular, fontSize: 14.5, lineHeight: 21, color: neutral.body, textAlign: 'center', maxWidth: 330 },
   stats: { flexDirection: 'row', gap: 8 },

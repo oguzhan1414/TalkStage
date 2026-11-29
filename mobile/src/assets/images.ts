@@ -23,6 +23,21 @@ export const mivoVoiceImages = {
   note: require('../../assets/images/companion/mivo/mivo_voice_note.webp'),
 } as const;
 
+/**
+ * The coach (the travelling turtle): the silent second character. Mivo is the learner's friend and only talks; the
+ * coach never talks and appears only where something is judged or suggested: correction notes, the "Ne desem?" hint,
+ * results. Sources: assets/images/coach/koc-*.png (trimmed 320 px WebP here).
+ */
+export const coachImages = {
+  natural: require('../../assets/images/coach/coach_natural.webp'),
+  fix: require('../../assets/images/coach/coach_fix.webp'),
+  ok: require('../../assets/images/coach/coach_ok.webp'),
+  hint: require('../../assets/images/coach/coach_hint.webp'),
+  review: require('../../assets/images/coach/coach_review.webp'),
+  patient: require('../../assets/images/coach/coach_patient.webp'),
+  curious: require('../../assets/images/coach/coach_curious.webp'),
+} as const;
+
 /** Context-specific Mivo artwork for the Home experience. */
 export const mivoHomeImages = {
   lessonGuide: require('../../assets/images/companion/mivo/mivo_lesson_guide.webp'),

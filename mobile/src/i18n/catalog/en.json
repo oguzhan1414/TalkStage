@@ -4183,5 +4183,7 @@
   "Yola devam et": "Continue on the path",
   "Şimdilik çık": "Leave for now",
   "Hedefler bitmeden çıkarsan sahne sonucu bu haliyle hesaplanır.": "If you leave before the goals are done, the scene is scored as it is now.",
-  "Sıradaki: {{goal}}": "Next: {{goal}}"
+  "Sıradaki: {{goal}}": "Next: {{goal}}",
+  "Koçun notu": "Coach's note",
+  "koçun notu": "coach's notes"
 }

@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { coachImages } from '../assets/images';
 import { type MivoStageState } from '../assets/videos';
 import { type useConversationSocket } from '../hooks/useConversationSocket';
 import { getLocale, t } from '../i18n';
@@ -383,7 +384,8 @@ export function VoiceStage({
             {fix?.has_error && fix.corrected && fix.severity !== 'minor' ? (
               <FadeIn from={8} duration={240}>
                 <View style={styles.fixCard}>
-                  <View style={[styles.fixAccent, fix.severity === 'stop' && styles.fixAccentStop]} />
+                  {/* The coach gives every note (Mivo is the friend and never judges). */}
+                  <Image source={fix.severity === 'stop' ? coachImages.fix : coachImages.natural} style={styles.coachAvatar} resizeMode="contain" accessibilityIgnoresInvertColors />
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={[styles.fixKicker, fix.severity === 'stop' && styles.fixKickerStop]}>
                       {fix.severity === 'stop' ? t("Düzelt ve tekrar söyle") : t("Daha doğal")}
@@ -398,7 +400,7 @@ export function VoiceStage({
               </FadeIn>
             ) : fix && !fix.has_error ? (
               <View style={styles.okRow}>
-                <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
+                <Image source={coachImages.ok} style={styles.coachOk} resizeMode="contain" accessibilityIgnoresInvertColors />
                 <Text style={styles.okText}>{t("Harika, doğru söyledin!")}</Text>
               </View>
             ) : null}
@@ -409,7 +411,7 @@ export function VoiceStage({
           <FadeIn key={`h-${hintIndex}`} from={10} duration={240}>
             <View style={styles.hintCard}>
               <View style={styles.hintHead}>
-                <Ionicons name="bulb" size={14} color={GOLD} />
+                <Image source={coachImages.hint} style={styles.coachHint} resizeMode="contain" accessibilityIgnoresInvertColors />
                 <Text style={styles.hintKicker}>{t("Söylemeyi dene")}</Text>
                 {suggestedReplies.length > 1 ? (
                   <Pressable onPress={() => setHintIndex((n) => (n + 1) % suggestedReplies.length)} hitSlop={8}>
@@ -571,11 +573,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 3,
   },
-  fixAccent: { width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: GOLD },
   fixKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1, color: '#9A6200', textTransform: 'uppercase' },
   fixText: { fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: INK },
   fixListen: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFF4D6', alignItems: 'center', justifyContent: 'center' },
-  fixAccentStop: { backgroundColor: '#E5484D' },
+  coachAvatar: { width: 46, height: 46 },
+  coachOk: { width: 30, height: 30 },
+  coachHint: { width: 34, height: 34 },
   fixKickerStop: { color: '#B4232A' },
   fixListenStop: { backgroundColor: '#FFE6E2' },
   fixNote: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#6B6B6B' },
