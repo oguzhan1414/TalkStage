@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { mivoImages } from '../assets/images';
 import { useMivoTransition } from '../components/MivoTransitionOverlay';
 import { unitSceneFor } from '../data/path/unitScenes';
 import { loc } from '../data/path/types';
@@ -55,8 +56,8 @@ export function UnitSceneIntroScreen({ navigation, route }: UnitSceneIntroScreen
           </View>
           <Ionicons name="chatbubbles-outline" size={26} color={LAV_INK} />
           <View style={styles.person}>
-            <View style={[styles.avatar, { backgroundColor: '#E8833F' }]}>
-              <Text style={styles.avatarText}>{scene.partner.slice(0, 1)}</Text>
+            <View style={[styles.avatar, { backgroundColor: '#FFFFFF' }]}>
+              <Image source={mivoImages.idle} style={styles.mivo} resizeMode="contain" />
             </View>
             <Text style={styles.personName}>{scene.partner}</Text>
           </View>
@@ -90,13 +91,13 @@ export function UnitSceneIntroScreen({ navigation, route }: UnitSceneIntroScreen
           </View>
           <View style={styles.chip}>
             <Ionicons name="mic-outline" size={15} color={neutral.body} />
-            <Text style={styles.chipText}>{t("Sen konuşursun, Mivo anlatır")}</Text>
+            <Text style={styles.chipText}>{t("Mivo'yla İngilizce sohbet")}</Text>
           </View>
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Text style={styles.footNote}>{t("Takılırsan \"Ne desem?\" butonu var. Küçük hatalar sohbeti bölmez.")}</Text>
+        <Text style={styles.footNote}>{t("Takılırsan Atlas'ın \"Ne desem?\" ipucu var. Hatalar sohbeti bölmez; notları sonda görürsün.")}</Text>
         <Pressable onPress={start} style={({ pressed }) => [styles.cta, pressed && { opacity: 0.9 }]} accessibilityRole="button">
           <Text style={styles.ctaText}>{t("Sahneye başla")}</Text>
         </Pressable>
@@ -115,6 +116,7 @@ const styles = StyleSheet.create({
   person: { alignItems: 'center', gap: 6 },
   avatar: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: fonts.headingBold, fontSize: 22, color: '#FFFFFF' },
+  mivo: { width: 52, height: 52 },
   personName: { fontFamily: fonts.headingSemiBold, fontSize: 12.5, color: neutral.body },
   title: { fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 31, color: neutral.ink },
   intro: { fontFamily: fonts.bodyRegular, fontSize: 15, lineHeight: 22, color: neutral.body },

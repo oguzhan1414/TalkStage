@@ -739,7 +739,7 @@ function ChatBubble({
           <View style={styles.inlineCorrectionHead}>
             {/* Notes come from the coach, never from Mivo (the friend). */}
             <Image source={bubble.correction.severity === 'natural' ? coachImages.natural : coachImages.fix} style={styles.inlineCorrectionAvatar} resizeMode="contain" />
-            <Text style={styles.inlineCorrectionLabel}>{bubble.correction.severity === 'natural' ? t("Daha doğal") : t("Koçun notu")}</Text>
+            <Text style={styles.inlineCorrectionLabel}>{bubble.correction.severity === 'natural' ? t("Daha doğal") : t("Atlas'ın notu")}</Text>
             {onListen && bubble.correction.corrected ? (
               <Pressable
                 onPress={() => onListen(bubble.correction?.corrected ?? '')}

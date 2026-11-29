@@ -388,7 +388,7 @@ export function VoiceStage({
                   <Image source={fix.severity === 'stop' ? coachImages.fix : coachImages.natural} style={styles.coachAvatar} resizeMode="contain" accessibilityIgnoresInvertColors />
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={[styles.fixKicker, fix.severity === 'stop' && styles.fixKickerStop]}>
-                      {fix.severity === 'stop' ? t("Düzelt ve tekrar söyle") : t("Daha doğal")}
+                      {fix.severity === 'stop' ? t("Atlas'ın notu") : t("Daha doğal")}
                     </Text>
                     <Text style={styles.fixText}>{fix.corrected}</Text>
                     {fix.severity === 'natural' ? <Text style={styles.fixNote}>{t("Seninki de doğru, hata değil.")}</Text> : null}

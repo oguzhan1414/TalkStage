@@ -490,7 +490,7 @@ export function OnboardingChatScreen(_: OnboardingStackScreenProps<'Chat'>) {
         <View style={styles.noteCard}>
           <View style={styles.noteHead}>
             <Image source={coachImages.fix} style={styles.noteAvatar} resizeMode="contain" />
-            <Text style={styles.noteLabel}>{t("Koçun notu")}</Text>
+            <Text style={styles.noteLabel}>{t("Atlas'ın notu")}</Text>
           </View>
           <Text style={styles.noteCorrect}>{msg.corrected}</Text>
           <Text style={styles.noteWhy}>{msg.explanation}</Text>

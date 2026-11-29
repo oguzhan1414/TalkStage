@@ -135,7 +135,7 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
         ? chatChoice.custom
         : FREE_CHAT_SCENARIOS.find((sc) => sc.id === chatChoice.topic)?.title()
     : undefined;
-  const aiRole = scene?.ai_role || chatRole || (unitFocus ? t("Gerçek hayata hazırlık") : singleReview ? singleReview.title : isReview ? t("Mivo ile Tekrar") : focusTopic?.title) || AI_ROLE;
+  const aiRole = scene?.ai_role || chatRole || (unitScene ? loc(unitScene.partnerRole) : unitFocus ? t("Gerçek hayata hazırlık") : singleReview ? singleReview.title : isReview ? t("Mivo ile Tekrar") : focusTopic?.title) || AI_ROLE;
   const { finishTransition } = useMivoTransition();
 
   const voice = useFreeChatSocket(
@@ -164,7 +164,9 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
                       role: loc(unitScene.partnerRole),
                       first_line: unitScene.firstLine,
                       situation: loc(unitScene.situation),
-                      goals: unitScene.goals.map((goal) => ({ id: goal.id, check: goal.check })),
+                      facts: unitScene.facts,
+                      ending: unitScene.ending,
+                      goals: unitScene.goals.map((goal) => ({ id: goal.id, check: goal.check, nudge: goal.nudge })),
                     },
                   }
                 : {}),
@@ -560,7 +562,7 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
       ) : (
         <View style={styles.mainLayout}>
           {/* The room's language deal, until the first answer: Mivo explains in your language, you answer in English. */}
-          {getLocale() !== 'en' && !turns.some((turn) => turn.role === 'user') ? (
+          {getLocale() !== 'en' && !unitScene && !turns.some((turn) => turn.role === 'user') ? (
             <View style={styles.langNote}>
               <Ionicons name="information-circle" size={16} color={colors.brand} />
               <Text style={styles.langNoteText}>{t("Mivo seninle kendi dilinde konuşur; sen cevaplarını İngilizce söyle.")}</Text>

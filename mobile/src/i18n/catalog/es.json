@@ -4207,6 +4207,7 @@
   "Şimdilik çık": "Salir por ahora",
   "Hedefler bitmeden çıkarsan sahne sonucu bu haliyle hesaplanır.": "Si sales antes de terminar los objetivos, la escena se evalúa tal como está.",
   "Sıradaki: {{goal}}": "Siguiente: {{goal}}",
-  "Koçun notu": "Nota del coach",
-  "koçun notu": "notas del coach"
+  "Atlas'ın notu": "Nota de Atlas",
+  "Mivo'yla İngilizce sohbet": "Charla en inglés con Mivo",
+  "Takılırsan Atlas'ın \"Ne desem?\" ipucu var. Hatalar sohbeti bölmez; notları sonda görürsün.": "Si te atascas, Atlas tiene una pista \"¿Qué digo?\". Los errores no paran la charla; verás las notas al final."
 }

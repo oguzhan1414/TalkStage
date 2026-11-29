@@ -19,12 +19,15 @@ class SentenceSpeaker:
     """`english_quotes`: in a room that speaks the learner's language, quoted English lines are voiced as separate
     English parts (otherwise the model sentence the learner should copy is read with the native-language voice)."""
 
-    def __init__(self, websocket, http_client, send_json, language="tr", english_quotes=False):
+    def __init__(self, websocket, http_client, send_json, language="tr", english_quotes=False, native_fallback=None):
         self.websocket = websocket
         self.http_client = http_client
         self.send_json = send_json
         self.language = language
         self.english_quotes = english_quotes and language != "en"
+        # An English-speaking room where the friend may add one sentence in the learner's language (A1-A2 help):
+        # that sentence is voiced in the learner's language, not read with English pronunciation.
+        self.native_fallback = native_fallback if language == "en" and native_fallback not in (None, "en") else None
         self.queue = asyncio.Queue(maxsize=4)
         self.tasks = set()
         self.sender = None
@@ -65,7 +68,12 @@ class SentenceSpeaker:
                               "language": self.language})
         if not tts_available():
             return
-        parts = voice_parts(sentence, self.language) if self.english_quotes else [(sentence, self.language)]
+        if self.english_quotes:
+            parts = voice_parts(sentence, self.language)
+        elif self.native_fallback and not _mostly_english(sentence):
+            parts = [(sentence, self.native_fallback)]
+        else:
+            parts = [(sentence, self.language)]
         for text, language in parts:
             await self._queue_synthesis(text, language)
 
@@ -163,7 +171,7 @@ def quoted_english(text: str) -> list[str]:
 async def run_voice_turn(websocket, http_client, system_prompt, history, text,
                          send_json, *, language="tr", allow_completion=False,
                          log_mistake=None, analysis_schema=TurnAnalysis, analysis_rules="",
-                         english_quotes=False, correction_override=None):
+                         english_quotes=False, correction_override=None, native_fallback=None):
     """One learner turn: stream Mivo's reply to speech, then the analysis (correction, hints). Returns the analysis
     (None when it failed). `analysis_schema`/`analysis_rules`: a room's own analysis fields; `english_quotes`: keep
     quotes whole when splitting sentences and voice quoted English lines in English. `correction_override`: the
@@ -175,7 +183,8 @@ async def run_voice_turn(websocket, http_client, system_prompt, history, text,
     analysis = None
     split = extract_complete_sentences_keep_quotes if english_quotes else extract_complete_sentences
     try:
-        async with SentenceSpeaker(websocket, http_client, send_json, language, english_quotes) as speaker:
+        async with SentenceSpeaker(websocket, http_client, send_json, language, english_quotes,
+                                   native_fallback) as speaker:
             parts, buffer = [], ""
             async for delta in stream_voice_reply(system_prompt, context, text):
                 buffer += delta

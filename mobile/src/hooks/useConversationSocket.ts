@@ -112,7 +112,9 @@ export type FocusTopicPayload = {
     role: string;
     first_line: string;
     situation: string;
-    goals: { id: string; check: string }[];
+    facts: string;
+    ending: string;
+    goals: { id: string; check: string; nudge: string }[];
   };
   /** kind 'story': the episode's grammar label, the story's title and what happened in the episode. */
   grammar?: string;

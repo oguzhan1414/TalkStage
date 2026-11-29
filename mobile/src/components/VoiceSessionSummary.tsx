@@ -71,7 +71,7 @@ export function VoiceSessionSummary({ visible, reason, seconds, sentences, notes
               </View>
               <View style={styles.stat}>
                 <Text style={styles.statValue}>{notes.length}</Text>
-                <Text style={styles.statLabel}>{t("koçun notu")}</Text>
+                <Text style={styles.statLabel}>{t("Atlas'ın notu")}</Text>
               </View>
             </View>
 
