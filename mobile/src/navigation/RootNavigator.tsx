@@ -71,6 +71,7 @@ export function RootNavigator() {
             options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
           />
           <Stack.Screen name="FreeChatSetup" getComponent={() => require('../screens/FreeChatSetupScreen').FreeChatSetupScreen} />
+          <Stack.Screen name="UnitSceneIntro" getComponent={() => require('../screens/UnitSceneIntroScreen').UnitSceneIntroScreen} />
           <Stack.Screen
             name="FreeChatRoom"
             getComponent={() => require('../screens/FreeChatRoomScreen').FreeChatRoomScreen}

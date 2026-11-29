@@ -37,6 +37,8 @@ const LEARNING_KEY_PREFIXES = [
   'scene_star2_',
   'scene_star3_',
   'scene_last_twist_',
+  // failed tries of a unit-end scene (screens/FreeChatRoomScreen.tsx)
+  'unit_scene_attempts_',
   'writing_done_',
   'learning_plan_local',
   'progress_v2_migrated',

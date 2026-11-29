@@ -33,6 +33,7 @@ import { isProUser } from '../lib/revenuecat';
 import { playSfx, preloadSfx } from '../lib/sfx';
 import { onOpenNextStepRequest, requestOpenNextStep, takeOpenNextStepRequest, updateHomeWidget } from '../widget/homeWidget';
 import { localDay } from '../widget/widgetData';
+import { unitSceneFor } from '../data/path/unitScenes';
 import type { MainTabScreenProps } from '../navigation/types';
 import { fonts } from '../theme/tokens';
 import type { ProfileOut, ProgressOut, VocabCardOut } from '../types/api';
@@ -375,9 +376,12 @@ export function PathHomeScreen({ navigation, route }: MainTabScreenProps<'Home'>
         situation: loc(s.title).replace(/^[^:]{1,20}:\s*/, ''),
         points: readings.map((e) => loc(e.grammar)),
         words: [...new Set(readings.flatMap((e) => e.words.slice(0, 4).map((w) => w.en)))].slice(0, 14),
+        sceneId: s.sceneId,
       };
       trackEvent('unit_rehearsal_opened', { step_id: s.id, level: level.id });
-      transitionTo(() => navigation.navigate('FreeChatRoom', { unitFocus, origin: 'path' }), t("Mivo hazırlanıyor…"));
+      // A written unit-end scene starts with its card (what happens, the goals, how long); the rest keep the old room.
+      if (unitSceneFor(s.sceneId)) navigation.navigate('UnitSceneIntro', { unitFocus });
+      else transitionTo(() => navigation.navigate('FreeChatRoom', { unitFocus, origin: 'path' }), t("Mivo hazırlanıyor…"));
     }
   };
 

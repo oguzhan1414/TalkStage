@@ -7,8 +7,8 @@ import time
 from app.core.config import settings
 from app.services.correction_filter import drop_trivial_correction
 from app.services.llm_orchestrator import (
-    TurnMessage, analyze_voice_turn, bounded_history,
-    extract_complete_sentences, generate_suggested_replies, stream_voice_reply,
+    TurnAnalysis, TurnMessage, analyze_voice_turn, bounded_history,
+    extract_complete_sentences, extract_complete_sentences_keep_quotes, generate_suggested_replies, stream_voice_reply,
 )
 from app.services.tts_stream import synthesize_speech, tts_available
 
@@ -16,12 +16,16 @@ logger = logging.getLogger(__name__)
 
 
 class SentenceSpeaker:
-    def __init__(self, websocket, http_client, send_json, language="tr"):
+    """`english_quotes`: in a room that speaks the learner's language, quoted English lines are voiced as separate
+    English parts (otherwise the model sentence the learner should copy is read with the native-language voice)."""
+
+    def __init__(self, websocket, http_client, send_json, language="tr", english_quotes=False):
         self.websocket = websocket
         self.http_client = http_client
         self.send_json = send_json
         self.language = language
-        self.queue = asyncio.Queue(maxsize=3)
+        self.english_quotes = english_quotes and language != "en"
+        self.queue = asyncio.Queue(maxsize=4)
         self.tasks = set()
         self.sender = None
 
@@ -61,12 +65,15 @@ class SentenceSpeaker:
                               "language": self.language})
         if not tts_available():
             return
+        parts = voice_parts(sentence, self.language) if self.english_quotes else [(sentence, self.language)]
+        for text, language in parts:
+            await self._queue_synthesis(text, language)
 
+    async def _queue_synthesis(self, text, language):
         async def synthesize():
             # Includes time waiting for provider concurrency capacity.
             async with asyncio.timeout(12):
-                return await synthesize_speech(self.http_client, sentence,
-                                                settings.cartesia_voice_id, self.language)
+                return await synthesize_speech(self.http_client, text, settings.cartesia_voice_id, language)
 
         task = asyncio.create_task(synthesize())
         self.tasks.add(task)
@@ -111,6 +118,36 @@ _QUOTED = re.compile(
 )
 
 
+def _mostly_english(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    return bool(letters) and sum(c.isascii() for c in letters) / len(letters) > 0.97
+
+
+def _for_speech(text: str) -> str:
+    """A slash is read aloud as a word ("eğik çizgi"): "I am / You are" is said as "I am, You are"."""
+    return " ".join(text.replace(" / ", ", ").replace("/", ", ").split()).strip(" ,")
+
+
+def voice_parts(sentence: str, native: str) -> list[tuple[str, str]]:
+    """Splits a native-language sentence into (text, language) parts for speech: each quoted English line is its own
+    English part, the rest stays in the native language. Order is kept; quote marks are not spoken."""
+    parts: list[tuple[str, str]] = []
+    last = 0
+    for m in _QUOTED.finditer(sentence):
+        quote = next(g for g in m.groups() if g is not None).strip()
+        if not _mostly_english(quote):
+            continue
+        before = _for_speech(sentence[last:m.start()])
+        if before and any(c.isalpha() for c in before):
+            parts.append((before, native))
+        parts.append((_for_speech(quote), "en"))
+        last = m.end()
+    rest = _for_speech(sentence[last:])
+    if rest and any(c.isalpha() for c in rest):
+        parts.append((rest, native))
+    return parts or [(_for_speech(sentence), native)]
+
+
 def quoted_english(text: str) -> list[str]:
     """English sentences Mivo put in quotes (the line to say, the other person's line), in order."""
     out = []
@@ -125,16 +162,22 @@ def quoted_english(text: str) -> list[str]:
 
 async def run_voice_turn(websocket, http_client, system_prompt, history, text,
                          send_json, *, language="tr", allow_completion=False,
-                         log_mistake=None):
+                         log_mistake=None, analysis_schema=TurnAnalysis, analysis_rules="",
+                         english_quotes=False):
+    """One learner turn: stream Mivo's reply to speech, then the analysis (correction, hints). Returns the analysis
+    (None when it failed). `analysis_schema`/`analysis_rules`: a room's own analysis fields; `english_quotes`: keep
+    quotes whole when splitting sentences and voice quoted English lines in English."""
     started = time.monotonic()
     context = bounded_history(history)
     analysis_task = None
+    analysis = None
+    split = extract_complete_sentences_keep_quotes if english_quotes else extract_complete_sentences
     try:
-        async with SentenceSpeaker(websocket, http_client, send_json, language) as speaker:
+        async with SentenceSpeaker(websocket, http_client, send_json, language, english_quotes) as speaker:
             parts, buffer = [], ""
             async for delta in stream_voice_reply(system_prompt, context, text):
                 buffer += delta
-                sentences, buffer = extract_complete_sentences(buffer)
+                sentences, buffer = split(buffer)
                 for sentence in sentences:
                     sentence = clean_spoken(sentence)
                     if not sentence:
@@ -154,7 +197,8 @@ async def run_voice_turn(websocket, http_client, system_prompt, history, text,
             async def feedback():
                 try:
                     async with asyncio.timeout(8):
-                        return await analyze_voice_turn(system_prompt, context, text, reply)
+                        return await analyze_voice_turn(system_prompt, context, text, reply,
+                                                        schema=analysis_schema, extra_rules=analysis_rules)
                 except Exception:
                     logger.warning("Voice feedback unavailable (no correction/tips this turn); preserving successful reply", exc_info=True)
                     return None
@@ -201,6 +245,7 @@ async def run_voice_turn(websocket, http_client, system_prompt, history, text,
         # Persistence must not block the asyncio event loop or delay the reply.
         if analysis and log_mistake:
             await asyncio.to_thread(log_mistake, analysis.correction)
+        return analysis
     finally:
         if analysis_task and not analysis_task.done():
             analysis_task.cancel()

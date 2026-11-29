@@ -210,7 +210,7 @@ class Recognition:
 
 
 async def serve_voice(websocket, user_id, opening, run_turn, *, language="tr", teacher_mode=True,
-                      max_seconds=MAX_SESSION_SECONDS, native_language="tr"):
+                      max_seconds=MAX_SESSION_SECONDS, native_language="tr", english_quotes=False):
     native_language = normalize_native_language(native_language)
     if user_id in _active_users:
         await websocket.close(code=1008, reason="session_already_active")
@@ -262,7 +262,8 @@ async def serve_voice(websocket, user_id, opening, run_turn, *, language="tr", t
                 # A slow opening voice must not end the room (its TimeoutError used to surface as "time limit reached").
                 try:
                     async with asyncio.timeout(20):
-                        async with SentenceSpeaker(websocket, http_client, send_json, language) as speaker:
+                        async with SentenceSpeaker(websocket, http_client, send_json, language,
+                                                   english_quotes) as speaker:
                             if opening:
                                 await speaker.speak(opening)
                                 # The opening text is already on screen: open the room now and let its voice finish

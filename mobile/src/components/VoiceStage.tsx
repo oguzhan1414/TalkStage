@@ -378,16 +378,21 @@ export function VoiceStage({
             <View style={styles.answerRow}>
               <Text style={styles.answerText}>{answer.text}</Text>
             </View>
-            {fix?.has_error && fix.corrected ? (
+            {/* Unit-end scene tiers: 'stop' = Mivo stopped for a retry (red), 'natural' = correct but more natural
+                phrasing exists, 'minor' = small slip, kept for the summary and not shown during the scene. */}
+            {fix?.has_error && fix.corrected && fix.severity !== 'minor' ? (
               <FadeIn from={8} duration={240}>
                 <View style={styles.fixCard}>
-                  <View style={styles.fixAccent} />
+                  <View style={[styles.fixAccent, fix.severity === 'stop' && styles.fixAccentStop]} />
                   <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={styles.fixKicker}>{t("Daha doğal")}</Text>
+                    <Text style={[styles.fixKicker, fix.severity === 'stop' && styles.fixKickerStop]}>
+                      {fix.severity === 'stop' ? t("Düzelt ve tekrar söyle") : t("Daha doğal")}
+                    </Text>
                     <Text style={styles.fixText}>{fix.corrected}</Text>
+                    {fix.severity === 'natural' ? <Text style={styles.fixNote}>{t("Seninki de doğru, hata değil.")}</Text> : null}
                   </View>
-                  <Pressable onPress={() => pronounce(fix.corrected)} hitSlop={6} style={styles.fixListen} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
-                    <Ionicons name="volume-medium" size={16} color="#9A6200" />
+                  <Pressable onPress={() => pronounce(fix.corrected)} hitSlop={6} style={[styles.fixListen, fix.severity === 'stop' && styles.fixListenStop]} accessibilityRole="button" accessibilityLabel={t("Dinle")}>
+                    <Ionicons name="volume-medium" size={16} color={fix.severity === 'stop' ? '#B4232A' : '#9A6200'} />
                   </Pressable>
                 </View>
               </FadeIn>
@@ -570,6 +575,10 @@ const styles = StyleSheet.create({
   fixKicker: { fontFamily: fonts.headingSemiBold, fontSize: 11, letterSpacing: 1, color: '#9A6200', textTransform: 'uppercase' },
   fixText: { fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: INK },
   fixListen: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFF4D6', alignItems: 'center', justifyContent: 'center' },
+  fixAccentStop: { backgroundColor: '#E5484D' },
+  fixKickerStop: { color: '#B4232A' },
+  fixListenStop: { backgroundColor: '#FFE6E2' },
+  fixNote: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#6B6B6B' },
   okRow: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6 },
   okText: { fontFamily: fonts.headingSemiBold, fontSize: 13, color: '#16A34A' },
   hintCard: { padding: 14, borderRadius: 22, backgroundColor: '#FFFBEF', borderWidth: 1, borderColor: '#F7E3AE', gap: 8 },

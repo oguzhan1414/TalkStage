@@ -106,6 +106,14 @@ export type FocusTopicPayload = {
   situation?: string;
   /** kind 'unit': the path step id ("b1-u2-s6"); the server lets free learners rehearse only a level's first unit. */
   step?: string;
+  /** kind 'unit': the written unit-end scene (data/path/unitScenes.ts); without it the server runs the old rehearsal. */
+  scene?: {
+    partner: string;
+    role: string;
+    first_line: string;
+    situation: string;
+    goals: { id: string; check: string }[];
+  };
   /** kind 'story': the episode's grammar label, the story's title and what happened in the episode. */
   grammar?: string;
   story?: string;
@@ -156,6 +164,8 @@ export function useConversationSocket(
   // real "pronunciation" radar axis (was fabricated from fluency before).
   const [confidenceHistory, setConfidenceHistory] = useState<number[]>([]);
   const [sceneCompleteSummary, setSceneCompleteSummary] = useState<string | null>(null);
+  /** Unit-end scene: goals met so far (the server keeps a goal once met) and the unit words used. */
+  const [unitProgress, setUnitProgress] = useState<{ goalsMet: string[]; wordsUsed: string[] }>({ goalsMet: [], wordsUsed: [] });
   /** The assistant said goodbye (`session.ending`): the room wraps up once that reply has been heard. */
   const [conversationEnded, setConversationEnded] = useState(false);
   /** Seconds left when the server warned that the session limit is close; null otherwise. */
@@ -417,6 +427,8 @@ export function useConversationSocket(
     setAudioNotice(null);
     setConversationEnded(false);
     setTimeWarning(null);
+    // A new connection is a new server session: its goals start over too.
+    setUnitProgress({ goalsMet: [], wordsUsed: [] });
     lastReplyAudioUrisRef.current = [];
     setHasReplayableAudio(false);
 
@@ -536,7 +548,13 @@ export function useConversationSocket(
           case 'correction':
             setCorrection(message.data);
             lastCorrectionRef.current = message.data;
-            if (message.data.has_error) setCorrectionsCount((c) => c + 1);
+            // A unit-end scene's "Daha doğal" note and small slips are not counted as corrections.
+            if (message.data.has_error && message.data.severity !== 'natural' && message.data.severity !== 'minor') {
+              setCorrectionsCount((c) => c + 1);
+            }
+            break;
+          case 'unit.progress':
+            setUnitProgress({ goalsMet: message.goals_met ?? [], wordsUsed: message.words_used ?? [] });
             break;
           case 'reply.sentence':
             // Deliberately NOT clearing waitingForReply here — see the
@@ -912,6 +930,7 @@ export function useConversationSocket(
     wpmHistory,
     confidenceHistory,
     sceneCompleteSummary,
+    unitProgress,
     conversationEnded,
     timeWarning,
     liveError,

@@ -8,6 +8,11 @@ export type WsCorrectionData = {
   user_said: string;
   corrected: string;
   explanation_tr: string;
+  /**
+   * Only in a unit-end scene: 'stop' = Mivo stopped the scene for a retry, 'natural' = correct but a more natural
+   * phrasing exists (not a mistake), 'minor' = a small slip shown only in the summary. Absent in every other room.
+   */
+  severity?: 'stop' | 'natural' | 'minor' | null;
 };
 
 export type WsWordMetric = {
@@ -49,6 +54,8 @@ export type WsServerMessage =
       coach_tip_tr?: string | null;
     }
   | { type: 'scene.complete'; summary_tr: string | null }
+  // Unit-end scene: every goal met so far (kept once met), the unit words the learner used, learner turns.
+  | { type: 'unit.progress'; goals_met: string[]; words_used: string[]; turns: number }
   | { type: 'session.ready'; teacher_mode?: boolean; cefr_level?: string | null }
   | { type: 'session.time_limit_reached' }
   // The assistant just said goodbye: the room closes itself once that audio has played.

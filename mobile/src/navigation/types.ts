@@ -42,7 +42,20 @@ export type MainTabParamList = {
  * user has picked interests, then `Main` (tab navigator) with
  * `LiveConversationRoom` and `Scorecard` as sibling screens pushed on top of it.
  */
+/** End of a path unit. `sceneId`: the written unit-end scene (data/path/unitScenes.ts); without one the room runs the
+ * old free rehearsal. */
+export type UnitFocus = {
+  stepId: string;
+  title: string;
+  situation?: string;
+  points: string[];
+  words: string[];
+  sceneId?: string;
+};
+
 export type RootStackParamList = {
+  /** The unit-end scene's card before the room: what happens, who you talk to, the goals, how long it takes. */
+  UnitSceneIntro: { unitFocus: UnitFocus };
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Onboarding: NavigatorScreenParams<OnboardingStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
@@ -63,7 +76,7 @@ export type RootStackParamList = {
         // Sesli sahne ipucu (Başlangıç): hedefler + anahtar ifadeler; yoksa ipucu düğmesi görünmez.
         sceneHints?: SceneHints;
         /** End of a path unit: Mivo coaches a real-life rehearsal with the unit's grammar and words; stars go to `stepId`. */
-        unitFocus?: { stepId: string; title: string; situation?: string; points: string[]; words: string[] };
+        unitFocus?: UnitFocus;
         /** Mivo button on Bugün: the last path episode the learner read, so Mivo talks about it. */
         storyFocus?: { title: string; grammar?: string; story?: string; summary?: string; words?: string[] };
         /** 'path': the learning path's unit-end scene (its own free daily allowance on the server). */
@@ -113,6 +126,7 @@ export type LiveConversationRoomScreenProps = NativeStackScreenProps<
 >;
 
 export type FreeChatRoomScreenProps = NativeStackScreenProps<RootStackParamList, 'FreeChatRoom'>;
+export type UnitSceneIntroScreenProps = NativeStackScreenProps<RootStackParamList, 'UnitSceneIntro'>;
 export type FreeChatSetupScreenProps = NativeStackScreenProps<RootStackParamList, 'FreeChatSetup'>;
 
 export type ScorecardScreenProps = NativeStackScreenProps<RootStackParamList, 'Scorecard'>;

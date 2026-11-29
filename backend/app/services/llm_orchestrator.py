@@ -4,6 +4,7 @@ import logging
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Literal
 
 from openai import AsyncOpenAI, OpenAI
 from pydantic import BaseModel, Field
@@ -189,6 +190,28 @@ class TurnAnalysis(BaseModel):
     )
 
 
+class UnitCorrection(Correction):
+    """A unit-end scene's correction with its tier (see `UNIT_ANALYSIS_RULES` in freechat_session.py)."""
+
+    severity: Literal["stop", "natural", "minor"] | None = Field(
+        default=None,
+        description=(
+            "stop: the assistant's reply asked the learner to say a corrected sentence again. natural: the sentence is "
+            "correct, a more natural phrasing exists. minor: a small real mistake the assistant let pass. null: no issue."
+        ),
+    )
+
+
+class UnitTurnAnalysis(TurnAnalysis):
+    """TurnAnalysis plus the unit-end scene's goal tracking. The server keeps every goal once met."""
+
+    correction: UnitCorrection
+    goals_met: list[str] = Field(
+        default_factory=list,
+        description="Ids of the scene goals that the learner's LAST message fulfils (from the goal list in the prompt).",
+    )
+
+
 @dataclass
 class TurnMessage:
     role: str  # "user" | "assistant"
@@ -265,8 +288,10 @@ def _async_client() -> tuple[AsyncOpenAI, str, bool]:
 
 
 async def analyze_voice_turn(system_prompt: str, history: list[TurnMessage],
-                             user_transcript: str, ai_reply: str) -> TurnAnalysis:
-    """One optional call for corrections AND suggestions, after the spoken text."""
+                             user_transcript: str, ai_reply: str, *,
+                             schema: type[TurnAnalysis] = TurnAnalysis, extra_rules: str = "") -> TurnAnalysis:
+    """One optional call for corrections AND suggestions, after the spoken text. `schema`/`extra_rules`: a room
+    with its own analysis fields (the unit-end scene's goals and correction tiers)."""
     client, model, is_openai = _async_client()
     prompt = (
         system_prompt + _ANALYSIS_TASK_SUFFIX + topics_prompt_block()
@@ -280,24 +305,25 @@ async def analyze_voice_turn(system_prompt: str, history: list[TurnMessage],
         "Never call a correct alternative wrong. Explain the reason briefly in the learner's native language. "
         "Check the user's actual words; if the spoken reply made an inaccurate claim, "
         "do not copy that claim into the assessment."
+        + extra_rules
     )
     messages = _build_messages(prompt, history, user_transcript)
     messages.append({"role": "assistant", "content": ai_reply})
     if is_openai:
         completion = await client.beta.chat.completions.parse(
-            model=model, messages=messages, response_format=TurnAnalysis,
-            max_completion_tokens=650,
+            model=model, messages=messages, response_format=schema,
+            max_completion_tokens=650 if schema is TurnAnalysis else 800,
         )
         parsed = completion.choices[0].message.parsed
         if parsed is None:
             raise RuntimeError("Missing voice analysis")
         return parsed
-    messages[0]["content"] += "\nReturn only JSON matching: " + json.dumps(TurnAnalysis.model_json_schema())
+    messages[0]["content"] += "\nReturn only JSON matching: " + json.dumps(schema.model_json_schema())
     completion = await client.chat.completions.create(
         model=model, messages=messages, response_format={"type": "json_object"},
         reasoning_effort="low", max_completion_tokens=1200,
     )
-    return TurnAnalysis.model_validate_json(completion.choices[0].message.content or "{}")
+    return schema.model_validate_json(completion.choices[0].message.content or "{}")
 
 
 def generate_reply(
@@ -559,3 +585,33 @@ def extract_complete_sentences(buffer: str) -> tuple[list[str], str]:
         return [], buffer
     *complete, remainder = parts
     return [p for p in complete if p.strip()], remainder
+
+
+_QUOTE_OPEN = {"“": "”", "«": "»", "„": "“"}
+
+
+def _quote_depth_at_end(text: str) -> int:
+    """How many quotes are still open at the end of `text` (straight quotes toggle, curly/guillemets nest)."""
+    depth, straight, closers = 0, False, []
+    for ch in text:
+        if ch == '"':
+            straight = not straight
+        elif closers and ch == closers[-1]:
+            closers.pop()
+        elif ch in _QUOTE_OPEN:
+            closers.append(_QUOTE_OPEN[ch])
+    depth = len(closers) + (1 if straight else 0)
+    return depth
+
+
+def extract_complete_sentences_keep_quotes(buffer: str) -> tuple[list[str], str]:
+    """Like `extract_complete_sentences`, but never splits inside a quote: 'He asks: "Nice! Are you new?"' stays one
+    sentence, so the quoted English line is shown whole and can be voiced as one English part."""
+    sentences, start = [], 0
+    for match in _SENTENCE_SPLIT_RE.finditer(buffer):
+        if _quote_depth_at_end(buffer[start:match.start()]) == 0:
+            part = buffer[start:match.start()]
+            if part.strip():
+                sentences.append(part)
+            start = match.end()
+    return sentences, buffer[start:]

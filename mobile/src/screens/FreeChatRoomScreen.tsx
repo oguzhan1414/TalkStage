@@ -50,6 +50,13 @@ import { getLocale, t } from '../i18n';
 import { KeyboardSafe } from '../components/KeyboardSafe';
 import { WordSheet } from '../components/WordSheet';
 import { FREE_CHAT_SCENARIOS } from '../data/freeChatScenarios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { unitSceneFor, type UnitScene } from '../data/path/unitScenes';
+import { loc } from '../data/path/types';
+import { UnitSceneResult, type UnitSceneNote, type UnitSceneOutcome } from '../components/UnitSceneResult';
+
+/** Failed tries of a unit-end scene, per path step (after a few, "Yine de geç" appears). */
+const UNIT_ATTEMPTS_PREFIX = 'unit_scene_attempts_';
 
 const AI_NAME = 'Mivo';
 const AI_ROLE = t("Serbest Sohbet Koçun");
@@ -110,6 +117,8 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
   const reviewId = route.params?.reviewId;
   const storyFocus = route.params?.storyFocus;
   const unitFocus = route.params?.unitFocus;
+  // A written unit-end scene (data/path/unitScenes.ts): no lesson recap, goals tracked by the server.
+  const unitScene = unitSceneFor(unitFocus?.sceneId);
   const isReview = Boolean(reviewTopics?.length);
   useTrackScreenView(
     scene ? 'scene_play_started' : isReview ? 'review_started' : focusTopic ? 'topic_practice_started' : 'free_chat_started',
@@ -141,7 +150,25 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
       : focusTopic
         ? { title: focusTopic.title, formula: focusTopic.formula, words: focusTopic.targetWords, code: focusTopic.topicCode }
         : unitFocus
-          ? { kind: 'unit', title: unitFocus.title, situation: unitFocus.situation, points: unitFocus.points, words: unitFocus.words, step: unitFocus.stepId }
+          ? {
+              kind: 'unit',
+              title: unitFocus.title,
+              situation: unitFocus.situation,
+              points: unitFocus.points,
+              words: unitFocus.words,
+              step: unitFocus.stepId,
+              ...(unitScene
+                ? {
+                    scene: {
+                      partner: unitScene.partner,
+                      role: loc(unitScene.partnerRole),
+                      first_line: unitScene.firstLine,
+                      situation: loc(unitScene.situation),
+                      goals: unitScene.goals.map((goal) => ({ id: goal.id, check: goal.check })),
+                    },
+                  }
+                : {}),
+            }
           : storyFocus
           ? { kind: 'story', title: storyFocus.title, grammar: storyFocus.grammar, story: storyFocus.story, summary: storyFocus.summary, words: storyFocus.words }
           : undefined,
@@ -181,10 +208,25 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
     endSession,
     reconnect,
     sceneCompleteSummary,
+    unitProgress,
     conversationEnded,
     timeWarning,
     correctionsCount,
   } = voice;
+  // Read when the room closes (the close can run from an effect scheduled a render earlier).
+  const unitProgressRef = useRef(unitProgress);
+  unitProgressRef.current = unitProgress;
+  const [unitOutcome, setUnitOutcome] = useState<UnitSceneOutcome | null>(null);
+  const unitAttemptsRef = useRef(0);
+  useEffect(() => {
+    if (!unitScene || !unitFocus) return;
+    AsyncStorage.getItem(UNIT_ATTEMPTS_PREFIX + unitFocus.stepId)
+      .then((v) => {
+        unitAttemptsRef.current = Number(v) || 0;
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const queryClient = useQueryClient();
   const { pronounce } = usePronunciation();
@@ -301,11 +343,48 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
       : []
   );
 
+  /** The unit-end scene's result: stars from the goals met (kept by the server), notes from the turns' corrections. */
+  const finishUnitScene = () => {
+    if (!unitScene || !unitFocus) return;
+    const goalsMet = unitProgressRef.current.goalsMet.filter((id) => unitScene.goals.some((goal) => goal.id === id));
+    const total = unitScene.goals.length;
+    const userTurns = turns.filter((turn) => turn.role === 'user');
+    const { notes, unresolved } = unitSceneNotes(turns);
+    const stars: 0 | 2 | 3 =
+      goalsMet.length === total && unresolved === 0 ? 3 : goalsMet.length >= Math.max(1, total - 1) ? 2 : 0;
+    let attempts = 0;
+    if (stars >= 2) {
+      void recordStep(unitFocus.stepId, stars);
+      postQueued('/progress/log-practice').catch(() => {});
+      AsyncStorage.removeItem(UNIT_ATTEMPTS_PREFIX + unitFocus.stepId).catch(() => {});
+      haptics.success();
+    } else {
+      attempts = unitAttemptsRef.current + 1;
+      AsyncStorage.setItem(UNIT_ATTEMPTS_PREFIX + unitFocus.stepId, String(attempts)).catch(() => {});
+    }
+    trackEvent('unit_scene_finished', { step_id: unitFocus.stepId, stars, goals: goalsMet.length, turns: userTurns.length });
+    setUnitOutcome({
+      stars,
+      goalsMet,
+      seconds: elapsedSeconds,
+      sentences: userTurns.length,
+      wordsUsed: unitProgressRef.current.wordsUsed.length,
+      wordsTotal: unitFocus.words.length,
+      notes,
+      attempts,
+    });
+  };
+
   /** The one way out of the room: stops the session, then shows the stars (scene) or the summary card. */
   const finish = (reason: SessionEndReason) => {
     if (exitingRef.current) return;
     exitingRef.current = true;
     endSession();
+    if (unitScene) {
+      if (turns.some((turn) => turn.role === 'user')) finishUnitScene();
+      else navigation.goBack();
+      return;
+    }
     if (scene || unitFocus) {
       const userTurns = turns.filter((turn) => turn.role === 'user').length;
       const completed = sceneCompleteSummary != null;
@@ -355,7 +434,9 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
   const leaveCopy = {
     title: t("Sohbetten çıkmak istiyor musun?"),
     message:
-      scene && sceneUserTurns < 4
+      unitScene && unitProgress.goalsMet.length < unitScene.goals.length
+        ? t("Hedefler bitmeden çıkarsan sahne sonucu bu haliyle hesaplanır.")
+        : scene && sceneUserTurns < 4
         ? t("Yıldız için en az 4 cümle konuşmalısın. Şimdi çıkarsan bu oynayış sayılmaz.")
         : t("Konuşma burada sona erecek."),
     confirmLabel: t("Çık"),
@@ -410,7 +491,13 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
 
         <View style={styles.headerTitleCol}>
           <Text style={styles.headerTitle} numberOfLines={1}>
-            {scene ? scene.title : unitFocus ? t("Prova: {{unit}}", { unit: unitFocus.title }) : t("{{AI_NAME}} ile Serbest Sohbet", { AI_NAME: aiName })}
+            {scene
+              ? scene.title
+              : unitScene && unitFocus
+                ? unitFocus.situation || unitFocus.title
+                : unitFocus
+                  ? t("Prova: {{unit}}", { unit: unitFocus.title })
+                  : t("{{AI_NAME}} ile Serbest Sohbet", { AI_NAME: aiName })}
           </Text>
           <View style={styles.headerSubRow}>
             <View style={styles.liveIndicatorDot} />
@@ -479,6 +566,8 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
               <Text style={styles.langNoteText}>{t("Mivo seninle kendi dilinde konuşur; sen cevaplarını İngilizce söyle.")}</Text>
             </View>
           ) : null}
+
+          {unitScene ? <UnitGoalBar scene={unitScene} goalsMet={unitProgress.goalsMet} /> : null}
 
           {scene && twistTitle ? (
             <View style={styles.twistStrip}>
@@ -586,6 +675,24 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
         }
       />
 
+      {unitScene && unitOutcome ? (
+        <UnitSceneResult
+          scene={unitScene}
+          outcome={unitOutcome}
+          summary={sceneCompleteSummary}
+          onContinue={() => navigation.goBack()}
+          onRetry={() => navigation.replace('FreeChatRoom', { unitFocus, origin: 'path' })}
+          onSkip={() => {
+            if (unitFocus) {
+              void recordStep(unitFocus.stepId, 1);
+              AsyncStorage.removeItem(UNIT_ATTEMPTS_PREFIX + unitFocus.stepId).catch(() => {});
+            }
+            navigation.goBack();
+          }}
+          onExit={() => navigation.goBack()}
+        />
+      ) : null}
+
       {resultStars ? (
         <View style={styles.resultOverlay}>
           <View style={styles.resultCard}>
@@ -616,7 +723,64 @@ export function FreeChatRoomScreen({ navigation, route }: FreeChatRoomScreenProp
   );
 }
 
+type RoomTurn = { role: string; text: string; correction?: WsCorrectionData | null };
+
+/**
+ * The unit-end scene's notes from the learner's turns: 'natural' (correct, a more natural phrasing exists) and
+ * mistakes ('stop' = Mivo asked for a retry, 'minor' = small slip). A stop counts as fixed when the next sentence
+ * was not stopped again; `unresolved` = stops that were never fixed.
+ */
+function unitSceneNotes(turns: RoomTurn[]): { notes: UnitSceneNote[]; unresolved: number } {
+  const users = turns.filter((turn) => turn.role === 'user');
+  const notes: UnitSceneNote[] = [];
+  let unresolved = 0;
+  users.forEach((turn, i) => {
+    const c = turn.correction;
+    if (!c?.has_error || !c.corrected) return;
+    if (c.severity === 'natural') {
+      notes.push({ said: turn.text, better: c.corrected, kind: 'natural' });
+      return;
+    }
+    const fixed = c.severity === 'stop' ? Boolean(users[i + 1]) && users[i + 1].correction?.severity !== 'stop' : undefined;
+    if (c.severity === 'stop' && !fixed) unresolved += 1;
+    notes.push({ said: turn.text, better: c.corrected, kind: 'mistake', fixed });
+  });
+  return { notes, unresolved };
+}
+
+/** Above the stage: how many of the scene's goals are done, and the next one to do. */
+function UnitGoalBar({ scene, goalsMet }: { scene: UnitScene; goalsMet: string[] }) {
+  const next = scene.goals.find((goal) => !goalsMet.includes(goal.id));
+  const done = scene.goals.filter((goal) => goalsMet.includes(goal.id)).length;
+  const label = t("Hedefler {{done}}/{{total}}", { done, total: scene.goals.length });
+  return (
+    <View style={styles.goalBar} accessible accessibilityLabel={label}>
+      <View style={styles.goalBarRow}>
+        <Text style={[styles.goalBarCount, done > 0 && { color: '#1E7A49' }]}>{label}</Text>
+        <View style={styles.goalBarTrack}>
+          {scene.goals.map((goal) => (
+            <View key={goal.id} style={[styles.goalBarSeg, goalsMet.includes(goal.id) && styles.goalBarSegOn]} />
+          ))}
+        </View>
+      </View>
+      {next ? (
+        <Text style={styles.goalBarNext} numberOfLines={1}>
+          {t("Sıradaki: {{goal}}", { goal: loc(next.label) })} <Text style={styles.goalBarHint}>· {next.hint}</Text>
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  goalBar: { marginHorizontal: spacing.md, marginTop: 6, marginBottom: 4, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E2E6', gap: 6 },
+  goalBarRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  goalBarCount: { fontFamily: fonts.headingSemiBold, fontSize: 12, color: '#6B6B6B' },
+  goalBarTrack: { flex: 1, flexDirection: 'row', gap: 5 },
+  goalBarSeg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#E2E2E6' },
+  goalBarSegOn: { backgroundColor: '#2FA568' },
+  goalBarNext: { fontFamily: fonts.bodyMedium, fontSize: 12.5, color: '#111111' },
+  goalBarHint: { fontFamily: fonts.bodyRegular, color: '#6B6B6B' },
   langNote: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: spacing.md, marginTop: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: '#EEF2FF' },
   langNoteText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 12.5, lineHeight: 17, color: '#3730A3' },
   offerButton: { alignSelf: 'stretch', marginTop: 16, marginHorizontal: spacing.lg },
