@@ -248,11 +248,12 @@ export const DAY5: Episode = {
   minutes: 4,
   opener: "influencer-tr/gun05-mutfak.mp4",
   walk: [
-    { src: "influencer-tr/gun05-koridor.mp4", from: 0, to: 4.9, rate: 1.4, sound: true }, // phone-POV walk with the tea (footsteps)
-    { src: "influencer-tr/gun05-isik.mp4", from: 0.6, to: 3.3, sound: true }, // the room light goes on (~1.3 s, switch click)
+    { src: "influencer-tr/gun05-koridor.mp4", from: 0, to: 3.9, sound: true }, // phone-POV walk with the tea (footsteps)
+    { src: "influencer-tr/gun05-isik.mp4", from: 0.48, to: 2.64, sound: true }, // the room light goes on (~1 s, switch click)
   ],
   tracker: true,
-  trackerClip: { src: "influencer-tr/gun05-cizelge.mp4", from: 0.3, to: 4.9 },
+  // Flow clips are 24 fps: all four were re-timed 1.25x to exactly 30 fps (one source frame per frame, no judder)
+  trackerClip: { src: "influencer-tr/gun05-cizelge.mp4", from: 0.24, to: 3.92 },
   timeShot: { src: "influencer-tr/gun05-caydanlik.jpeg" },
   cardBg: "influencer-tr/gun05-bg.jpeg",
 };

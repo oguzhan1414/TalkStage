@@ -526,9 +526,6 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
           {ep.closer ? null : (
             <>
               <Todo items={ep.todo} at={S.end - S.track - 84} top={1300} paper />
-              <Hand x={800} y={1700} at={S.end - S.track - 30} size={96} rot={-7}>
-                {ep.minutes} dakika
-              </Hand>
             </>
           )}
         </Sequence>
@@ -538,9 +535,7 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
       <Sequence from={S.end} durationInFrames={S.total - S.end}>
         <OffthreadVideo src={staticFile(ep.closer)} startFrom={Math.round((ep.closerFrom ?? 0) * FPS)} playbackRate={ep.closerRate ?? 1} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
         <Todo items={ep.todo} at={4} />
-        <Hand x={720} y={1240} at={56} size={96} rot={-7}>
-          {ep.minutes} dakika
-        </Hand>
+        {/* no "N dakika" line (user 2026-11-29: just show what was done) */}
         <Doodle kind="heart" x={880} y={1150} at={64} />
       </Sequence>
       ) : null}
