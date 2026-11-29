@@ -12,7 +12,12 @@ import { Cue, FPS } from "../ad/common";
 import { Mark, Marks, Sticky, Washi } from "./doodles";
 
 // ---------------------------------------------------------------- data
-type View = { kind: "card" } | { kind: "phone" } | { kind: "zoom"; x: number; y: number; s: number; instant?: boolean };
+type View =
+  | { kind: "card" }
+  | { kind: "phone" }
+  | { kind: "zoom"; x: number; y: number; s: number; instant?: boolean }
+  /** 2×2 grid: four moments at once; `cells` are their start seconds, each plays (to - from) long. */
+  | { kind: "grid"; cells: number[] };
 /** One cut from the day's screen recording. Coordinates are recording pixels. */
 export type RecPart = {
   from: number;
@@ -25,6 +30,7 @@ export type RecPart = {
   note?: { text: string; at: number; x: number; y: number; rot?: number }; // a second washi label later in the cut
   /** Yellow sticky note stuck on the screen (screen px), e.g. the lesson's rule. */
   sticky?: { lines: string[]; at: number; x: number; y: number; rot?: number };
+  mute?: boolean;
 };
 export type Episode = {
   day: number;
@@ -38,7 +44,10 @@ export type Episode = {
   todo: string[];
   minutes: number;
   opener: string; // clip path: Zeynep's clips are made per outfit/day
-  closer: string;
+  /** Omit to end on the tracker shot (the list ticks off over it). */
+  closer?: string;
+  /** Clips between the lesson and the notebook (e.g. the hallway walk, the light going on). */
+  walk?: { src: string; from?: number; to: number; rate?: number; sound?: boolean }[];
   closerFrom?: number; // seconds into the closer clip (skip a glitchy start)
   closerRate?: number;
   tracker?: boolean; // wall tracker shot with one more cross
@@ -97,18 +106,21 @@ export const DAY1: Episode = {
 };
 
 // ---------------------------------------------------------------- layout
+const clipLen = (c: { from?: number; to: number; rate?: number }) => Math.round(((c.to - (c.from ?? 0)) / (c.rate ?? 1)) * FPS);
 const partLen = (r: RecPart) => Math.round(((r.to - r.from) / (r.rate ?? 1)) * FPS);
 export const layout = (ep: Episode) => {
   const title = 0;
   const desk = 66;
   const app = desk + 42;
   const appLen = ep.parts.reduce((n, r) => n + partLen(r), 0);
-  const note = app + appLen;
+  const walk = app + appLen;
+  const walkLen = (ep.walk ?? []).reduce((n, c) => n + clipLen(c), 0);
+  const note = walk + walkLen;
   const track = note + 96;
-  const trackLen = ep.trackerClip ? Math.round(((ep.trackerClip.to - ep.trackerClip.from) / (ep.trackerClip.rate ?? 1)) * FPS) : 54;
+  const trackLen = ep.trackerClip ? clipLen(ep.trackerClip) : 54;
   const end = track + (ep.tracker ? trackLen : 0);
-  const total = end + 99;
-  return { title, desk, app, note, track, end, total };
+  const total = end + (ep.closer ? 99 : 0);
+  return { title, desk, app, walk, note, track, end, total };
 };
 export const episodeFrames = (ep: Episode) => layout(ep).total;
 export const ZEYNEP_GUN_FRAMES = layout(DAY1).total;
@@ -221,7 +233,7 @@ const RecPartView: React.FC<{ ep: Episode; part: RecPart }> = ({ ep, part }) => 
   const oy = -statusBar * k;
   const rate = part.rate ?? 1;
   // sped-up parts would sound chipmunked, frozen/slowed ones crackle: only near-normal speed keeps sound
-  const muted = rate > 1.3 || rate < 0.8;
+  const muted = part.mute || rate > 1.3 || rate < 0.8;
   const len = partLen(part);
   // app sounds sit under the room: quieter, with short fades so cuts don't click
   const vol = (f: number) => 0.15 * Math.min(1, f / 4, (len - f) / 4);
@@ -241,6 +253,48 @@ const recPoint = (ep: Episode, x: number, y: number) => {
 const PartShot: React.FC<{ ep: Episode; part: RecPart; i: number; dur: number }> = ({ ep, part, i, dur }) => {
   const t = useCurrentFrame();
   const view = part.view ?? { kind: "card" };
+  if (view.kind === "grid") {
+    const len = part.to - part.from;
+    const W = 500;
+    const H = (W * 1920) / 1080;
+    const gx = (1080 - 2 * W) / 3;
+    const gy = (1920 - 2 * H) / 3;
+    return (
+      <AbsoluteFill>
+        <AbsoluteFill style={{ filter: "blur(18px) brightness(0.6)", transform: "scale(1.1)" }}>
+          <Img src={staticFile(ep.cardBg ?? DESK)} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+        </AbsoluteFill>
+        {view.cells.map((from, k) => {
+          const at = k * 5;
+          if (t < at) return null;
+          const sp = spring({ frame: t - at, fps: FPS, config: { damping: 13, stiffness: 220 } });
+          return (
+            <div
+              key={k}
+              style={{
+                position: "absolute",
+                left: gx + (k % 2) * (W + gx),
+                top: gy + Math.floor(k / 2) * (H + gy),
+                width: W,
+                height: H,
+                borderRadius: 30,
+                overflow: "hidden",
+                boxShadow: "0 18px 40px rgba(0,0,0,0.5)",
+                transform: `rotate(${[-1.6, 1.2, 1.4, -1.1][k]}deg) scale(${0.85 + 0.15 * sp})`,
+                opacity: Math.min(1, sp * 2),
+              }}
+            >
+              <div style={{ width: 1080, height: 1920, transform: `scale(${W / 1080})`, transformOrigin: "0 0" }}>
+                <Sequence from={at} layout="none">
+                  <RecPartView ep={ep} part={{ ...part, from, to: from + len, marks: undefined }} />
+                </Sequence>
+              </div>
+            </div>
+          );
+        })}
+      </AbsoluteFill>
+    );
+  }
   if (view.kind === "phone") {
     // full-screen recording with a slow, slightly hand-held push-in (no fake phone composite)
     const s = interpolate(t, [0, dur], [1, 1.06], clamp);
@@ -286,22 +340,35 @@ const LABEL_SPOTS: [number, number, number][] = [
   [540, 1700, 3],
 ];
 
-const Todo: React.FC<{ items: string[]; at: number }> = ({ items, at }) => {
+const Todo: React.FC<{ items: string[]; at: number; top?: number; paper?: boolean }> = ({ items, at, top = 560, paper }) => {
   const t = useCurrentFrame();
   if (t < at) return null;
   const box = spring({ frame: t - at, fps: FPS, config: { damping: 12, stiffness: 200 } });
+  // on a light background the list sits on a yellow sticky note in dark ink
+  const ink = paper ? "#2a1d14" : "#fff";
   return (
-    <div style={{ position: "absolute", left: 120, top: 560, transform: `scale(${box}) rotate(-3deg)`, transformOrigin: "0 0" }}>
+    <div
+      style={{
+        position: "absolute",
+        left: 100,
+        top,
+        transform: `scale(${box}) rotate(-3deg)`,
+        transformOrigin: "0 0",
+        ...(paper
+          ? { background: "linear-gradient(180deg, #FFF08A 0%, #FDE56B 100%)", padding: "30px 34px 14px", boxShadow: "0 14px 28px rgba(0,0,0,0.3)" }
+          : {}),
+      }}
+    >
       {items.map((it, i) => {
         const tick = t >= at + 12 + i * 10;
         const tp = prog(t, at + 12 + i * 10, 8);
         return (
           <div key={it} style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 18 }}>
-            <svg width={62} height={62} viewBox="0 0 62 62" style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.45))" }}>
-              <rect x={6} y={6} width={50} height={50} rx={10} fill="rgba(255,255,255,0.15)" stroke="#fff" strokeWidth={5} />
-              {tick ? <path d="M16 32 L27 43 L47 19" fill="none" stroke="#fff" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - tp} /> : null}
+            <svg width={62} height={62} viewBox="0 0 62 62" style={{ filter: paper ? undefined : "drop-shadow(0 2px 6px rgba(0,0,0,0.45))" }}>
+              <rect x={6} y={6} width={50} height={50} rx={10} fill={paper ? "none" : "rgba(255,255,255,0.15)"} stroke={ink} strokeWidth={5} />
+              {tick ? <path d="M16 32 L27 43 L47 19" fill="none" stroke={paper ? "#E8456B" : "#fff"} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - tp} /> : null}
             </svg>
-            <span style={{ fontFamily: F.hand, fontSize: 74, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.5)", textDecoration: tick ? "line-through" : undefined, textDecorationThickness: 4 }}>{it}</span>
+            <span style={{ fontFamily: F.hand, fontSize: paper ? 62 : 74, color: ink, textShadow: paper ? undefined : "0 2px 10px rgba(0,0,0,0.5)", textDecoration: tick ? "line-through" : undefined, textDecorationThickness: 4 }}>{it}</span>
           </div>
         );
       })}
@@ -374,8 +441,9 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
     [S.note + 8, "scrub", 0.1],
     [S.note + 40, "scrub", 0.08],
     ...(ep.tracker ? ([[S.track + 10, "scrub", 0.14]] as Cue[]) : []),
-    ...ep.todo.map((_, i): Cue => [S.end + 16 + i * 10, "tick", 0.32]),
-    [S.end + 62, "pop", 0.25],
+    ...(ep.closer
+      ? [...ep.todo.map((_, i): Cue => [S.end + 16 + i * 10, "tick", 0.32]), [S.end + 62, "pop", 0.25] as Cue]
+      : ep.todo.map((_, i): Cue => [S.end - 84 + 12 + i * 10, "tick", 0.32])),
   ];
   return (
     <AbsoluteFill style={{ background: "#000" }}>
@@ -421,6 +489,15 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
           </Sequence>
         );
       })}
+      {/* 3b · walk: hallway, light on (AI clips, muted) */}
+      {(ep.walk ?? []).map((c, i) => {
+        const from = S.walk + (ep.walk ?? []).slice(0, i).reduce((n, x) => n + clipLen(x), 0);
+        return (
+          <Sequence key={`w${i}`} from={from} durationInFrames={clipLen(c)}>
+            <OffthreadVideo src={staticFile(c.src)} startFrom={Math.round((c.from ?? 0) * FPS)} playbackRate={c.rate ?? 1} muted={!c.sound} volume={(f) => Math.min(1, f / 4, (clipLen(c) - f) / 4)} style={{ width: 1080, height: 1920, objectFit: "cover" }} />
+          </Sequence>
+        );
+      })}
       {/* 4 · the day's words in the notebook (earlier days faint on the left page) */}
       <Sequence from={S.note} durationInFrames={S.track - S.note}>
         <Still src={nb.src} dur={S.track - S.note} from={1.0} to={1.05}>
@@ -446,9 +523,18 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
           <Hand x={760} y={560} at={ep.trackerClip ? S.end - S.track - 24 : 14} size={78} rot={-6}>
             {`${ep.day}/30`}
           </Hand>
+          {ep.closer ? null : (
+            <>
+              <Todo items={ep.todo} at={S.end - S.track - 84} top={1300} paper />
+              <Hand x={800} y={1700} at={S.end - S.track - 30} size={96} rot={-7}>
+                {ep.minutes} dakika
+              </Hand>
+            </>
+          )}
         </Sequence>
       ) : null}
       {/* 6 · closer, the list ticks off */}
+      {ep.closer ? (
       <Sequence from={S.end} durationInFrames={S.total - S.end}>
         <OffthreadVideo src={staticFile(ep.closer)} startFrom={Math.round((ep.closerFrom ?? 0) * FPS)} playbackRate={ep.closerRate ?? 1} muted style={{ width: 1080, height: 1920, objectFit: "cover" }} />
         <Todo items={ep.todo} at={4} />
@@ -457,6 +543,7 @@ export const ZeynepGun: React.FC<{ ep: Episode }> = ({ ep }) => {
         </Hand>
         <Doodle kind="heart" x={880} y={1150} at={64} />
       </Sequence>
+      ) : null}
       <Grade />
       {cues.map(([at, sfx, v], i) => (
         <Sequence key={i} from={at} durationInFrames={60} layout="none">

@@ -192,3 +192,69 @@ export const DAY4: Episode = {
 };
 
 export const ZeynepGun04: React.FC = () => <ZeynepGun ep={DAY4} />;
+
+// Day 5 · bölüm 4 "İlk kartpostal" (Are you…? Yes, I am / No, I'm not), 19/25. Recording 02:12–02:16.
+// New flow (user, 2026-11-29): she studies on her phone in the KITCHEN while the tea brews, walks down
+// the hallway with her tea (phone-POV), switches the room light on, writes the words, draws the X.
+// Grey sweatshirt (days 3–5), high ponytail. App styles today: 2×2 grid (C), underline + note, mistake circle.
+// Skipped: the end card's stats row with the streak ("1 gün") and the notification shade.
+export const DAY5: Episode = {
+  day: 5,
+  level: "A1",
+  time: "02:12",
+  rec: { src: "influencer-tr/gun05-ders.mp4", w: 720, h: 1616, statusBar: 62, bg: "#FAF7F0" },
+  parts: [
+    { from: 0.8, to: 2.8, label: "bölüm 4 · ilk kartpostal", view: { kind: "phone" }, labelAt: [540, 1640, -3] },
+    {
+      from: 8.0,
+      to: 9.6,
+      label: "friend · student · teacher · old",
+      view: { kind: "grid", cells: [8.0, 11.6, 15.0, 21.2] },
+      mute: true, // four word voices at once would be noise
+      labelAt: [540, 960, -2],
+    },
+    {
+      from: 147.5,
+      to: 151.5,
+      rate: 1.6,
+      label: "oku ve yanıtla",
+      view: { kind: "zoom", x: 360, y: 900, s: 1.2, instant: true },
+      labelAt: [860, 1340, 4],
+      marks: [{ type: "underline", x: 140, y: 800, w: 380, at: 8 }],
+      note: { text: "rosa: \"i'm old!\" :)", at: 14, x: 700, y: 1720, rot: 4 },
+    },
+    {
+      from: 173.0,
+      to: 178.5,
+      rate: 2,
+      label: "öğretmen misin? → ?",
+      labelAt: [540, 230, -4],
+      marks: [{ type: "circle", x: 30, y: 1290, w: 650, h: 110, at: 62 }],
+      note: { text: "yine \"a\"yı unuttum :)", at: 64, x: 560, y: 1760, rot: 3 },
+    },
+    {
+      from: 217.6,
+      to: 219.4,
+      label: "bölüm 4 bitti!",
+      view: { kind: "zoom", x: 360, y: 200, s: 1.8, instant: true }, // stats row (streak) stays out of frame
+      labelAt: [300, 1200, -6],
+      marks: [{ type: "stars", x: 360, y: 420, at: 6 }],
+    },
+  ],
+  words: ["friend = arkadaş", "student = öğrenci", "teacher = öğretmen", "young = genç", "old = yaşlı", "Are you a teacher?"],
+  prevWords: DAY4.words,
+  notebook: "c2",
+  todo: ["kelimeler", "are you…?", "oku ve yanıtla", "19/25"],
+  minutes: 4,
+  opener: "influencer-tr/gun05-mutfak.mp4",
+  walk: [
+    { src: "influencer-tr/gun05-koridor.mp4", from: 0, to: 4.9, rate: 1.4, sound: true }, // phone-POV walk with the tea (footsteps)
+    { src: "influencer-tr/gun05-isik.mp4", from: 0.6, to: 3.3, sound: true }, // the room light goes on (~1.3 s, switch click)
+  ],
+  tracker: true,
+  trackerClip: { src: "influencer-tr/gun05-cizelge.mp4", from: 0.3, to: 4.9 },
+  timeShot: { src: "influencer-tr/gun05-caydanlik.jpeg" },
+  cardBg: "influencer-tr/gun05-bg.jpeg",
+};
+
+export const ZeynepGun05: React.FC = () => <ZeynepGun ep={DAY5} />;
