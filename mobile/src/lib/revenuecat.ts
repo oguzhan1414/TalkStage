@@ -29,6 +29,9 @@ export function configureRevenueCat(supabaseUserId: string) {
 }
 
 export async function isProUser(): Promise<boolean> {
+  // Local testing only: EXPO_PUBLIC_DEV_FORCE_PRO=true in a dev build (Expo Go / dev client) unlocks Pro screens.
+  // `__DEV__` is false in every store build, so this can never reach real users.
+  if (__DEV__ && process.env.EXPO_PUBLIC_DEV_FORCE_PRO === 'true') return true;
   if (!isRevenueCatConfigured) return false;
   try {
     const customerInfo = await Purchases.getCustomerInfo();
