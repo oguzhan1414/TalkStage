@@ -163,10 +163,12 @@ def quoted_english(text: str) -> list[str]:
 async def run_voice_turn(websocket, http_client, system_prompt, history, text,
                          send_json, *, language="tr", allow_completion=False,
                          log_mistake=None, analysis_schema=TurnAnalysis, analysis_rules="",
-                         english_quotes=False):
+                         english_quotes=False, correction_override=None):
     """One learner turn: stream Mivo's reply to speech, then the analysis (correction, hints). Returns the analysis
     (None when it failed). `analysis_schema`/`analysis_rules`: a room's own analysis fields; `english_quotes`: keep
-    quotes whole when splitting sentences and voice quoted English lines in English."""
+    quotes whole when splitting sentences and voice quoted English lines in English. `correction_override`: the
+    correction was already decided before the reply (unit-end scene: listen first, then speak); it replaces the
+    analysis' own correction, so the card always matches what Mivo said."""
     started = time.monotonic()
     context = bounded_history(history)
     analysis_task = None
@@ -205,10 +207,15 @@ async def run_voice_turn(websocket, http_client, system_prompt, history, text,
             analysis_task = asyncio.create_task(feedback())
             await speaker.flush()
             analysis = await analysis_task
+        correction = correction_override
         if analysis:
-            # Deterministic backstop for the prompt's NOISE RULES: case/punctuation-only "errors" never reach the learner.
-            analysis.correction = drop_trivial_correction(analysis.correction, text)
-            await send_json({"type": "correction", "data": analysis.correction.model_dump()})
+            if correction is None:
+                # Deterministic backstop for the prompt's NOISE RULES: case/punctuation-only "errors" never reach the learner.
+                correction = drop_trivial_correction(analysis.correction, text)
+            analysis.correction = correction
+        if correction is not None:
+            await send_json({"type": "correction", "data": correction.model_dump()})
+        if analysis:
             await send_json({"type": "fluency_score", "value": analysis.fluency_score})
         suggested = list(analysis.suggested_replies) if analysis else []
         suggested_tr = list(analysis.suggested_replies_tr) if analysis else []
@@ -243,8 +250,8 @@ async def run_voice_turn(websocket, http_client, system_prompt, history, text,
         history[:] = bounded_history(history)
         logger.info("voice_turn_ms=%d feedback=%s", (time.monotonic() - started) * 1000, analysis is not None)
         # Persistence must not block the asyncio event loop or delay the reply.
-        if analysis and log_mistake:
-            await asyncio.to_thread(log_mistake, analysis.correction)
+        if correction is not None and log_mistake:
+            await asyncio.to_thread(log_mistake, correction)
         return analysis
     finally:
         if analysis_task and not analysis_task.done():

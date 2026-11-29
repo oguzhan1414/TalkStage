@@ -37,7 +37,7 @@ export const UNIT_SCENES: Record<string, UnitScene> = {
     situation: L('Kursun ilk günü, yanına Maya oturdu.', 'It is the first day of the course and Maya sits next to you.'),
     firstLine: "Hi! I'm Maya. Are you a new student?",
     goals: [
-      g('intro', L('Kendini tanıt', 'Introduce yourself'), "I'm… / I am…", 'The learner says who they are, e.g. "I am Ali" or "My name is Ali".'),
+      g('intro', L('Kendini tanıt', 'Introduce yourself'), "I'm… / I am…", 'The learner says who they are or something about themselves with "I am" or "I\'m", e.g. "I am a student".'),
       g('from', L('Nereli olduğunu söyle', 'Say where you are from'), "I'm from…", 'The learner says which country or city they are from.'),
       g('negative', L('Bir şeyin olumsuzunu söyle', 'Say something is not true'), "I'm not… / She isn't…", 'The learner uses a correct negative of be: "I\'m not", "I am not", "isn\'t", "is not", "aren\'t" or "are not".'),
       g('question', L("Maya'ya bir soru sor", 'Ask Maya a question'), 'Are you…?', 'The learner asks Maya a question with be, e.g. "Are you from London?" or "Is the teacher nice?".'),

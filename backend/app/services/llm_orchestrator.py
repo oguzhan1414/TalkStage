@@ -202,14 +202,40 @@ class UnitCorrection(Correction):
     )
 
 
-class UnitTurnAnalysis(TurnAnalysis):
-    """TurnAnalysis plus the unit-end scene's goal tracking. The server keeps every goal once met."""
+class UnitJudgement(BaseModel):
+    """The unit-end scene's verdict on the learner's sentence, decided BEFORE Mivo replies (listen first, then speak):
+    Mivo's reply and the correction card both follow it, so they can never disagree."""
 
-    correction: UnitCorrection
-    goals_met: list[str] = Field(
-        default_factory=list,
-        description="Ids of the scene goals that the learner's LAST message fulfils (from the goal list in the prompt).",
+    fits_question: bool = Field(description="True when the sentence is a sensible answer to the other person's last line.")
+    verdict: Literal["ok", "natural", "minor", "stop"] = Field(
+        description="ok: nothing worth noting. natural: correct, but a native speaker would usually say it differently "
+        "in this exact context. minor: a small real mistake outside the unit's grammar. stop: the meaning is unclear, the "
+        "answer does not fit the question, or the unit's own grammar is wrong."
     )
+    corrected: str | None = Field(default=None, description="The learner's own sentence, fixed or made natural (same content). Null for ok.")
+    explanation_tr: str | None = Field(default=None, description="One short reason in the learner's native language. Null for ok.")
+    grammar_topic: str | None = None
+    goals_met: list[str] = Field(default_factory=list, description="Ids of the scene goals this sentence fulfils.")
+
+
+async def judge_unit_turn(judge_prompt: str, history: list[TurnMessage], user_transcript: str) -> UnitJudgement:
+    """Small structured call on the learner's sentence alone (no reply text): fast enough to run before the reply."""
+    client, model, is_openai = _async_client()
+    messages = _build_messages(judge_prompt, history[-8:], user_transcript)
+    if is_openai:
+        completion = await client.beta.chat.completions.parse(
+            model=model, messages=messages, response_format=UnitJudgement, max_completion_tokens=350,
+        )
+        parsed = completion.choices[0].message.parsed
+        if parsed is None:
+            raise RuntimeError("Missing unit judgement")
+        return parsed
+    messages[0]["content"] += "\nReturn only JSON matching: " + json.dumps(UnitJudgement.model_json_schema())
+    completion = await client.chat.completions.create(
+        model=model, messages=messages, response_format={"type": "json_object"},
+        reasoning_effort="low", max_completion_tokens=800,
+    )
+    return UnitJudgement.model_validate_json(completion.choices[0].message.content or "{}")
 
 
 @dataclass
