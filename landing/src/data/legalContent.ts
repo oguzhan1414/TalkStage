@@ -24,7 +24,7 @@ export type LegalDoc = {
 };
 
 /** Fixed on purpose: the "last updated" date must change only when the text changes. */
-export const LEGAL_UPDATED = "2026-10-13";
+export const LEGAL_UPDATED = "2026-12-01";
 
 export const PRIVACY_DOC: LegalDoc = {
   breadcrumb: tr("Gizlilik Politikası"),
@@ -88,7 +88,7 @@ export const PRIVACY_DOC: LegalDoc = {
       tr("Deepgram ve Groq: konuşmayı yazıya çevirme."),
       tr("Cartesia ve OpenAI: Mivo'nun sesli yanıtlarını üretme."),
       tr("RevenueCat, Apple App Store ve Google Play: abonelik ve ödeme işlemleri; Apple ve Google: oturum açma."),
-      tr("PostHog: ürün analitiği; Sentry: hata ve çökme takibi.")
+      tr("PostHog ve Google Analytics: ürün ve web sitesi analitiği; Sentry: hata ve çökme takibi.")
     ],
       after: [
       tr("Yasal bir zorunluluk olduğunda yetkili makamlarla da paylaşım yapılabilir.")
@@ -153,7 +153,7 @@ export const PRIVACY_DOC: LegalDoc = {
       title: tr("10. Web sitesi ve çerezler"),
       paras: [
       tr("spekvia.com'da yalnızca siteyi çalıştırmak için gerekli depolama kullanılır: dil tercihin, oturum bilgin (giriş yaptıysan) ve çerez tercihin. Bunlar için onay gerekmez."),
-      tr("Ürün analitiği (PostHog) çerezleri ve yerel depolaması yalnızca sen \"Kabul et\" dersen kullanılır. Reddedersen analitik hiç başlamaz ve bu amaçla tarayıcında bir şey saklanmaz. Tercihini sayfanın altındaki \"Çerez tercihleri\" bağlantısından istediğin zaman değiştirebilirsin.")
+      tr("Analitik çerezleri ve yerel depolama (Google Analytics ve PostHog) yalnızca sen \"Kabul et\" dersen kullanılır. Google Analytics'i, Google reklamlarımızdan gelen ziyaretlerin uygulama mağazası bağlantısına ulaşıp ulaşmadığını ölçmek için de kullanırız; kişiselleştirilmiş reklam ve yeniden pazarlama kapalıdır. Reddedersen analitik hiç başlamaz ve bu amaçla tarayıcında bir şey saklanmaz. Tercihini sayfanın altındaki \"Çerez tercihleri\" bağlantısından istediğin zaman değiştirebilirsin.")
     ],
     },
     {

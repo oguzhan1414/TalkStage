@@ -41,7 +41,7 @@ export default function CookieConsent() {
     >
       <p className="font-display text-base font-bold text-heading">{t("Çerez tercihleri")}</p>
       <p className="mt-2 text-sm leading-relaxed text-body">
-        {t("Siteyi geliştirmek için isteğe bağlı analitik çerezleri kullanmak istiyoruz. Dil ve oturum gibi gerekli çerezler her zaman çalışır.")}{" "}
+        {t("Siteyi geliştirmek ve reklamlarımızın işe yarayıp yaramadığını ölçmek için isteğe bağlı analitik çerezleri (Google Analytics) kullanmak istiyoruz. Dil ve oturum gibi gerekli çerezler her zaman çalışır.")}{" "}
         <Link href="/privacy" className="font-semibold text-indigo underline underline-offset-4 hover:text-stage">
           {t("Gizlilik Politikası")}
         </Link>
