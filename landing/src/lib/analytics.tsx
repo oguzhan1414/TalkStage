@@ -18,10 +18,67 @@ import { CONSENT_EVENT, getConsent } from '@/lib/consent';
  * accepts analytics in the cookie banner (`lib/consent.ts`, `components/CookieConsent.tsx`). */
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
+/** Google tag container (GA4 lives inside it, configured in the Google Analytics UI), e.g. "GTM-5HV8XQXK". */
+const GOOGLE_TAG_ID = process.env.NEXT_PUBLIC_GOOGLE_TAG_ID;
 
-export const isAnalyticsConfigured = Boolean(POSTHOG_KEY);
+export const isAnalyticsConfigured = Boolean(POSTHOG_KEY || GOOGLE_TAG_ID);
 
 const hasConsent = () => typeof window !== 'undefined' && getConsent() === 'granted';
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+/* ---------- Google Analytics (Google tag) ----------
+ * Same rule as PostHog: the Google script is not even downloaded before "Kabul et". Page views on route
+ * changes come from GA4's enhanced measurement ("page changes based on browser history"), so no manual
+ * page_view here. Remarketing/personalised ads stay off (ad_personalization denied); ad storage is allowed
+ * after consent only so Google Ads can count landing-page conversions. */
+const GRANTED = { analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'denied' };
+const DENIED = { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+
+let googleLoaded = false;
+function ensureGoogle(): boolean {
+  if (!GOOGLE_TAG_ID || !hasConsent()) return false;
+  if (googleLoaded) {
+    window.gtag?.('consent', 'update', GRANTED);
+    return true;
+  }
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function gtag() {
+    // gtag must push the `arguments` object itself, not an array copy.
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer!.push(arguments);
+  };
+  window.gtag('consent', 'default', GRANTED);
+  window.gtag('js', new Date());
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GOOGLE_TAG_ID)}`;
+  document.head.appendChild(script);
+  googleLoaded = true;
+  return true;
+}
+
+function disableGoogle() {
+  if (googleLoaded) window.gtag?.('consent', 'update', DENIED);
+  try {
+    const host = window.location.hostname;
+    const root = host.split('.').slice(-2).join('.');
+    for (const part of document.cookie.split(';')) {
+      const name = part.split('=')[0]?.trim();
+      if (!name || !(name.startsWith('_ga') || name.startsWith('_gid') || name.startsWith('_gcl'))) continue;
+      for (const domain of ['', `; domain=${host}`, `; domain=.${root}`]) {
+        document.cookie = `${name}=; path=/; max-age=0${domain}`;
+      }
+    }
+  } catch {
+    // Cookies unavailable: nothing to clean.
+  }
+}
 
 let initialized = false;
 function ensureInitialized(): boolean {
@@ -42,6 +99,7 @@ function ensureInitialized(): boolean {
 }
 
 export function trackEvent(name: string, props?: Record<string, string | number | boolean | null>) {
+  if (ensureGoogle()) window.gtag?.('event', name, props ?? {});
   if (!ensureInitialized()) return;
   posthog.capture(name, props);
 }
@@ -58,6 +116,7 @@ export function resetAnalyticsIdentity() {
 
 /** Called when the visitor declines (or withdraws) consent: stop capturing and remove PostHog's browser storage. */
 export function disableAnalytics() {
+  disableGoogle();
   if (initialized) {
     posthog.opt_out_capturing();
     posthog.reset();
@@ -88,6 +147,11 @@ function PageviewTracker() {
     window.addEventListener(CONSENT_EVENT, sync);
     return () => window.removeEventListener(CONSENT_EVENT, sync);
   }, []);
+
+  // Google: load once consent exists; its own history tracking handles later route changes.
+  useEffect(() => {
+    if (granted) ensureGoogle();
+  }, [granted]);
 
   useEffect(() => {
     if (!POSTHOG_KEY || !granted || !ensureInitialized()) return;

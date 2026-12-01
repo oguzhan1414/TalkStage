@@ -1,6 +1,6 @@
 /**
  * Cookie / analytics consent (client only). Strictly necessary storage (language preference, sign-in session,
- * this choice itself) needs no consent; PostHog analytics runs ONLY after the visitor chose "granted".
+ * this choice itself) needs no consent; analytics (PostHog, Google Analytics) runs ONLY after the visitor chose "granted".
  */
 export type ConsentChoice = "granted" | "denied";
 
